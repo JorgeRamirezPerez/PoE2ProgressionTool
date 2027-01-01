@@ -11,7 +11,8 @@ import { evaluar, tabla, type FilaTabla } from '../nucleo/recomendar.ts';
 import { bisEnNivel, NIVELES, pasos, tiers, type Calificada, type Nivel, type Paso, type TierHueco } from '../nucleo/tiers.ts';
 import { analizar, estimar, habilidadPrincipal } from '../nucleo/dano.ts';
 import type { Contexto } from './comunes.tsx';
-import { Detalle, diferencias, Editor, FACIL, TIPO, Delta, type Opcion } from './pieza.tsx';
+import { Detalle, diferencias, FACIL, TIPO, Delta, type Opcion } from './pieza.tsx';
+import { Editor } from './editor.tsx';
 import { LineaMotivo, Regla, Tabla } from './niveles.tsx';
 import { ARBOL, cuando, DATOS, HABILIDADES } from './datos.ts';
 import { Barra, FichaObjeto, Icono, ICONO_CATEGORIA, iconoRanura, iconoTexto, Letra, Mini, Titulo } from './visual.tsx';
@@ -46,7 +47,7 @@ export function MiPersonaje({ ctx }: { ctx: Contexto }) {
   const abrir = (r: Ranura) => { setElegida(r); setDos(r === 'w3' || r === 'w4'); setOpcion(null); setEditar(null); };
   const ver = (id: string) => { setVista('sencilla'); setOpcion(id); setTimeout(() => lista.current?.scrollIntoView({ block: 'start' }), 0); };
   const poner = (x: Objeto) => { ctx.personaje(q => { const ya = x.id && q.objetos[x.id], g = guardarObjeto(q, x), id = ya ? x.id : g.id; return { ...(ya ? q : g.p), equipo: conPieza(q.equipo, sel, id) }; }, `${x.nombre} en: ${NOMBRE_RANURA[sel].toLowerCase()}.`); setEditar(null); setOpcion(null); };
-  const editor = editar && <section class="tarjeta"><Editor ctx={ctx} r={sel} de={editar === 'actual' ? p.objetos[p.equipo[sel] ?? ''] ?? null : editar} poner={poner} cerrar={() => setEditar(null)} /></section>;
+  if (editar) return <Editor ctx={ctx} r={sel} de={editar === 'actual' ? p.objetos[p.equipo[sel] ?? ''] ?? null : editar} poner={poner} cerrar={() => setEditar(null)} />;
   return <>
     <header class="quien"><h1>{p.nombre}</h1><span class="suave">{p.ascendencia || p.clase}, nivel {p.nivel}{p.acto ? `, acto ${p.acto}` : ''}</span><span class="hueco" />
       <div class="interruptor" role="group" aria-label="Vista">{(['sencilla', 'avanzada'] as const).map(v => <button key={v} aria-pressed={vista === v} onClick={() => setVista(v)}>{v === 'sencilla' ? 'Sencilla' : 'Avanzada'}</button>)}</div>
@@ -60,12 +61,12 @@ export function MiPersonaje({ ctx }: { ctx: Contexto }) {
           <p class="peq suave centro">La letra dice lo buena que es la pieza que llevas para tu build. Pulsa una para ver sus tiers.</p>
           <div class="leyenda-t peq suave"><span><Letra n="BIS" t={18} /> la mejor a tu nivel</span><span><Letra n="S" t={18} /><Letra n="A" t={18} /> muy buena</span><span><Letra n="B" t={18} /><Letra n="C" t={18} /> mejorable</span><span><Letra n="D" t={18} /> cámbiala</span></div>
           <QueSube ctx={ctx} /></div>
-        {editor || <Tarjeta ctx={ctx} r={sel} t={t} ver={ver} cambiar={() => setEditar('actual')} detalles={() => setVista('avanzada')} prox={prox.porHueco[sel]} />}
+        <Tarjeta ctx={ctx} r={sel} t={t} ver={ver} cambiar={() => setEditar('actual')} detalles={() => setVista('avanzada')} prox={prox.porHueco[sel]} />
       </div>
-      <div ref={lista}>{t && <ListaTiers key={sel} ctx={ctx} r={sel} t={t} fila={fila} abierta={opcion} abrir={setOpcion} editar={x => { setEditar(x); document.querySelector('.cuerpo')?.scrollTo(0, 0); }} poner={poner} />}</div>
+      <div ref={lista}>{t && <ListaTiers key={sel} ctx={ctx} r={sel} t={t} fila={fila} abierta={opcion} abrir={setOpcion} editar={setEditar} poner={poner} />}</div>
       {tres.length > 0 && <section class="pila"><Titulo i="gemas">Además, sin cambiar de pieza</Titulo>
         <div class="tres">{tres.map((m, i) => <button key={m.id} class="mejora" onClick={() => { ctx.verMejora(m.id); }}><span class="sello"><Icono n={ICONO_CATEGORIA[m.categoria]} t={24} /></span><span class="pila" style="gap:3px"><span class="orden">{i + 1}. {CATEGORIAS[m.categoria].nombre}</span><strong>{m.titulo}</strong><span class="suave">{m.corto}</span></span></button>)}</div></section>}
-    </> : <Avanzada ctx={ctx} orden={orden} sel={sel} t={t} abrir={abrir} ver={ver} editor={editor} cambiar={() => setEditar('actual')} />}
+    </> : <Avanzada ctx={ctx} orden={orden} sel={sel} t={t} abrir={abrir} ver={ver} cambiar={() => setEditar('actual')} />}
   </>;
 }
 const lista2 = (xs: string[]) => xs.length > 3 ? `${xs.length} huecos` : xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} y ${xs.at(-1)}`;
@@ -190,7 +191,7 @@ function Carta({ ctx, r, x, ancha, abierta, pulsar }: { ctx: Contexto; r: Ranura
 }
 
 // ---------- Vista avanzada ----------
-function Avanzada({ ctx, orden, sel, t, abrir, ver, editor, cambiar }: { ctx: Contexto; orden: TierHueco[]; sel: Ranura; t: TierHueco | null; abrir(r: Ranura): void; ver(id: string): void; editor: preact.ComponentChildren; cambiar(): void }) {
+function Avanzada({ ctx, orden, sel, t, abrir, ver, cambiar }: { ctx: Contexto; orden: TierHueco[]; sel: Ranura; t: TierHueco | null; abrir(r: Ranura): void; ver(id: string): void; cambiar(): void }) {
   const { p, etapa, img } = ctx, ps = useMemo(() => t ? pasos(t) : [], [t]), [cual, setCual] = useState<string | null>(null), foco = ps.find(x => x.x.id === cual) ?? ps.find(x => x.que === 'mientras') ?? ps[0];
   const cols = useMemo(() => ps.map(x => ({ ...x, filas: new Map(tabla(p, sel, x.x.objeto, DATOS).flatMap(g => g.filas.map(f => [f.clave, f] as const))) })), [p, sel, ps]);
   const mias = useMemo(() => tabla(p, sel, null, DATOS), [p, sel]), v = (n: number, u: string) => `${es(n, 2)}${u === '%' ? ' %' : u}`;
@@ -199,7 +200,6 @@ function Avanzada({ ctx, orden, sel, t, abrir, ver, editor, cambiar }: { ctx: Co
   const ev = useMemo(() => foco && evaluar(p, etapa, sel, foco.x.objeto, DATOS), [p, etapa, sel, foco]), a = foco?.x.alternativa, o = p.objetos[p.equipo[sel] ?? ''] ?? null;
   return <>
     <div class="tira">{orden.map(y => <button key={y.ranura} aria-pressed={sel === y.ranura} onClick={() => { abrir(y.ranura); setCual(null); }}><Mini o={y.mia?.objeto ?? null} ranura={y.ranura} img={img} t={46} /><span class="peq">{NOMBRE_RANURA[y.ranura]}</span><b class={`t-${y.mia?.nivel ?? 'nada'}`}>{y.mia?.nivel ?? '–'}</b></button>)}</div>
-    {editor}
     <div class="avanzada"><section class="pila">
       <div class="fila"><div class="hueco"><h2>{NOMBRE_RANURA[sel]}</h2><p class="suave">Lo que ganas o pierdes con cada opción, y en cuánto te quedas. Pulsa una columna para ver cómo encaja.</p></div><button onClick={cambiar}>Cambiar pieza</button></div>
       <div class="compara-c"><table class="compara"><thead><tr><th /><th class={`r-${o?.rareza ?? 'nada'}`}><div><Mini o={o} ranura={sel} img={img} t={64} /><Letra n={t?.mia?.nivel ?? null} t={26} /><b class={`rareza-${o?.rareza ?? 'normal'}`}>{o?.nombre ?? 'Vacío'}</b><span class="peq suave">La tuya</span></div></th>
@@ -218,5 +218,5 @@ function Avanzada({ ctx, orden, sel, t, abrir, ver, editor, cambiar }: { ctx: Co
 }
 
 const ICO: Record<string, string> = { s: 'fuerza', d: 'destreza', i: 'inteligencia', f: 'fuego', c: 'hielo', l: 'rayo', x: 'caos', es: 'escudo', ev: 'evasion', ar: 'armadura', spr: 'espiritu', hp: 'vida', dps: 'dagas' };
-export const MARCA: Record<Explicacion['estado'], [string, string, string]> = { bien: ['✓', 'bien', 'Bien'], justo: ['!', 'medio', 'Justo'], falta: ['✕', 'mal', 'Te falta'], info: ['', 'suave', ''] };
+export const MARCAS: Record<Explicacion['estado'], [string, string, string]> = { bien: ['✓', 'bien', 'Bien'], justo: ['!', 'medio', 'Justo'], falta: ['✕', 'mal', 'Te falta'], info: ['', 'suave', ''] };
 export const iconoEstadistica = (k: string): string => ICO[k] ?? 'aviso';

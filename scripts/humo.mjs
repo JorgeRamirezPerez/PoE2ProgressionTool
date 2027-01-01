@@ -41,10 +41,11 @@ try {
   // La vista avanzada compara la tuya con cada paso.
   await w.getByRole('button', { name: 'Avanzada' }).click(); await w.locator('.compara tbody tr').first().waitFor(); assert.ok(await w.locator('.compara thead th').count() > 2); await w.locator('.encaja .motivo').first().waitFor(); await foto(w, '1e-avanzada');
   await w.getByRole('button', { name: 'Sencilla' }).click();
-  await w.getByRole('button', { name: 'Cambiar pieza' }).click(); await w.getByRole('tab', { name: 'Escribirla a mano' }).click();
-  await w.getByLabel('Base', { exact: true }).fill('Topaz Ring'); await w.getByLabel('Rareza').selectOption('Rare'); await w.getByLabel('Añadir prefijo').selectOption({ label: '+# a la vida máxima' });
-  await w.locator('.pieza-sel .dif', { hasText: 'Vida' }).waitFor(); await foto(w, '1f-editor'); await w.getByRole('button', { name: 'Volver' }).click();
-  await w.getByRole('button', { name: 'Mi daño' }).click(); await w.locator('.dano-total strong').waitFor(); assert.match(await w.locator('.dano-total strong').textContent(), /^[1-9]/); await foto(w, '1g-dano');
+  await w.getByRole('button', { name: 'Cambiar pieza' }).click(); await w.getByRole('tab', { name: 'Hacerla a mano' }).click();
+  await w.getByLabel('Base', { exact: true }).fill('Topaz Ring'); await w.getByRole('button', { name: 'Raro', exact: true }).click(); await w.getByLabel('Añadir prefijo').selectOption({ label: '+# a la vida máxima' });
+  await w.locator('.resultado-e .dif', { hasText: 'Vida' }).waitFor(); await w.locator('.libres button').first().click(); await foto(w, '1f-editor');
+  await w.getByRole('tab', { name: 'Cogerla de mi alijo' }).click(); await w.getByRole('tab', { name: 'Copiarla del juego' }).click(); await w.getByLabel('Texto de la pieza').fill(TEXTOS.mejorAnillo); await w.locator('.editor-z .objeto').waitFor(); await w.getByRole('button', { name: 'Volver a mi personaje' }).click();
+  await w.getByRole('button', { name: 'Mi daño' }).click(); await w.locator('.totales strong').waitFor(); assert.match(await w.locator('.totales strong').textContent(), /^[1-9]/); await foto(w, '1g-dano');
   await w.getByRole('button', { name: 'Mi personaje' }).click();
   await w.locator('.mejora').first().click(); await w.locator('.ficha').waitFor(); await foto(w, '1d-mejoras');
   // En una ventana estrecha el menú solo enseña iconos, pero cada botón conserva su nombre.

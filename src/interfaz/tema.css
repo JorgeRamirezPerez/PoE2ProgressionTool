@@ -1,0 +1,18 @@
+@font-face { font-family: "Marcellus SC"; src: url(fuentes/marcellus-sc-400.woff2) format("woff2"); }
+@font-face { font-family: "Source Sans 3"; src: url(fuentes/source-sans-3.woff2) format("woff2"); font-weight: 200 900; }
+/* Todo lo que cambia con una temática: letras, colores, fondos y marcos. El resto de estilos solo usa estas variables.
+   Una temática nueva es un bloque :root[data-tema="nombre"] que pisa las que quiera. */
+/* Negro, gris y blanco. Naranja: acciones. Verde: bien. Morado: lo que dice la guía. Rojo: solo lo que falta o empeora. */
+:root {
+  color-scheme: dark;
+  --fondo: #0d0d0e; --capa: #151517; --capa2: #1e1e21; --borde: #2d2d31; --borde2: #48484e; --texto: #f0f0f1; --suave: #a2a2a9;
+  --naranja: #f2913d; --tinta: #1a0e03; --bien: #6cc287; --medio: #e6b450; --mal: #ef6d5b; --guia: #b39af3; --info: #c9c9cf;
+  --fuego: #f07a3e; --hielo: #72b8e6; --rayo: #ecd05b; --caos: #b689ea; --vida: #e0584e; --mana: #5b8fe6; --escudo: #a9c4ec;
+  --unico: #e08a48; --raro: #ebda74; --t-bis: #b39af3; --t-s: #6cc287; --t-a: #b5c95a; --t-b: #e6b450; --t-c: #f2913d; --t-d: #ef6d5b; --magico: #929cf4;
+  --pozo: #0a0a0b; --pozo2: #232326; --gris-ico: #c6c6cc; --sobre-color: #0b0b0c; --acento2: #ffa455; --pasiva: #2a2a2e; --propiedad: #b3baf8;
+  --gema: radial-gradient(circle at 38% 28%, #7a5fc4, #2c1f52 65%); --fondo-inventario: radial-gradient(ellipse at 50% 40%, #222226, #121214 70%);
+  --orbe-vida: radial-gradient(circle at 38% 28%, #d4574d, #8f2019 48%, #360806); --orbe-mana: radial-gradient(circle at 38% 28%, #5788da, #1f4594 48%, #07142f);
+  --radio: 4px; --relleno-barra: none;
+  --texto-letra: "Source Sans 3", "Segoe UI", system-ui, sans-serif;
+  --titulo: "Marcellus SC", "Palatino Linotype", Georgia, serif;
+}

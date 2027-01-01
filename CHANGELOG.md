@@ -4,7 +4,21 @@ Formato de [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y [versio
 
 ## [Sin publicar]
 
-- Editor de piezas, daño detallado y alijo con el diseño nuevo, en curso.
+- Alijo con el diseño nuevo, nombre y temas, en curso.
+
+## 0.7.0 - 2027-01-02
+
+### Añadido
+
+- Editor de piezas nuevo: copiar del juego, coger del alijo o hacerla a mano, con la letra y el resultado al lado.
+- Barra de tirada y grado en cada propiedad, con lo que suma de daño y aguante.
+- Sugerencias para los huecos libres, primero lo que pide la guía.
+- Guardar una pieza inventada para compararla.
+- Daño detallado: cómo crece cada golpe, lo que pone cada pieza y pasiva, y botones para vida llena, emboscada y otros momentos.
+
+### Cambiado
+
+- Colores, fuentes y marcos en `src/interfaz/tema.css`, y el nombre en `src/marca.ts`, para poder cambiarlos por tema.
 
 ## 0.6.0 - 2027-01-02
 

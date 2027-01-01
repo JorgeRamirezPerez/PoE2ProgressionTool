@@ -179,7 +179,7 @@ function componer(x: Contexto, base: Base, usados: Elegido[], r: Receta): Altern
 }
 
 /** Daño elemental suelto: sube la cifra del golpe, pero no el veneno ni el sangrado, que aquí no se calculan. Solo vale si lo pide la guía. */
-const ELEMENTAL = /(fire|cold|lightning|elemental) damage/i;
+export const ELEMENTAL = /(fire|cold|lightning|elemental) damage/i;
 /** La mejor pieza de la build a este nivel: conserva lo que pide la guía y llena los afijos libres, y elige la base, con lo que más suma según `puntua`.
  *  No prueba todas las mezclas: parte de los mejores sueltos y luego cambia uno a uno. */
 export function mejorRara(p: Personaje, etapa: Etapa, ranura: Ranura, c: Catalogo, puntua: (o: Objeto) => number): Alternativa | null {

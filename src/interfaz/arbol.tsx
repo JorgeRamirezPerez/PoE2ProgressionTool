@@ -6,7 +6,9 @@ import { Aviso, type Contexto } from './comunes.tsx';
 
 const G = grafo(D);
 const RADIO = { menor: 42, atributo: 42, notable: 68, clave: 92, joya: 62, inicio: 80 } as const;
-const COLOR = { conservar: '#6cc287', falta: '#ae92f2', sobra: '#ef6d5b', libre: '#47474c', siguiente: '#f2913d' };
+// Los colores salen de la temática.
+const color = (v: string) => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+const COLOR = { conservar: color('--bien'), falta: color('--guia'), sobra: color('--mal'), libre: color('--borde2'), siguiente: color('--naranja') };
 type Vista = { x: number; y: number; z: number };
 let vistaGuardada: Vista | null = null;
 
@@ -65,7 +67,7 @@ export function Arbol({ ctx }: { ctx: Contexto }) {
       g.fillStyle = num ? COLOR.siguiente : mia ? col ?? COLOR.conservar : n.t === 'inicio' ? '#8a8a90' : col ? '#221d30' : '#18181a'; g.fill();
       g.lineWidth = halla?.has(id) ? 34 : col ? 16 : 8; g.strokeStyle = halla?.has(id) ? '#ffffff' : num ? COLOR.siguiente : col ?? COLOR.libre; g.stroke();
       if (z > 0.06 && (col || num)) { // signo además del color
-        g.fillStyle = num || mia ? '#0c0c0d' : COLOR.falta; g.font = `700 ${rad * 1.25}px "Segoe UI", sans-serif`;
+        g.fillStyle = num || mia ? '#0c0c0d' : COLOR.falta; g.font = `700 ${rad * 1.25}px "Source Sans 3", "Segoe UI", sans-serif`;
         g.fillText(num ? String(num) : !mia ? '+' : col === COLOR.sobra ? '×' : p.pasivas[id] ? 'I'.repeat(p.pasivas[id]!) : '✓', n.x, n.y + rad * 0.06);
       }
     }

@@ -1,5 +1,6 @@
 // Proceso principal: ventana, panel sobre el juego, teclas y archivo de datos.
 // Normas de GGG: se lee el portapapeles una vez por pulsación y no se envía nada al juego.
+import { MARCA } from '../marca.ts';
 import { app, BrowserWindow, clipboard, dialog, globalShortcut, ipcMain, Menu, screen, shell, type IpcMainInvokeEvent } from 'electron';
 import { copyFile, mkdir, open, readdir, readFile, rename, stat } from 'node:fs/promises';
 import path from 'node:path';
@@ -103,7 +104,7 @@ function proteger(w: BrowserWindow) {
   w.webContents.on('will-navigate', e => e.preventDefault());
 }
 function crearVentana() {
-  ventana = new BrowserWindow({ width: 1360, height: 860, minWidth: 940, minHeight: 600, backgroundColor: '#0d0d0e', title: 'Vigía', show: false, webPreferences: { ...WEB, preload: aqui('preload.cjs') } });
+  ventana = new BrowserWindow({ width: 1360, height: 860, minWidth: 940, minHeight: 600, backgroundColor: '#0d0d0e', title: `${MARCA}`, show: false, webPreferences: { ...WEB, preload: aqui('preload.cjs') } });
   proteger(ventana);
   ventana.once('ready-to-show', () => ventana?.show());
   ventana.on('closed', () => { ventana = null; app.quit(); });
@@ -115,7 +116,7 @@ function crearPanel() {
   const cabe = p && screen.getAllDisplays().some(d => p.x >= d.bounds.x - 50 && p.x < d.bounds.x + d.bounds.width - 50 && p.y >= d.bounds.y - 10 && p.y < d.bounds.y + d.bounds.height - 50);
   const pos = cabe ? p : { x: zona.x + zona.width - TAM.width - 16, y: zona.y + 120 };
   panel = new BrowserWindow({ ...TAM, ...pos, transparent: true, frame: false, resizable: false, maximizable: false, minimizable: false, fullscreenable: false, skipTaskbar: true, hasShadow: false,
-    focusable: false, show: false, title: 'Vigía: panel', webPreferences: { ...WEB, preload: aqui('preload-panel.cjs'), backgroundThrottling: false } });
+    focusable: false, show: false, title: `${MARCA}: panel`, webPreferences: { ...WEB, preload: aqui('preload-panel.cjs'), backgroundThrottling: false } });
   proteger(panel);
   panel.setAlwaysOnTop(true, 'screen-saver');
   panel.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
@@ -160,7 +161,7 @@ async function valorarCopiado() {
   const o = leerObjeto(textos[0] ?? ''), p = estado.personaje;
   const sitio = p && o.clase && !o.sinIdentificar ? mejorHueco(p, etapaActual(estado), o, DATOS) : null;
   veredicto = p ? { nombre: o.nombre || 'Sin objeto copiado', v: valorar(p, o), ...(sitio?.x.nivel ? { nota: { nivel: sitio.x.nivel, frase: `Da el ${sitio.x.pct} % del BIS. ${sitio.mia?.pct != null ? `La tuya, el ${sitio.mia.pct} %.` : ''}` } } : {}) }
-    : { nombre: o.nombre || 'Sin objeto copiado', v: { fallo: 'revisar', titulo: 'Falta tu personaje', razones: ['Impórtalo en la ventana de Vigía.'], cuidado: [], ranura: null, reemplaza: null, equipo: null, cambios: [], dps: null } };
+    : { nombre: o.nombre || 'Sin objeto copiado', v: { fallo: 'revisar', titulo: 'Falta tu personaje', razones: [`Impórtalo en la ventana de ${MARCA}.`], cuidado: [], ranura: null, reemplaza: null, equipo: null, cambios: [], dps: null } };
   if (textos[0]) ventana?.webContents.send('objeto', textos[0]);
   temporal = true;
   clearTimeout(reloj);
@@ -194,7 +195,7 @@ atender('abrir', async (): Promise<ArchivoAbierto[]> => {
   return Promise.all(r.filePaths.slice(0, 50).map(async f => ({ nombre: path.basename(f), texto: (await stat(f)).size > 20_000_000 ? '' : await readFile(f, 'utf8') })));
 });
 atender('exportar', async (nombre, texto) => {
-  const r = await dialog.showSaveDialog(ventana!, { defaultPath: path.join(app.getPath('documents'), String(nombre).replace(/[^\p{L}\p{N}._ -]/gu, '')), filters: [{ name: 'Personaje de Vigía', extensions: ['json'] }] });
+  const r = await dialog.showSaveDialog(ventana!, { defaultPath: path.join(app.getPath('documents'), String(nombre).replace(/[^\p{L}\p{N}._ -]/gu, '')), filters: [{ name: `Personaje de ${MARCA}`, extensions: ['json'] }] });
   if (!r.filePath) return null;
   const h = await open(r.filePath, 'w');
   try { await h.writeFile(String(texto)); } finally { await h.close(); }

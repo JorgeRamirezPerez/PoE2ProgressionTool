@@ -1,3 +1,4 @@
+import { MARCA } from '../marca.ts';
 import { render } from 'preact';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { abrirEstado, conEtapas, estadoInicial, etapaActual, importarPersonaje, nuevoPersonaje, type Estado } from '../nucleo/estado.ts';
@@ -130,7 +131,7 @@ function App() {
   return <>
     {!ctx ? <div class="cuerpo"><div class="inicio">
       <h1>Compara tu personaje con tu build</h1>
-      <p>Vigía te dice qué cambiar primero, por qué y cuánto mejora.</p>
+      <p>{MARCA} te dice qué cambiar primero, por qué y cuánto mejora.</p>
       <ol><li>Importa tu personaje (.json) y los archivos .build de la guía. Puedes elegirlos todos a la vez.</li>
         <li>En el juego, copia un objeto y pulsa <b>{estado.ajustes.teclas.valorar}</b> para saber si te mejora.</li></ol>
       <div class="fila"><button class="fuerte" onClick={importar}>Importar archivos</button>
@@ -140,7 +141,7 @@ function App() {
       <Legal /></div></div>
       : <div class="app">
         <header class="barra-app">
-          <div class="marca-app"><Icono n="precision" t={24} /><b>Vigía</b></div>
+          <div class="marca-app"><Icono n="precision" t={24} /><b>{MARCA}</b></div>
           <nav>{PANTALLAS.map(([id, n, que, corto]) => <button key={id} aria-label={n} aria-current={pantalla === id ? 'page' : undefined} data-info={`${n}|${que}`} onClick={() => setPantalla(id)}><Icono n={id} t={19} /><span>{corto ?? n}</span></button>)}</nav>
           <label class="marca peq" data-info={`Panel sobre el juego|Muestra u oculta el recuadro que ves mientras juegas. También con ${estado.ajustes.teclas.panel}.`}><input type="checkbox" aria-label="Panel sobre el juego" checked={estado.ajustes.panelVisible} onChange={e => window.vigia.panel(e.currentTarget.checked)} /> <span>Panel</span></label>
           <button class="importar fuerte" aria-label="Importar" onClick={importar} data-info="Importar|Añade tu personaje (.json) o las etapas de la guía (.build)."><Icono n="bolsa" t={17} /><span>Importar</span></button>

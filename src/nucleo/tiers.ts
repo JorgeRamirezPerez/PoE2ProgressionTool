@@ -38,7 +38,7 @@ export interface TierHueco {
   /** La de la guía y las recomendadas que aún no pueden salir o llevarse a tu nivel. */
   futuro: Futura[];
 }
-type Valor = Pick<Calificada, 'valor' | 'partes' | 'dudas' | 'falta' | 'rompe'>;
+export type Valor = Pick<Calificada, 'valor' | 'partes' | 'dudas' | 'falta' | 'rompe'>;
 interface Referencia { de: unknown[]; valor(o: Objeto): Valor; catalogo: Calificada[]; futuro: TierHueco['futuro'] }
 
 const marco = (p: Personaje, e: Etapa | null, d: Datos): unknown[] => [p.equipo, p.panel, p.pasivas, p.mediciones, p.habilidades, p.nivel, p.acto, e, d, d.precios, d.recomendados];
@@ -144,6 +144,8 @@ export function tierDe(p: Personaje, e: Etapa | null, r: Ranura, d: Datos, usada
   const mientras = mejoran.sort((a, b) => Number(a.dudas.length > 0) - Number(b.dudas.length > 0) || facil(a) - facil(b) || suma(b) - suma(a))[0] ?? null;
   return { ranura: r, bis, mia, opciones: xs, mientras, futuro: ref.futuro };
 }
+/** Mide una pieza cualquiera en ese hueco, con la misma regla que los tiers. */
+export const medirEn = (p: Personaje, e: Etapa | null, r: Ranura, d: Datos): (o: Objeto) => Valor => referencia(p, e, r, d).valor;
 export interface Paso { que: 'alijo' | 'mientras' | 'bis'; x: Calificada }
 /** El camino de un hueco: lo mejor que ya tienes, algo asequible que lo supere y el BIS. Solo salen los pasos que mejoran al anterior. */
 export function pasos(t: TierHueco): Paso[] {

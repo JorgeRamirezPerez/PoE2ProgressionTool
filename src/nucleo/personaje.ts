@@ -1,4 +1,5 @@
 // Modelo del personaje: panel medido en el juego, piezas y cálculo del antes y el después.
+import { MARCA } from '../marca.ts';
 import { redondear, sumar, type Clave, type Valores } from './modificadores.ts';
 import { leerObjeto, objetoVacio, type ClaseObjeto, type Objeto } from './objetos.ts';
 
@@ -179,7 +180,7 @@ export function importarPersonaje(json: string): Personaje {
   try { raiz = dic(JSON.parse(json.replace(/^\uFEFF/, ''))); } catch { throw new Error('El archivo no es un JSON válido.'); }
   if (raiz.formato === 'vigia-personaje') return leerPropio(raiz);
   if (raiz.app === 'grollono-vigia') return leerPrototipo(raiz);
-  throw new Error('No es un personaje de Vigía ni una copia del prototipo.');
+  throw new Error(`No es un personaje de ${MARCA} ni una copia del prototipo.`);
 }
 function objetosDe(x: unknown): Record<string, Objeto> {
   return Object.fromEntries(Object.entries(dic(x)).filter(([id]) => id !== '__proto__').slice(0, 5000).map(([id, v]) => [id, objetoDe(id, v)]));
@@ -198,7 +199,7 @@ export function completar(p: Personaje, perfil: Personaje): Personaje {
   return { ...p, mediciones: [...nuevas, ...p.mediciones], pasivas: sinPasivas ? perfil.pasivas : p.pasivas };
 }
 function leerPropio(r: Dic): Personaje {
-  if (r.v !== 1) throw new Error('Este archivo es de una versión más nueva de Vigía.');
+  if (r.v !== 1) throw new Error(`Este archivo es de una versión más nueva de ${MARCA}.`);
   const p = personajeVacio(), original = dic(r.original);
   p.objetos = objetosDe(r.objetos);
   Object.assign(p, { nombre: txt(r.nombre, p.nombre), nivel: num(r.nivel, 1), clase: txt(r.clase, p.clase), ascendencia: txt(r.ascendencia), acto: typeof r.acto === 'number' ? r.acto : null, puntosLibres: num(r.puntosLibres) });

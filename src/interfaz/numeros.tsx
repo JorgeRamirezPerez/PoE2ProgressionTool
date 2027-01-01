@@ -4,12 +4,12 @@ import { ESTADISTICAS } from '../nucleo/modificadores.ts';
 import { explicar } from '../nucleo/explicar.ts';
 import { hoy, type Contexto } from './comunes.tsx';
 import { Barra, Icono, iconoClave, Titulo } from './visual.tsx';
-import { iconoEstadistica, MARCA } from './personaje.tsx';
+import { iconoEstadistica, MARCAS } from './personaje.tsx';
 
 export function Numeros({ ctx }: { ctx: Contexto }) {
   const { p, estado } = ctx, xs = useMemo(() => explicar(p, estado.ajustes.reglas), [p, estado.ajustes.reglas]);
   return <><section class="pila"><Titulo i="numeros" sub="Calculado con tu último panel medido y lo que llevas puesto.">Qué significa cada número</Titulo>
-    <div class="expl">{xs.map(x => { const [s, c, t] = MARCA[x.estado], i = iconoEstadistica(x.clave), res = 'fclx'.includes(x.clave); return <article key={x.clave}><div class="fila"><Icono n={i} t={30} c={`c-${i}`} /><h3 class="hueco">{x.titulo}</h3><span class={`num ${c === 'suave' ? '' : c}`} style="font-size:18px">{s && <span aria-label={t} title={t}>{s} </span>}{x.valor}</span></div>{res && <Barra v={parseFloat(x.valor.replace(',', '.'))} max={estado.ajustes.reglas.resistenciaObjetivo} marca={estado.ajustes.reglas.resistenciaPrimerPaso} c={i} />}<p>{x.lectura}</p><p class="suave peq">{x.quees}</p></article>; })}</div></section>
+    <div class="expl">{xs.map(x => { const [s, c, t] = MARCAS[x.estado], i = iconoEstadistica(x.clave), res = 'fclx'.includes(x.clave); return <article key={x.clave}><div class="fila"><Icono n={i} t={30} c={`c-${i}`} /><h3 class="hueco">{x.titulo}</h3><span class={`num ${c === 'suave' ? '' : c}`} style="font-size:18px">{s && <span aria-label={t} title={t}>{s} </span>}{x.valor}</span></div>{res && <Barra v={parseFloat(x.valor.replace(',', '.'))} max={estado.ajustes.reglas.resistenciaObjetivo} marca={estado.ajustes.reglas.resistenciaPrimerPaso} c={i} />}<p>{x.lectura}</p><p class="suave peq">{x.quees}</p></article>; })}</div></section>
     <Medir ctx={ctx} /></>;
 }
 function Medir({ ctx }: { ctx: Contexto }) {

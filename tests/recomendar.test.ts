@@ -2,14 +2,14 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { aguante, evaluar, tabla, type Datos } from '../src/nucleo/recomendar.ts';
-import { bisDe, cambiosBis, CORTES, letraDe, mejorHueco, pasos, tierDe, tiers } from '../src/nucleo/tiers.ts';
+import { bisDe, cambiosBis, CORTES, letraDe, medirEn, mejorHueco, pasos, tierDe, tiers } from '../src/nucleo/tiers.ts';
 import { leerPrecios, leerRecomendados } from '../src/nucleo/alternativas.ts';
 import { abrirEstado, estadoInicial } from '../src/nucleo/estado.ts';
 import { calcular, guardarObjeto, medir, quitarObjeto } from '../src/nucleo/personaje.ts';
 import { dudasDe } from '../src/nucleo/dano.ts';
 import { leerObjeto } from '../src/nucleo/objetos.ts';
 import { leerBuild } from '../src/nucleo/build.ts';
-import { ARBOL, BUILD, ejemplo } from './ejemplo.ts';
+import { ARBOL, BUILD, ejemplo, TEXTOS } from './ejemplo.ts';
 
 const golpe = { nombre: 'Golpe', niveles: [1, 2], velocidad: 0, area: false, melee: true, proyectil: false, dosArmas: { dano: 0, velocidad: 0, emboscada: 0 }, porUso: false };
 const arbol = structuredClone(ARBOL); arbol.nodos.gran!.s = ['20% increased Attack Damage']; arbol.nodos.gran!.n = 'Filo'; arbol.nodos.b1!.s = ['15% increased Evasion Rating']; arbol.nodos.b1!.n = 'Sombra';
@@ -108,6 +108,10 @@ test('los efectos que no se saben medir se enseñan, al ganarlos y al perderlos'
   const q = p(); assert.match(ver(anillo('Un efecto raro que la app no conoce'), q).ganas.join(), /efecto raro/); assert.match(ver(anillo('+10 a la vida máxima'), q).pierdes.join(), /algo especial/);
 });
 test('el daño elemental propio del arma no cuenta como duda', () => assert.deepEqual(dudasDe(ejemplo().objetos.der!), []));
+test('lo que aporta una propiedad es la pieza con ella menos la pieza sin ella', () => {
+  const m = medirEn(p(), etapa, 'ring1', D), sin = leerObjeto(TEXTOS.mejorAnillo!.replace(/\+70\(60-79\) a la vida máxima/, '+5 a la precisión')), con = leerObjeto(TEXTOS.mejorAnillo!);
+  assert.ok(m(con).partes.aguante > m(sin).partes.aguante); assert.equal(m(con).partes.dano, m(sin).partes.dano);
+});
 test('el camino de un hueco va de lo que ya tienes al BIS, siempre a mejor', () => {
   for (const r of ['ring1', 'amulet', 'gloves', 'w1'] as const) {
     const t = tierDe(p(), etapa, r, D), xs = pasos(t); let de = t.mia?.pct ?? 0;

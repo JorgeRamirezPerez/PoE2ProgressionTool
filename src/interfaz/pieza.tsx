@@ -1,15 +1,14 @@
 // Una ranura abierta: lo que llevas, opciones para cambiarlo con lo que ganas y pierdes, y el editor de la pieza.
-import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
-import { cambios, conPieza, NOMBRE_RANURA, ranurasPara, requisitos, ATRIBUTO, type Equipo, type Personaje, type Ranura } from '../nucleo/personaje.ts';
+import { useMemo, useState } from 'preact/hooks';
+import { cambios, conPieza, ranurasPara, requisitos, ATRIBUTO, type Equipo, type Personaje, type Ranura } from '../nucleo/personaje.ts';
 import { ESTADISTICAS, redondear } from '../nucleo/modificadores.ts';
-import { leerObjeto, separarObjetos, type Objeto } from '../nucleo/objetos.ts';
+import type { Objeto } from '../nucleo/objetos.ts';
 import type { Alternativa } from '../nucleo/alternativas.ts';
-import { afijosDe, buscarBase, conTirada, gradoDe, mejorTier, montar, type Afijo, type Base } from '../nucleo/catalogo.ts';
 import { dudasDe, estimar, habilidadPrincipal } from '../nucleo/dano.ts';
 import type { Calificada } from '../nucleo/tiers.ts';
 import type { FilaPieza } from '../nucleo/comparar.ts';
 import { Aviso, LineasGuia, type Contexto } from './comunes.tsx';
-import { ARBOL, CATALOGO, HABILIDADES } from './datos.ts';
+import { ARBOL, HABILIDADES } from './datos.ts';
 import { PorQue } from './niveles.tsx';
 import { FichaObjeto, Icono, iconoClave, iconoTexto } from './visual.tsx';
 
@@ -43,7 +42,7 @@ export const TIPO: Record<Alternativa['tipo'], string> = { guia: 'La que pide la
 export const FACIL = { 1: ['Fácil', 'bien'], 2: ['Media', 'medio'], 3: ['Difícil', 'mal'] } as const;
 export interface Opcion { id: string; titulo: string; etiqueta: string; objeto: Objeto; alt: Alternativa | null; x: Calificada | null }
 
-const encaja = (o: Objeto, r: Ranura) => { const x = r === 'w3' ? 'w1' : r === 'w4' ? 'w2' : r; return ranurasPara(o.clase).includes(x); };
+export const encaja = (o: Objeto, r: Ranura) => { const x = r === 'w3' ? 'w1' : r === 'w4' ? 'w2' : r; return ranurasPara(o.clase).includes(x); };
 
 export function Detalle({ x, ctx, r, fila, editar, poner }: { x: Opcion; ctx: Contexto; r: Ranura; fila: FilaPieza | undefined; editar(o: Objeto): void; poner(o: Objeto): void }) {
   const a = x.alt, [copiado, setCopiado] = useState(false);
@@ -62,63 +61,4 @@ export function Detalle({ x, ctx, r, fila, editar, poner }: { x: Opcion; ctx: Co
     {a && a.avisos.length > 0 && <p class="peq suave">{a.avisos.join(' ')}</p>}
     {x.x?.de !== 'puesta' && <div class="fila">{a ? <button class="fuerte" onClick={() => editar(x.objeto!)}>Ya la tengo: anotar sus cifras</button> : <button class="fuerte" onClick={() => poner(x.objeto!)}>Ya me la he puesto</button>}</div>}
   </div>;
-}
-
-// ---------- Editor ----------
-interface Linea { texto: string; tipo?: 'prefijo' | 'sufijo' }
-const RAREZA = [['Normal', 'Normal'], ['Magic', 'Mágico'], ['Rare', 'Raro'], ['Unique', 'Único']] as const;
-type Rareza = typeof RAREZA[number][0];
-const sinRango = (s: string) => s.replace(/(\d)\([^)]*\)/g, '$1');
-const visible = (a: Afijo) => (a.tiers[0]!.es ?? a.tiers[0]!.en).replace(/\n/g, ' · ').replace(/\([^)]*\)|\d+(?:[.,]\d+)?/g, '#');
-export function Editor({ ctx, r, de, poner, cerrar }: { ctx: Contexto; r: Ranura; de: Objeto | null; poner(o: Objeto): void; cerrar(): void }) {
-  const [modo, setModo] = useState<'pegar' | 'mano'>(de && !ctx.p.objetos[de.id] ? 'mano' : 'pegar'), [texto, setTexto] = useState('');
-  const pegado = useMemo(() => texto.trim() ? leerObjeto(separarObjetos(texto)[0] ?? texto) : null, [texto]);
-  const caja = useRef<HTMLDivElement>(null);
-  useEffect(() => { caja.current?.closest('.cuerpo')?.scrollTo(0, 0); }, []);
-  return <div class="pila pieza-sel" ref={caja}><div class="fila"><h2 class="hueco">Cambiar: {NOMBRE_RANURA[r].toLowerCase()}</h2><button onClick={cerrar}>Volver</button></div>
-    <div class="pestanas" role="tablist">{([['pegar', 'Pegar desde el juego'], ['mano', 'Escribirla a mano']] as const).map(([k, n]) => <button key={k} role="tab" aria-selected={modo === k} onClick={() => setModo(k)}>{n}</button>)}</div>
-    {modo === 'pegar' ? <>
-      <p class="suave">En el juego, pon el cursor sobre la pieza y pulsa Ctrl+Alt+C, que copia también los grados. Ctrl+C también sirve.</p>
-      <textarea rows={6} aria-label="Texto de la pieza" placeholder="Pega aquí el texto" value={texto} onInput={e => setTexto(e.currentTarget.value)} />
-      <div><button onClick={async () => setTexto(await window.vigia.leerPortapapeles())}>Usar lo último copiado</button></div>
-      {pegado && (!pegado.clase ? <Aviso mal>No reconozco el texto. Cópialo desde el juego con el cursor sobre el objeto.</Aviso> : !encaja(pegado, r) ? <Aviso mal>Esa pieza no va en este hueco.</Aviso> : <Resultado ctx={ctx} r={r} o={pegado} poner={poner} />)}</>
-      : <AMano ctx={ctx} r={r} de={de} poner={poner} />}
-  </div>;
-}
-function Resultado({ ctx, r, o, poner }: { ctx: Contexto; r: Ranura; o: Objeto; poner(o: Objeto): void }) {
-  return <><FichaObjeto o={o} img={ctx.img} /><h3 class="grupo">Frente a lo que llevas</h3><Diferencias p={ctx.p} r={r} o={o} /><div><button class="fuerte" onClick={() => poner(o)}>Ya me la he puesto</button></div></>;
-}
-function AMano({ ctx, r, de, poner }: { ctx: Contexto; r: Ranura; de: Objeto | null; poner(o: Objeto): void }) {
-  const baseDe = de ? buscarBase(CATALOGO, de.base ?? de.nombre) ?? CATALOGO.bases.find(b => b.clase === de.clase && [b.es, b.en].some(n => n && de.nombre.includes(n))) ?? null : null;
-  const real = !!de && !!ctx.p.objetos[de.id];
-  const [nombreBase, setNombreBase] = useState(baseDe ? baseDe.es ?? baseDe.en : ''), [nombre, setNombre] = useState(de && real ? de.nombre : '');
-  const [calidad, setCalidad] = useState(de?.calidad ?? 0);
-  const [rareza, setRareza] = useState<Rareza>(({ magic: 'Magic', rare: 'Rare', unique: 'Unique' } as Record<string, Rareza>)[de?.rareza ?? ''] ?? 'Rare');
-  const [lineas, setLineas] = useState<Linea[]>(() => (de?.mods ?? []).filter(m => m.tipo !== 'implícito').map(m => ({ texto: sinRango(m.texto), ...(m.tipo === 'prefijo' || m.tipo === 'sufijo' ? { tipo: m.tipo } : {}) })));
-  const bases = useMemo(() => CATALOGO.bases.filter(b => encaja({ clase: b.clase } as Objeto, r) && !/^Rune(forged|mastered) /.test(b.en)), [r]);
-  const base = buscarBase(CATALOGO, nombreBase.trim()), vale = base && bases.includes(base) ? base : null;
-  const o = useMemo(() => vale ? montar(vale, rareza, nombre.trim() || (vale.es ?? vale.en), rareza === 'Normal' ? [] : lineas.map(l => ({ texto: l.texto })), '', undefined, calidad) : null, [vale, rareza, nombre, lineas, calidad]);
-  const poner1 = (i: number, l: Linea | null) => setLineas(ls => l ? ls.map((x, j) => j === i ? l : x) : ls.filter((_, j) => j !== i));
-  return <div class="pila">
-    <div class="campos dos-c"><label>Base<input list="bases" value={nombreBase} placeholder="Escribe para buscar" onInput={e => setNombreBase(e.currentTarget.value)} /></label><label>Rareza<select value={rareza} onChange={e => setRareza(e.currentTarget.value as Rareza)}>{RAREZA.map(([k, n]) => <option key={k} value={k}>{n}</option>)}</select></label>
-      <label>Nombre, si lo tiene<input value={nombre} onInput={e => setNombre(e.currentTarget.value)} /></label><label>Calidad, en %<input type="number" min="0" max="30" value={calidad} onInput={e => setCalidad(Math.min(30, Math.max(0, Number(e.currentTarget.value) || 0)))} /></label></div>
-    <datalist id="bases">{bases.map(b => <option key={b.id} value={b.es ?? b.en}>{b.en}, nivel {b.nivel}</option>)}</datalist>
-    {nombreBase && !vale && <p class="peq medio">No encuentro esa base para este hueco. Elige una de la lista.</p>}
-    {vale && rareza !== 'Normal' && <><h3 class="grupo">Propiedades</h3>
-      <div class="editor-l">{lineas.map((l, i) => <LineaEditable key={i} l={l} base={vale} cambiar={x => poner1(i, x)} />)}{!lineas.length && <p class="suave peq">Todavía ninguna.</p>}</div>
-      {rareza !== 'Unique' && <Anadir base={vale} lineas={lineas} max={rareza === 'Magic' ? 1 : 3} nivel={Math.max(ctx.p.nivel, de?.ilvl ?? 0)} poner={l => setLineas(ls => [...ls, l])} />}</>}
-    {o && <Resultado ctx={ctx} r={r} o={o} poner={poner} />}
-  </div>;
-}
-/** El texto de la propiedad con cada número editable y, si se reconoce, su grado. */
-function LineaEditable({ l, base, cambiar }: { l: Linea; base: Base; cambiar(l: Linea | null): void }) {
-  const g = gradoDe(CATALOGO, base, l.texto), trozos = l.texto.split(/(\d+(?:[.,]\d+)?)/), k = iconoTexto(l.texto);
-  return <div class="linea-e"><Icono n={k} t={17} c={`c-${k}`} /><span class="linea-t">{trozos.map((t, i) => i % 2 ? <input key={i} inputMode="decimal" aria-label={`Número de ${l.texto}`} style={{ width: `${Math.max(3, t.length + 2)}ch` }} value={t} onChange={e => { const v = e.currentTarget.value.trim(); if (/^\d+(?:[.,]\d+)?$/.test(v)) cambiar({ ...l, texto: trozos.map((x, j) => j === i ? v : x).join('') }); else e.currentTarget.value = t; }} /> : <span key={i}>{t}</span>)}</span>
-    {g ? <select aria-label="Grado" value={g.tier.t} onChange={e => { const t = g.afijo.tiers.find(x => x.t === Number(e.currentTarget.value))!; cambiar({ tipo: g.afijo.tipo, texto: conTirada(t.es ?? t.en) }); }}>{g.afijo.tiers.map(t => <option key={t.t} value={t.t}>T{t.t}</option>)}</select> : <span class="suave peq">—</span>}
-    <button aria-label={`Quitar ${l.texto}`} onClick={() => cambiar(null)}>✕</button></div>;
-}
-function Anadir({ base, lineas, max, nivel, poner }: { base: Base; lineas: Linea[]; max: number; nivel: number; poner(l: Linea): void }) {
-  const puestos = lineas.map(l => gradoDe(CATALOGO, base, l.texto)?.afijo), todos = useMemo(() => afijosDe(CATALOGO, base).map(a => ({ a, n: visible(a) })).sort((x, y) => x.n.localeCompare(y.n)), [base]);
-  return <div class="fila">{(['prefijo', 'sufijo'] as const).map(tipo => { const n = lineas.filter((l, i) => (puestos[i]?.tipo ?? l.tipo) === tipo).length; return <select key={tipo} class="hueco" disabled={n >= max} value="" aria-label={`Añadir ${tipo}`} onChange={e => { const a = todos.find(x => x.a.id === e.currentTarget.value)?.a; e.currentTarget.value = ''; if (a) { const t = mejorTier(a, nivel) ?? a.tiers.at(-1)!; poner({ tipo, texto: conTirada(t.es ?? t.en) }); } }}>
-    <option value="">Añadir {tipo} ({n} de {max})</option>{todos.filter(x => x.a.tipo === tipo && !puestos.some(q => q?.grupo === x.a.grupo)).map(x => <option key={x.a.id} value={x.a.id}>{x.n}</option>)}</select>; })}</div>;
 }

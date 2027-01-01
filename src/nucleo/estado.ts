@@ -1,4 +1,5 @@
 // Lo que la app guarda en el disco.
+import { MARCA } from '../marca.ts';
 import { importarPersonaje, personajeVacio, type Personaje } from './personaje.ts';
 import { etapaParaNivel, ordenar, type Etapa } from './build.ts';
 import type { BisVisto, CambioBis } from './tiers.ts';
@@ -25,8 +26,8 @@ const entre = (x: unknown, a: number, b: number, d: number) => typeof x === 'num
 
 export function abrirEstado(json: string): Estado {
   const r = dic(JSON.parse(json)), e = estadoInicial();
-  if (r.formato !== 'vigia-estado') throw new Error('No es un archivo de datos de Vigía.');
-  if (r.v !== 1) throw new Error('Los datos son de una versión más nueva de Vigía.');
+  if (r.formato !== 'vigia-estado') throw new Error(`No es un archivo de datos de ${MARCA}.`);
+  if (r.v !== 1) throw new Error(`Los datos son de una versión más nueva de ${MARCA}.`);
   if (r.personaje) e.personaje = importarPersonaje(JSON.stringify(r.personaje));
   if (Array.isArray(r.etapas)) e.etapas = r.etapas.filter(x => { const d = dic(x); return typeof d.id === 'string' && Array.isArray(d.pasivas) && Array.isArray(d.habilidades) && d.equipo; }) as Etapa[];
   e.etapaId = typeof r.etapaId === 'string' ? r.etapaId : null;

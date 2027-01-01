@@ -42,6 +42,13 @@ En Linux la misma prueba pasa en Ubuntu 24.04 y falla en la imagen Ubuntu 26.04 
 - En frascos y viales solo se compara la base con la de la guía.
 - Los cortes son una regla de la app. Están en `src/nucleo/tiers.ts`.
 
+## Editor, daño y tema (0.7)
+
+- Lo que suma una propiedad es la diferencia entre la pieza entera y la misma pieza sin esa línea, medida como en los tiers.
+- Las sugerencias para un hueco libre usan el mejor grado del nivel del objeto con tirada media. Primero va lo que pide la guía y al final el daño elemental, que no ayuda al veneno.
+- Los soportes de las gemas no se calculan. La diferencia con lo medido en el juego se enseña como tal.
+- El nombre visible sale de `src/marca.ts` y el aspecto de `src/interfaz/tema.css`. Los identificadores internos (`vigia.json`, `window.vigia`) no cambian con el nombre. Antes de cambiar `productName` hay que fijar la carpeta `userData`, o se perderían los datos guardados.
+
 ## Precios del día (0.5.1)
 
 - GitHub baja los precios una vez al día y los deja en la rama `datos`. Vigía los recoge al abrirse, así no hace falta tener el ordenador encendido.

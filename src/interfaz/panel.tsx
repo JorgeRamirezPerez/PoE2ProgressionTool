@@ -1,3 +1,4 @@
+import { MARCA } from '../marca.ts';
 import { render } from 'preact';
 import { useEffect, useState } from 'preact/hooks';
 import { ESTADISTICAS, redondear } from '../nucleo/modificadores.ts';
@@ -19,7 +20,7 @@ function Panel() {
       {r.nota && <div class="fila"><Letra n={r.nota.nivel} /><span class="peq">{r.nota.frase}</span></div>}
       {r.v.razones.slice(0, 2).map(x => <div key={x}>{x}</div>)}
       {r.v.cambios.length > 0 && <table><tbody>{r.v.cambios.slice(0, 5).map(c => <tr key={c.clave}><td><Icono n={iconoClave(c.clave)} t={16} c={`c-${iconoClave(c.clave)}`} /> {ESTADISTICAS[c.clave].es}</td><td class="n">{n(c.antes)} → <span class={c.despues > c.antes ? 'bien' : 'mal'}>{c.despues > c.antes ? '▲' : '▼'} {n(c.despues)}{ESTADISTICAS[c.clave].u}</span></td></tr>)}</tbody></table>}
-    </> : v.accion ? <><div class="naranja peq"><Icono n="mejoras" t={16} /> Lo siguiente</div><strong>{v.accion.titulo}</strong><div class="suave">{v.accion.corto}</div></> : <div class="suave">Abre Vigía e importa tu personaje.</div>}
+    </> : v.accion ? <><div class="naranja peq"><Icono n="mejoras" t={16} /> Lo siguiente</div><strong>{v.accion.titulo}</strong><div class="suave">{v.accion.corto}</div></> : <div class="suave">Abre {MARCA} e importa tu personaje.</div>}
   </div>;
 }
 render(<Panel />, document.getElementById('raiz')!);
