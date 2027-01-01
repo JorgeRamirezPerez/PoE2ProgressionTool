@@ -183,6 +183,11 @@ export function estimar(p: Personaje, equipo: Equipo, habilidad: string, arbol: 
   if (typeof x === 'string') return null;
   return resolver(x.ficha, x.nivel, x.manos, x.fuentes, op.situaciones).total * (factorDe(p, habilidad, arbol, datos)?.factor ?? 1);
 }
+/** Como estimar, sin ajustar a lo medido. Vale para comparar: el ajuste es el mismo en los dos lados. */
+export function estimarRelativo(p: Personaje, equipo: Equipo, habilidad: string, arbol: DatosArbol, datos: DatosHabilidades, op: Opciones = COMO_EL_JUEGO): number | null {
+  const x = preparar(p, equipo, habilidad, arbol, datos, op.set);
+  return typeof x === 'string' ? null : resolver(x.ficha, x.nivel, x.manos, x.fuentes, op.situaciones).total;
+}
 function factorDe(p: Personaje, habilidad: string, arbol: DatosArbol, datos: DatosHabilidades): { factor: number; dps: number; fecha: string } | null {
   const m = p.mediciones.findLast(x => x.dps != null && x.habilidad.toLowerCase() === habilidad.toLowerCase());
   if (!m?.dps) return null;

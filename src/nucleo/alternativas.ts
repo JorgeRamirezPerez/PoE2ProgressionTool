@@ -2,7 +2,7 @@
 import { ATRIBUTO, calcular, conPieza, type Personaje, type Ranura } from './personaje.ts';
 import { leerModificador, type Clave, type Valores } from './modificadores.ts';
 import { ambitoDe, cifrasComparables, esArma, type Objeto } from './objetos.ts';
-import { afijosDe, buscarBase, buscarUnico, conTirada, montar, type Afijo, type Base, type Catalogo, type LineaPieza, type Tier, type Unico } from './catalogo.ts';
+import { afijosDe, buscarBase, buscarUnico, conTirada, mejorTier, montar, type Afijo, type Base, type Catalogo, type LineaPieza, type Tier, type Unico } from './catalogo.ts';
 import { REGLAS } from './reglas.ts';
 import type { Etapa, PiezaGuia } from './build.ts';
 
@@ -130,10 +130,7 @@ const RECETAS: Receta[] = [
   { id: 'cerca', titulo: 'Casi la de la guía', facilidad: 3, bajar: 0, max: 6, porTipo: 3, resistencia: false, porque: 'Todo lo que pide la guía con el mejor grado que puede salir a tu nivel.' },
 ];
 
-const MEJOR: Receta = { id: 'mejor', titulo: 'La mejor posible', facilidad: 3, bajar: 0, max: 6, porTipo: 3, resistencia: false, porque: 'Seis afijos útiles para la build, todos con el mejor grado que puede salir a tu nivel.' };
-/** Con qué se llenan los afijos libres cuando la guía y las resistencias no bastan. Solo cuenta lo que esa base admite. */
-const RELLENO: Clave[][] = [['ipd', 'acc'], ['was'], ['lo', 'hi'], ['as'], ['crit'], ['lvm'], ['lvp'], ['wcr'], ['cdb'], ['def'], ['les', 'lev'], ['lev', 'les'], ['les'], ['lev'], ['es'], ['ev'], ['d'], ['i'], ['s']];
-
+const MEJOR: Receta = { id: 'mejor', titulo: 'La mejor posible', facilidad: 3, bajar: 0, max: 6, porTipo: 3, resistencia: false, porque: 'Lo que pide la guía y, en los huecos libres, lo que más te suma. Todo con el mejor grado que puede salir a tu nivel.' };
 /** La base que da la mejor pieza a este nivel: más DPS en armas, más defensas de las que pide la guía en armaduras. */
 function mejorBase(x: Contexto, guia: Base): Base | null {
   const vale = (b: Base) => puede(x, montar(b, 'Normal', b.en, [], 'prueba')), suya = vale(guia) ? guia : null;
@@ -155,7 +152,6 @@ function rara(x: Contexto, guia: Base, r: Receta, base = baseUsable(x, guia, r.r
     for (const [i, e] of extra.entries()) if (!deseos.some(d => mismas(d, e))) deseos.splice(Math.min(deseos.length, 1 + 2 * i), 0, e);
     deseos.sort((a, b) => Number(b.includes('hp')) - Number(a.includes('hp')));
   }
-  if (r === MEJOR) for (const k of RELLENO) if (!deseos.some(d => mismas(d, k))) deseos.push(k);
   const usados: { a: Afijo; t: Tier }[] = [], cuenta = { prefijo: 0, sufijo: 0 }, grupos = new Set<string>();
   for (const k of deseos) {
     const a = afijoPara(x.c, base, k);
@@ -165,7 +161,12 @@ function rara(x: Contexto, guia: Base, r: Receta, base = baseUsable(x, guia, r.r
     if (!t) continue;
     usados.push({ a, t }); cuenta[a.tipo]++; grupos.add(a.grupo);
   }
+  return componer(x, base, usados, r);
+}
+type Elegido = { a: Afijo; t: Tier };
+function componer(x: Contexto, base: Base, usados: Elegido[], r: Receta): Alternativa | null {
   if (!usados.length) return null;
+  const cuenta = { prefijo: 0, sufijo: 0 }; for (const u of usados) cuenta[u.a.tipo]++;
   const lineas: LineaPieza[] = usados.map(({ a, t }) => ({ texto: conTirada(t.en), tipo: a.tipo, t: t.t }));
   const magica = usados.length <= 2 && cuenta.prefijo <= 1 && cuenta.sufijo <= 1;
   const objeto = montar(base, magica ? 'Magic' : 'Rare', base.es ?? base.en, lineas, `alt-${x.ranura}-${r.id}`);
@@ -175,6 +176,38 @@ function rara(x: Contexto, guia: Base, r: Receta, base = baseUsable(x, guia, r.r
     avisos: ['Cifras con una tirada media de cada rango, sin calidad ni runas.'], desde: Math.max(base.nivel, ...usados.map(u => u.t.nivel)), buscar: [base.en, ...usados.map(({ t }) => t.en.split('\n')[0]!.replace(/\([^)]*\)|\d+(\.\d+)?/g, '#').replace(/^\+/, ''))],
     donde: dondeCae(x.c, x.p, Math.max(base.cae, ...usados.map(u => u.t.nivel))), precio: null,
   };
+}
+
+/** Daño elemental suelto: sube la cifra del golpe, pero no el veneno ni el sangrado, que aquí no se calculan. Solo vale si lo pide la guía. */
+const ELEMENTAL = /(fire|cold|lightning|elemental) damage/i;
+/** La mejor pieza de la build a este nivel: conserva lo que pide la guía y llena los afijos libres, y elige la base, con lo que más suma según `puntua`.
+ *  No prueba todas las mezclas: parte de los mejores sueltos y luego cambia uno a uno. */
+export function mejorRara(p: Personaje, etapa: Etapa, ranura: Ranura, c: Catalogo, puntua: (o: Objeto) => number): Alternativa | null {
+  const guia = etapa.equipo[ranura], suya = guia && buscarBase(c, guia.unico ? buscarUnico(c, guia.unico)?.base ?? guia.base : guia.base);
+  if (!guia || !suya || suya.clase === 'flask' || suya.clase === 'charm') return null;
+  const x: Contexto = { p, ranura, c, guia, actual: null, precios: null, todas: true, faltan: [] };
+  const pieza = (b: Base, us: Elegido[]) => montar(b, us.length ? 'Rare' : 'Normal', b.es ?? b.en, us.map(({ a, t }) => ({ texto: conTirada(t.en), tipo: a.tipo, t: t.t })), '__prueba');
+  // Los afijos no piden atributos: basta con mirar la base.
+  const llevable = (b: Base) => puede(x, pieza(b, [])), nota = (b: Base, us: Elegido[]) => puntua(pieza(b, us));
+  const primera = mejorBase(x, suya), vistas = new Set<string>();
+  // En armas y armaduras manda la base de la guía: la evasión no entra en la nota y una base de escudo ganaría sin razón.
+  const bases = [...(primera ? [primera] : []), ...(esArma(suya.clase) || suya.props.ar || suya.props.ev || suya.props.es ? [] : c.bases).filter(b => b.tipo === suya.tipo && b.nivel <= p.nivel && !b.etiquetas.includes('runeforged') && !/^Rune(forged|mastered) /.test(b.en) && llevable(b)).map(b => ({ b, n: nota(b, []) })).sort((a, b) => b.n - a.n).map(y => y.b)]
+    .filter(b => !vistas.has(b.en) && vistas.add(b.en)).slice(0, 3);
+  let mejor: { b: Base; us: Elegido[]; n: number } | null = null;
+  for (const b of bases) {
+    const cabe = (us: Elegido[], u: Elegido) => us.filter(y => y.a.tipo === u.a.tipo).length < 3 && !us.some(y => y.a.grupo === u.a.grupo);
+    const fijos: Elegido[] = [];
+    for (const d of deseosDe(c, b, guia)) { const a = afijoPara(c, b, d.claves), t = a && mejorTier(a, p.nivel); if (a && t && cabe(fijos, { a, t })) fijos.push({ a, t }); }
+    const nada = nota(b, fijos);
+    const sueltos = afijosDe(c, b).flatMap(a => { const t = mejorTier(a, p.nivel); return t && !ELEMENTAL.test(t.en) && cabe(fijos, { a, t }) ? [{ a, t }] : []; }).map(u => ({ u, n: nota(b, [...fijos, u]) - nada })).filter(y => y.n > 0).sort((y, z) => z.n - y.n);
+    const buenos = (['prefijo', 'sufijo'] as const).flatMap(k => sueltos.filter(y => y.u.a.tipo === k).slice(0, 7).map(y => y.u));
+    let us = fijos, n = nada;
+    const prueba = (ya: Elegido[]) => { let gana: Elegido[] | null = null; for (const u of buenos) if (cabe(ya, u)) { const y = [...ya, u], v = nota(b, y); if (v > n + 1e-9) { n = v; gana = y; } } return gana; };
+    for (let i = 0; i < 6; i++) { const y = prueba(us); if (!y) break; us = y; }
+    for (let i = fijos.length; i < us.length; i++) us = prueba(us.filter((_, j) => j !== i)) ?? us;
+    if (us.length && (!mejor || n > mejor.n)) mejor = { b, us, n };
+  }
+  return mejor && componer(x, mejor.b, mejor.us, MEJOR);
 }
 
 function unica(x: Contexto, u: Unico, aunque = false): Alternativa | null {
@@ -246,7 +279,6 @@ export function alternativas(p: Personaje, etapa: Etapa, ranura: Ranura, c: Cata
     publicadas();
     return marcar([...out, ...otras]);
   }
-  if (todas) { const m = mejorBase(x, base), a = m && rara(x, base, MEJOR, m); if (a) otras.push(a); }
   for (const r of RECETAS) { const a = rara(x, base, r); if (a) otras.push(a); }
   const unicos = c.unicos.filter(u => u.obtenible && u.nivel <= p.nivel && (todas || u.en !== actual?.nombre) && u.en !== guia.unico && buscarBase(c, u.base)?.tipo === base.tipo)
     .map(u => unica(x, u)).filter(a => a !== null).sort((a, b) => valor(x, b.objeto!) - valor(x, a.objeto!));

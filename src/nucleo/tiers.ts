@@ -3,9 +3,9 @@
 import { ATRIBUTO, calcular, conPieza, RANURAS, ranurasPara, requisitos, type Equipo, type Personaje, type Ranura } from './personaje.ts';
 import type { Objeto } from './objetos.ts';
 import { redondear } from './modificadores.ts';
-import { dudasDe, estimar, habilidadPrincipal } from './dano.ts';
+import { dudasDe, estimarRelativo, habilidadPrincipal } from './dano.ts';
 import { aguante, cercania, otraArma, type Datos } from './recomendar.ts';
-import { alternativas, type Alternativa } from './alternativas.ts';
+import { alternativas, mejorRara, type Alternativa } from './alternativas.ts';
 import { buscarBase, montar } from './catalogo.ts';
 import { compararEquipo } from './comparar.ts';
 import type { Etapa } from './build.ts';
@@ -14,7 +14,7 @@ export const NIVELES = ['BIS', 'S', 'A', 'B', 'C', 'D'] as const;
 export type Nivel = typeof NIVELES[number];
 /** Parte del BIS, en %, desde la que empieza cada letra. Es una regla de la app, no del juego. */
 export const CORTES = { S: 85, A: 65, B: 45, C: 25 } as const;
-export const REGLA = `El BIS es la pieza que más suma para tu build entre las que puedes llevar a tu nivel. Si es un objeto raro, cuenta con buenos afijos y una tirada media: es un objetivo, no algo que vayas a encontrar a la primera. Las demás llevan la parte del BIS que te dan: S desde el ${CORTES.S} %, A desde el ${CORTES.A} %, B desde el ${CORTES.B} %, C desde el ${CORTES.C} % y D por debajo. Suman el daño, el aguante contra golpes elementales y lo que pide la guía. El precio y la dificultad no cuentan.`;
+export const REGLA = `El BIS es la pieza que más suma para tu build entre las que puedes llevar a tu nivel. Si es un objeto raro, cuenta con buenos afijos y una tirada media: es un objetivo, no algo que vayas a encontrar a la primera. Las demás llevan la parte del BIS que te dan: S desde el ${CORTES.S} %, A desde el ${CORTES.A} %, B desde el ${CORTES.B} %, C desde el ${CORTES.C} % y D por debajo. El BIS parte siempre de lo que pide la guía, porque el cálculo no cuenta el veneno ni el sangrado. Suman el daño, el aguante contra golpes elementales y lo que pide la guía. El precio y la dificultad no cuentan.`;
 export const letraDe = (pct: number): Exclude<Nivel, 'BIS'> => pct >= CORTES.S ? 'S' : pct >= CORTES.A ? 'A' : pct >= CORTES.B ? 'B' : pct >= CORTES.C ? 'C' : 'D';
 
 export interface Calificada {
@@ -49,23 +49,27 @@ function armaCero(p: Personaje, e: Etapa | null, r: Ranura, d: Datos): Objeto | 
   const o = montar(base, 'Normal', base.en, [], '__cero');
   return { ...o, props: { ...o.props, phys: [0, 0], ele: [] }, pdps: 0, mods: [], stats: {}, req: { lvl: null, s: null, d: null, i: null }, sinLeer: [] };
 }
-function medidor(p: Personaje, e: Etapa | null, r: Ranura, d: Datos): (o: Objeto) => Valor {
+function medidor(p: Personaje, e: Etapa | null, r: Ranura, d: Datos): { puntos(o: Objeto): number; medir(o: Objeto): Valor } {
   const arma = /^w/.test(r), cero = arma ? armaCero(p, e, r, d) : null, h = habilidadPrincipal(p), op = { set: r === 'w3' || r === 'w4' ? 2 as const : 1 as const, situaciones: ['vida' as const] };
   const q0: Personaje = cero ? { ...p, objetos: { ...p.objetos, [cero.id]: cero } } : p;
   const vacio: Equipo = cero ? conPieza(p.equipo, r, cero.id) : { ...p.equipo };
   if (!cero) delete vacio[r];
-  const a0 = aguante(calcular(q0, vacio)), d0 = h ? estimar(q0, vacio, h, d.arbol, d.habilidades, op) : null;
+  const a0 = aguante(calcular(q0, vacio)), d0 = h ? estimarRelativo(q0, vacio, h, d.arbol, d.habilidades, op) : null;
   const ya = new Set(requisitos(p).filter(y => y.grave).map(y => `${y.objeto.id}/${y.atributo}`));
-  return o => {
+  const medir = (o: Objeto) => {
     const id = o.id || '__nuevo', q = { ...q0, objetos: { ...q0.objetos, [id]: { ...o, id } } }, equipo = { ...vacio, [r]: id }, t = calcular(q, equipo), dudas = dudasDe(o);
-    const db = d0 != null && !dudas.length ? estimar(q, equipo, h!, d.arbol, d.habilidades, op) : null;
+    const db = d0 != null && !dudas.length ? estimarRelativo(q, equipo, h!, d.arbol, d.habilidades, op) : null;
     // Sin otra arma ni habilidad medible no hay porcentaje: entre armas basta con comparar su DPS.
     const dano = d0 && db != null ? redondear(100 * (db / d0 - 1)) : arma && !dudas.length ? o.pdps ?? null : null;
     const resiste = redondear(100 * (aguante(t) / a0 - 1)), guia = redondear(10 * (cercania(e, r, o) ?? 0));
+    return { id, q, equipo, t, dudas, partes: { dano, aguante: resiste, guia }, valor: redondear((dano ?? 0) + resiste + guia) };
+  };
+  return { puntos: o => medir(o).valor, medir: o => {
+    const { id, q, equipo, t, dudas, partes, valor } = medir(o);
     const falta = (['s', 'd', 'i'] as const).flatMap(k => o.req[k] != null && t[k] < o.req[k]! ? [`${Math.ceil(o.req[k]! - t[k])} de ${ATRIBUTO[k]}`] : []);
     const rompe = requisitos(q, equipo).filter(y => y.grave && y.objeto.id !== id && !ya.has(`${y.objeto.id}/${y.atributo}`)).map(y => `${Math.ceil(y.pide - y.tienes)} de ${ATRIBUTO[y.atributo]} para ${y.objeto.nombre}`);
-    return { valor: redondear((dano ?? 0) + resiste + guia), partes: { dano, aguante: resiste, guia }, dudas, falta, rompe };
-  };
+    return { valor, partes, dudas, falta, rompe };
+  } };
 }
 const RECETA: Record<string, string> = { mejor: 'con los mejores grados', cerca: 'con los mejores grados de la guía', media: 'con grados medios', facil: 'con dos propiedades' };
 /** Nombre corto: la base y cómo de buena tiene que ser. */
@@ -83,12 +87,16 @@ function conViales(p: Personaje, e: Etapa | null): Etapa | null {
 
 const memoria = new Map<Ranura, Referencia>();
 function referencia(p: Personaje, etapa: Etapa | null, r: Ranura, d: Datos): Referencia {
-  const e = conViales(p, etapa);
-  const de = marco(p, e, d), antes = memoria.get(r);
+  const e = conViales(p, etapa), de = marco(p, e, d), antes = memoria.get(r);
   if (antes?.de.every((y, i) => y === de[i])) return antes;
-  const valor = medidor(p, e, r, d), catalogo: Calificada[] = [];
+  const x = nuevaReferencia(p, e, r, d, de); memoria.set(r, x);
+  return x;
+}
+function nuevaReferencia(p: Personaje, e: Etapa | null, r: Ranura, d: Datos, de: unknown[] = []): Referencia {
+  const { puntos, medir: valor } = medidor(p, e, r, d), catalogo: Calificada[] = [];
   const futuro: Futura[] = [];
-  for (const a of e ? alternativas(p, e, r, d.catalogo, d.precios, { todas: true, recomendados: d.recomendados ?? null }) : []) {
+  const top0 = e && mejorRara(p, e, r, d.catalogo, puntos);
+  for (const a of e ? [...(top0 ? [top0] : []), ...alternativas(p, e, r, d.catalogo, d.precios, { todas: true, recomendados: d.recomendados ?? null })] : []) {
     if (!a.objeto) continue;
     const nivel = a.desde == null ? null : Math.max(a.desde, a.objeto.req.lvl ?? 0);
     if (nivel == null || nivel > p.nivel) { futuro.push({ nivel, titulo: nombreDe(a), alternativa: a }); continue; }
@@ -98,9 +106,7 @@ function referencia(p: Personaje, etapa: Etapa | null, r: Ranura, d: Datos): Ref
   const top = catalogo.find(c => c.id.endsWith('-mejor')), i = top ? catalogo.findIndex(c => c.id.endsWith('-cerca') && c.valor >= 0.99 * top.valor) : -1;
   if (i >= 0) catalogo.splice(i, 1);
   futuro.sort((a, b) => (a.nivel ?? 999) - (b.nivel ?? 999));
-  const x: Referencia = { de, valor, catalogo, futuro };
-  memoria.set(r, x);
-  return x;
+  return { de, valor, catalogo, futuro };
 }
 const sinPuntos = (r: Ranura) => /^(flask|charm)/.test(r);
 /** Frascos y viales no dan daño ni aguante: solo se compara la base con la que pide la guía. */
@@ -163,16 +169,22 @@ function enTier(p: Personaje, e: Etapa | null, r: Ranura, d: Datos): TierHueco {
 // ---------- Aviso de BIS nuevo ----------
 export interface BisVisto { nivel: number; etapa: string | null; datos: string; bis: Partial<Record<Ranura, { titulo: string; grados: string }>> }
 export interface CambioBis { ranura: Ranura; antes: string; ahora: string; soloGrados: boolean }
+const visto = (r: Ranura, catalogo: Calificada[]): { titulo: string; grados: string } | null => {
+  const x = sinPuntos(r) ? catalogo[0] : catalogo.filter(y => !y.falta.length).sort((a, b) => b.valor - a.valor)[0];
+  return x ? { titulo: x.titulo, grados: x.alternativa!.tiers.map(t => t.texto).join(' · ') } : null;
+};
 /** El BIS del catálogo de cada hueco, sin contar lo que tienes: así no cambia solo por mover piezas. */
 export function bisDe(p: Personaje, e: Etapa | null, d: Datos): BisVisto {
   const bis: BisVisto['bis'] = {};
   for (const r of RANURAS) {
     // Los viales, en el orden de la guía: moverlos de sitio no cambia el BIS.
     if (r.startsWith('charm')) { const g = e?.equipo[r], b = g && buscarBase(d.catalogo, g.base); if (g) bis[r] = { titulo: b?.es ?? g.base, grados: '' }; continue; }
-    const c = e?.equipo[r] ? referencia(p, e, r, d).catalogo : [], x = sinPuntos(r) ? c[0] : c.filter(y => !y.falta.length).sort((a, b) => b.valor - a.valor)[0]; if (x) bis[r] = { titulo: x.titulo, grados: x.alternativa!.tiers.map(t => t.texto).join(' · ') };
+    const x = e?.equipo[r] && visto(r, referencia(p, e, r, d).catalogo); if (x) bis[r] = x;
   }
   return { nivel: p.nivel, etapa: e?.id ?? null, datos: `${d.catalogo.version}/${d.precios?.fecha ?? ''}/${d.recomendados?.fecha ?? ''}`, bis };
 }
+/** El BIS que tendrá un hueco al llegar a ese nivel, con lo demás igual. Lento: conviene pedirlo de uno en uno. */
+export const bisEnNivel = (p: Personaje, e: Etapa, r: Ranura, d: Datos, nivel: number) => visto(r, nuevaReferencia({ ...p, nivel }, e, r, d).catalogo);
 /** null si no toca mirar: solo se compara cuando cambian tu nivel, la etapa o los datos. */
 export function cambiosBis(antes: BisVisto | null, ahora: BisVisto): CambioBis[] | null {
   if (!antes) return [];
