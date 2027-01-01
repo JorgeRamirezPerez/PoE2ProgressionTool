@@ -89,8 +89,8 @@ test('lo que no se sabe queda como desconocido', () => {
   assert.ok(todas.every(a => a.precio === null));
   for (const a of todas.filter(a => a.tipo === 'unica' && !/Lo suelta|Cae en/.test(a.donde?.texto ?? ''))) assert.equal(a.donde, null);
   const u = todas.find(a => a.tipo === 'unica')!;
-  const con = alternativas(p, etapa, 'ring1', c, { fecha: '2027-01-01', fuente: 'prueba', valores: Object.fromEntries(c.unicos.map(x => [x.en, '2 Exalted Orb'])) });
-  assert.ok(u && con.filter(a => a.tipo === 'unica').every(a => a.precio?.fecha === '2027-01-01') && con.filter(a => a.tipo === 'rara').every(a => a.precio === null));
+  const con = alternativas(p, etapa, 'ring1', c, { fecha: '2027-01-01', fuente: 'prueba', divinoEnExaltados: 300, valores: Object.fromEntries(c.unicos.map(x => [`${x.en}|${x.base}`, { texto: '2 Exalted Orb', exaltados: 2, anuncios: 9 }])) });
+  assert.ok(u && con.filter(a => a.tipo === 'unica').every(a => a.precio?.fecha === '2027-01-01' && a.facilidad === 1) && con.filter(a => a.tipo === 'rara').every(a => a.precio === null));
 });
 test('avisa cuando la guía pide más de lo que da un afijo', () => {
   assert.match(alternativas(ejemplo(), etapa, 'ring1', c)[0]!.avisos.join(' '), /pasa de lo que da un solo afijo/);

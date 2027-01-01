@@ -8,12 +8,12 @@ import type { Etapa, PiezaGuia } from './build.ts';
 
 export interface TierElegido { texto: string; t: number | null; de: number | null; rango: string | null; nivel: number | null }
 export interface Donde { texto: string; zonas: { nombre: string; acto: number; nivel: number }[]; fuente: string }
-export interface Precio { texto: string; fecha: string; fuente: string }
+export interface Precio { texto: string; exaltados: number; anuncios: number; fecha: string; fuente: string }
 export interface Alternativa {
   id: string; tipo: 'guia' | 'rara' | 'unica' | 'basica'; titulo: string;
   objeto: Objeto | null;      // null si la pieza de la guía no está en el catálogo
   tiers: TierElegido[];
-  /** 1 fácil, 2 media, 3 difícil. Regla de la app según cuántos afijos pide y su grado: el juego no publica las probabilidades. */
+  /** 1 fácil, 2 media, 3 difícil. Regla de la app según cuántos afijos pide y su grado: el juego no publica las probabilidades. En los únicos, según su precio. */
   facilidad: 1 | 2 | 3;
   porque: string;
   noCubre: string[];          // lo que pide la guía y esta pieza no tiene
@@ -21,8 +21,8 @@ export interface Alternativa {
   buscar: string[];           // términos en inglés para el mercado del juego
   donde: Donde | null; precio: Precio | null;
 }
-/** Precios de únicos y divisas con su fecha. Los objetos raros no tienen ninguna fuente fiable. */
-export interface Precios { fecha: string; fuente: string; valores: Record<string, string> }
+/** Precios de únicos con su fecha; la clave es «nombre|base», en inglés. Los objetos raros no tienen ninguna fuente fiable. */
+export interface Precios { fecha: string; fuente: string; divinoEnExaltados: number; valores: Record<string, { texto: string; exaltados: number; anuncios: number }> }
 
 const RES = ['f', 'c', 'l'] as const;
 const clavesDe = (v: Valores) => Object.keys(v) as Clave[];
@@ -137,13 +137,18 @@ function unica(x: Contexto, u: Unico): Alternativa | null {
   const o = montar(b, 'Unique', u.en, u.lineas.map(l => ({ texto: conTirada(l) })), `alt-${x.ranura}-${u.en}`, u.nivel);
   if (!puede(x, o) || !mejora(x, o)) return null;
   return {
-    id: o.id, tipo: 'unica', titulo: u.es ?? u.en, objeto: o, tiers: u.lineas.map((l, i) => ({ texto: u.lineasEs[i] ?? l, t: null, de: null, rango: null, nivel: null })), facilidad: u.origen ? 3 : 2,
+    id: o.id, tipo: 'unica', titulo: u.es ?? u.en, objeto: o, tiers: u.lineas.map((l, i) => ({ texto: u.lineasEs[i] ?? l, t: null, de: null, rango: null, nivel: null })), facilidad: facilidadDe(u, precioDe(x, u)),
     porque: 'Objeto único que puedes llevar ya y que cubre parte de lo que pide la guía.', noCubre: noCubre(x, o),
     avisos: ['Cifras con una tirada media. Sus efectos especiales no entran en la comparación.', ...(u.variantes ? ['Este único tiene varias versiones; se muestra la primera.'] : [])],
-    buscar: [u.en], donde: u.origen ? { texto: u.origen, zonas: [], fuente: `Path of Building (${x.c.version})` } : null, precio: precioDe(x, u.en),
+    buscar: [u.en], donde: u.origen ? { texto: u.origen, zonas: [], fuente: `Path of Building (${x.c.version})` } : null, precio: precioDe(x, u),
   };
 }
-const precioDe = (x: Contexto, en: string): Precio | null => x.precios && Object.hasOwn(x.precios.valores, en) ? { texto: x.precios.valores[en]!, fecha: x.precios.fecha, fuente: x.precios.fuente } : null;
+const precioDe = (x: Contexto, u: Unico): Precio | null => {
+  const k = `${u.en}|${u.base}`;
+  return x.precios && Object.hasOwn(x.precios.valores, k) ? { ...x.precios.valores[k]!, fecha: x.precios.fecha, fuente: x.precios.fuente } : null;
+};
+/** Barato hasta 5 exaltados, medio hasta 100. Sin precio, los que suelta un jefe cuentan como difíciles. */
+const facilidadDe = (u: Unico, precio: Precio | null): 1 | 2 | 3 => precio ? precio.exaltados <= 5 ? 1 : precio.exaltados <= 100 ? 2 : 3 : u.origen ? 3 : 2;
 
 function deLaGuia(x: Contexto): Alternativa {
   const u = x.guia.unico ? buscarUnico(x.c, x.guia.unico) : null, b = buscarBase(x.c, u?.base ?? x.guia.base), id = `alt-${x.ranura}-guia`;
@@ -169,7 +174,7 @@ function deLaGuia(x: Contexto): Alternativa {
   }
   const nombre = u ? u.es ?? u.en : b?.es ?? x.guia.unico ?? x.guia.base;
   return { id, tipo: 'guia', titulo: nombre, objeto, tiers, facilidad: x.guia.lineas.length > 1 || u ? 3 : 1, porque: 'Es la que recomienda la build. Sus cifras son un ideal, no un mínimo.', noCubre: [], avisos, buscar: [u?.en ?? x.guia.base],
-    donde: u ? (u.origen ? { texto: u.origen, zonas: [], fuente: `Path of Building (${x.c.version})` } : null) : b ? dondeCae(x.c, x.p, nivel) : null, precio: u ? precioDe(x, u.en) : null };
+    donde: u ? (u.origen ? { texto: u.origen, zonas: [], fuente: `Path of Building (${x.c.version})` } : null) : b ? dondeCae(x.c, x.p, nivel) : null, precio: u ? precioDe(x, u) : null };
 }
 
 /** La de la guía siempre primero; después, de la más fácil de conseguir a la más difícil. Solo salen las que mejoran lo que llevas. */
@@ -188,8 +193,10 @@ export function alternativas(p: Personaje, etapa: Etapa, ranura: Ranura, c: Cata
   }
   for (const r of RECETAS) { const a = rara(x, base, r); if (a) otras.push(a); }
   const unicos = c.unicos.filter(u => u.obtenible && u.nivel <= p.nivel && u.en !== actual?.nombre && u.en !== guia.unico && buscarBase(c, u.base)?.tipo === base.tipo)
-    .map(u => unica(x, u)).filter(a => a !== null).sort((a, b) => valor(x, b.objeto!) - valor(x, a.objeto!)).slice(0, 2);
-  otras.push(...unicos);
+    .map(u => unica(x, u)).filter(a => a !== null).sort((a, b) => valor(x, b.objeto!) - valor(x, a.objeto!));
+  // Dos asequibles y, si ayuda más que ellos, el mejor de los caros.
+  const baratos = unicos.filter(a => a.facilidad < 3).slice(0, 2);
+  otras.push(...baratos, ...unicos.slice(0, 1).filter(a => !baratos.includes(a)));
   const b = baseUsable(x, base, false);
   if (b && b.nivel > (buscarBase(c, actual?.base ?? '')?.nivel ?? 0)) {
     const o = montar(b, 'Normal', b.es ?? b.en, [], `alt-${ranura}-basica`);
