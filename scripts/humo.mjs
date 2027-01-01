@@ -53,6 +53,7 @@ try {
     assert.equal(await foco(), antes, 'el panel no debe cambiar el foco');
     const visible = () => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().find(x => x.getTitle() === 'Vigía: panel').isVisible());
     // Un guardado de la ventana en camino no debe volver a mostrar el panel.
+    await w.getByRole('button', { name: 'Ajustes', exact: true }).click();
     await w.getByRole('button', { name: 'Subir Detalles' }).click();
     for (const quiere of [false, true]) {
       execFileSync('xdotool', ['key', 'F7']);
