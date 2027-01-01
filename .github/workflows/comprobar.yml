@@ -6,7 +6,8 @@ permissions: { contents: read }
 concurrency: { group: "${{ github.workflow }}-${{ github.ref }}", cancel-in-progress: true }
 jobs:
   pruebas:
-    runs-on: ubuntu-latest
+    # 24.04 a propósito: ver «Teclas globales en Linux» en docs/decisiones.md.
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
@@ -16,8 +17,8 @@ jobs:
       - run: npm run arbol
       - run: npm run tipos
       - run: npm test
-      - run: sudo apt-get update && sudo apt-get install -y xdotool xvfb openbox
-      - run: npm run build && xvfb-run -a sh -c 'openbox & sleep 1; npm run humo'
+      - run: sudo apt-get update && sudo apt-get install -y xdotool xvfb
+      - run: npm run build && xvfb-run -a npm run humo
   windows:
     runs-on: windows-latest
     timeout-minutes: 20

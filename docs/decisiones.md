@@ -16,3 +16,8 @@
 - Algunos textos en español del cliente: las líneas que no se reconozcan aparecen en el veredicto.
 - Los nombres de las gemas se deducen de su identificador y pueden variar.
 - El coste de espíritu y la penalización por acto vienen de guías de terceros, con enlace en `src/datos/reglas.json`.
+
+## Teclas globales en Linux
+
+La versión que se entrega es la de Windows, donde la prueba de humo pulsa F6 y F7 de verdad.
+En Linux la misma prueba pasa en Ubuntu 24.04 y falla en la imagen Ubuntu 26.04 de GitHub: la primera tecla global llega y las siguientes no, también con un gestor de ventanas. No se conoce la causa. Por eso la comprobación de Linux usa 24.04. Hay que resolverlo antes de ofrecer una versión para Linux.
