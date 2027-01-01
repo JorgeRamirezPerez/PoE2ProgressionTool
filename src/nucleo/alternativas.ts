@@ -45,6 +45,16 @@ export function leerPrecios(json: string): Precios | null {
   } catch { return null; }
 }
 
+/** Recomendaciones que llegan de fuera. null si no tienen el formato esperado o algún enlace no es https. */
+export function leerRecomendados(json: string): Recomendados | null {
+  try {
+    const x = JSON.parse(json) as Recomendados;
+    const bien = typeof x?.fecha === 'string' && !Number.isNaN(Date.parse(x.fecha)) && typeof x.para?.habilidad === 'string' && typeof x.para.arma === 'string' && Array.isArray(x.piezas)
+      && x.piezas.every(y => [y.unico, y.fuente, y.porque].every(z => typeof z === 'string') && /^https:\/\//.test(y.url) && Array.isArray(y.huecos));
+    return bien ? x : null;
+  } catch { return null; }
+}
+
 const RES = ['f', 'c', 'l'] as const;
 const clavesDe = (v: Valores) => Object.keys(v) as Clave[];
 const mismas = (a: (Clave | null)[], b: Clave[]) => a.length === b.length && b.every(k => a.includes(k));

@@ -27,13 +27,18 @@
 La versión que se entrega es la de Windows, donde la prueba de humo pulsa F6 y F7 de verdad.
 En Linux la misma prueba pasa en Ubuntu 24.04 y falla en la imagen Ubuntu 26.04 de GitHub: la primera tecla global llega y las siguientes no, también con un gestor de ventanas. No se conoce la causa. Por eso la comprobación de Linux usa 24.04. Hay que resolverlo antes de ofrecer una versión para Linux.
 
-## Niveles de S a D (0.4)
+## Tiers de cada pieza (0.5)
 
-- Puntos: % de daño, más % de aguante, más hasta 10 por acercarse a la guía. S desde 50, A desde 30, B desde 15, C desde 5.
+- La letra puntúa la pieza, no el cambio. En la 0.4 era al revés y una S junto a un anillo parecía decir que el anillo era bueno.
+- Valor de una pieza: % de daño, más % de aguante, más hasta 10 por parecerse a la guía, todo frente al hueco vacío. En armas, frente a una daga sin daño propio.
+- El BIS es la pieza de más valor que se puede llevar ya. Las demás se miden en % del BIS: S desde 85, A desde 65, B desde 45, C desde 25.
+- Un raro cuenta con una tirada media de los grados que pueden salir a ese nivel. Si la guía pide más de lo que da un afijo, se enseña como ideal y sin letra.
 - El aguante es la vida y el escudo divididos entre la parte media que se recibe de fuego, hielo y rayo, con tope de 75 %.
 - La dificultad y el precio se enseñan aparte y no cambian la letra.
-- Lo que no se sabe calcular se avisa y no resta. La evasión no entra, porque depende del enemigo.
-- Los cortes son una regla de la app. Están en `src/nucleo/recomendar.ts`.
+- Cada hueco se mide con el resto del equipo actual. Si el BIS deja a otra pieza sin atributos, se avisa. «Mientras tanto» nunca propone una así.
+- Lo que no se sabe calcular se marca con «?» y no resta. Un arma cuyo daño no se sabe calcular no lleva letra. La evasión no entra, porque depende del enemigo.
+- En frascos y viales solo se compara la base con la de la guía.
+- Los cortes son una regla de la app. Están en `src/nucleo/tiers.ts`.
 
 ## Alijo objeto a objeto (0.4)
 

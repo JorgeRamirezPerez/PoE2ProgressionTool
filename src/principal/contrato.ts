@@ -2,7 +2,7 @@
 import type { Estado } from '../nucleo/estado.ts';
 import type { Veredicto } from '../nucleo/veredicto.ts';
 import type { Nivel } from '../nucleo/tiers.ts';
-import type { Precios } from '../nucleo/alternativas.ts';
+import type { Precios, Recomendados } from '../nucleo/alternativas.ts';
 import type { Cuanto } from '../nucleo/mejoras.ts';
 
 export interface ArchivoAbierto { nombre: string; texto: string }
@@ -11,7 +11,7 @@ export interface VistaPanel {
   veredicto: { nombre: string; v: Veredicto; nota?: { nivel: Nivel; frase: string } } | null;
   movible: boolean; opacidad: number; teclas: { valorar: string; panel: string; mover: string };
 }
-export interface Arranque { estado: string | null; aviso: string | null; version: string; teclasFallidas: string[]; imagenes: Record<string, string>; precios: Precios | null }
+export interface Arranque { estado: string | null; aviso: string | null; version: string; teclasFallidas: string[]; imagenes: Record<string, string>; precios: Precios | null; recomendados: Recomendados | null }
 export interface Puente {
   arrancar(): Promise<Arranque>;
   guardar(estado: Estado): Promise<{ teclasFallidas: string[]; error: string | null }>;

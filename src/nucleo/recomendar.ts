@@ -6,7 +6,7 @@ import { ATRIBUTO, calcular, conPieza, NOMBRE_RANURA, RANURAS, requisitos, type 
 import { cifrasComparables, type Objeto } from './objetos.ts';
 import { compararHabilidades, compararLinea } from './comparar.ts';
 import { analizar, dudasDe, efectosDe, estimar, fuentes, habilidadPrincipal, probarEfectos, TIPOS, type Dano, type DatosHabilidades, type Efecto, type Fuente, type TipoDano } from './dano.ts';
-import type { Precios } from './alternativas.ts';
+import type { Precios, Recomendados } from './alternativas.ts';
 import { nodoDe, type DatosArbol } from './arbol.ts';
 import { efectosPerdidos } from './veredicto.ts';
 import { traducir } from './traducir.ts';
@@ -27,7 +27,7 @@ export interface Evaluacion {
   incompleta: boolean;
 }
 export interface DatosDano { arbol: DatosArbol; habilidades: DatosHabilidades }
-export interface Datos extends DatosDano { catalogo: Catalogo; precios: Precios | null }
+export interface Datos extends DatosDano { catalogo: Catalogo; precios: Precios | null; recomendados?: Recomendados | null }
 
 const RES = ['f', 'c', 'l'] as const, ELEMENTO = { f: 'fuego', c: 'hielo', l: 'rayo' } as const, TOPE = 75;
 const n = (x: number, d = 1) => String(redondear(x, d)).replace('.', ',').replace('-', '−');

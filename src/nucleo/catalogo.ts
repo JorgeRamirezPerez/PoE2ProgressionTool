@@ -61,7 +61,8 @@ export function montar(b: Base, rareza: 'Normal' | 'Magic' | 'Rare' | 'Unique', 
   if (p.phys) ficha.push(`Physical Damage: ${f(p.phys[0] + (t.wlo ?? 0), t.ipd ?? 0)}-${f(p.phys[1] + (t.whi ?? 0), t.ipd ?? 0)}`);
   const ele = [...(p.ele ?? []).map(x => x.join('-')), ...(ambito === 'arma' ? lineas.flatMap(l => l.texto.split('\n')).flatMap(l => { const m = l.match(/^(?:Adds ([\d.]+) to ([\d.]+) (?:Fire|Cold|Lightning|Chaos) Damage|Agrega de ([\d.,]+) a ([\d.,]+) de daño de (?:fuego|hielo|rayo|caos))$/i); return m ? [`${m[1] ?? m[3]}-${m[2] ?? m[4]}`] : []; }) : [])];
   if (ele.length) ficha.push(`Elemental Damage: ${ele.join(', ')}`);
-  if (p.crit) ficha.push(`Critical Hit Chance: ${(p.crit * (1 + (t.wcr ?? 0) / 100)).toFixed(2)}%`);
+  const masCrit = ambito === 'arma' ? lineas.flatMap(l => l.texto.split('\n')).reduce((a, l) => a + Number(l.match(/^\+([\d.]+)% to Critical Hit Chance$/i)?.[1] ?? 0), 0) : 0;
+  if (p.crit) ficha.push(`Critical Hit Chance: ${((p.crit + masCrit) * (1 + (t.wcr ?? 0) / 100)).toFixed(2)}%`);
   if (p.aps) ficha.push(`Attacks per Second: ${(p.aps * (1 + (t.was ?? 0) / 100)).toFixed(2)}`);
   const ar = f((p.ar ?? 0) + (t.lar ?? 0), t.def ?? 0), ev = f((p.ev ?? 0) + (t.lev ?? 0), t.def ?? 0), es = f((p.es ?? 0) + (t.les ?? 0), t.def ?? 0);
   if (ar) ficha.push(`Armour: ${ar}`);

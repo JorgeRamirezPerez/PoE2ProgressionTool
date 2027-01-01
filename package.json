@@ -1,7 +1,7 @@
 {
   "name": "vigia-poe2",
   "productName": "Vigia",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "private": true,
   "description": "Compara tu personaje de Path of Exile 2 con la build que sigues y explica qué mejorar. Herramienta no oficial.",
   "author": "Vigía",

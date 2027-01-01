@@ -6,6 +6,28 @@ Formato de [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y [versio
 
 - Diseño nuevo de las pantallas, en curso.
 
+## 0.5.0 - 2027-01-02
+
+### Añadido
+
+- Tiers por hueco: BIS, S, A, B, C y D, con tu pieza colocada entre las demás opciones de la build.
+- BIS de tu nivel y una opción «mientras tanto» en cada hueco, también sin objetos guardados.
+- Aviso cuando cambia el BIS por el nivel, la etapa o los datos.
+- Recomendaciones de otras guías, con fuente, enlace y fecha.
+- Aviso si una pieza deja a otra sin los atributos que pide.
+- Más estadísticas: daño por tipo, vida y escudo juntos y lo que recibes de un golpe.
+- Lectura de precios y recomendaciones más nuevos desde `perfil/datos`.
+
+### Cambiado
+
+- La letra puntúa la pieza frente al BIS de su hueco. Antes puntuaba el cambio y se entendía mal.
+- «Cómo está tu equipo» sustituye a «Qué cambiar primero».
+- El detalle enseña lo que cambia y pliega lo que queda igual.
+
+### Corregido
+
+- El crítico añadido por un arma única cuenta en su ficha.
+
 ## 0.4.0 - 2027-01-01
 
 ### Añadido

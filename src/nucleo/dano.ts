@@ -65,7 +65,7 @@ export function efectosDe(texto: string): Efecto[] | null {
 }
 const HABLA_DE_DANO = /daño|crític|damage|critical|attack speed|velocidad de ataque/i, AJENO = /espinas|thorns|taken|recibid|infligido|se absorbe|leech|stun|shade|impale|hechizos|spell|esta arma|this weapon|minion|hit equal to/i;
 /** El daño elemental propio de un arma ya está en las cifras de su ficha, si la ficha las trae. */
-const enLaFicha = (o: Objeto, s: string) => esArma(o.clase) && !!o.props.ele?.length && /^(?:agrega de .* de daño de (?:fuego|hielo|rayo|caos)|adds .* (?:fire|cold|lightning|chaos) damage)$/i.test(s.trim());
+const enLaFicha = (o: Objeto, s: string) => (esArma(o.clase) && o.props.crit != null && /^\+[\d.]+(?:\([^)]*\))?% to critical hit chance$/i.test(s.trim())) || esArma(o.clase) && !!o.props.ele?.length && /^(?:agrega de .* de daño de (?:fuego|hielo|rayo|caos)|adds .* (?:fire|cold|lightning|chaos) damage)$/i.test(s.trim());
 /** Líneas de una pieza que tocan tu daño y la app no sabe contar: con ellas, el DPS calculado no es fiable. */
 export const dudasDe = (o: Objeto): string[] => o.mods.filter(m => !enLaFicha(o, m.texto) && !efectosDe(m.texto) && !Object.keys(m.locales).length && !Object.keys(m.stats).length && HABLA_DE_DANO.test(m.texto) && !AJENO.test(m.texto)).map(m => m.texto);
 function deCifras(v: Valores): Efecto[] {

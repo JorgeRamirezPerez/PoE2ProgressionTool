@@ -38,6 +38,7 @@ function App() {
     void window.vigia.arrancar().then(a => {
       const e = a.estado ? abrirEstado(a.estado) : estadoInicial();
       if (a.precios) DATOS.precios = a.precios;
+      if (a.recomendados) DATOS.recomendados = a.recomendados;
       guardado.current = JSON.stringify(e);
       setEstado(e); setTeclas(a.teclasFallidas); setVersion(a.version); setImagenes(a.imagenes);
       if (a.aviso) setAviso([a.aviso]);

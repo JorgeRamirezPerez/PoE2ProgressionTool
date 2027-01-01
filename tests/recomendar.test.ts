@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { aguante, evaluar, tabla, type Datos } from '../src/nucleo/recomendar.ts';
 import { bisDe, cambiosBis, CORTES, letraDe, mejorHueco, tierDe, tiers } from '../src/nucleo/tiers.ts';
-import { leerPrecios } from '../src/nucleo/alternativas.ts';
+import { leerPrecios, leerRecomendados } from '../src/nucleo/alternativas.ts';
 import { abrirEstado, estadoInicial } from '../src/nucleo/estado.ts';
 import { calcular, guardarObjeto, medir, quitarObjeto } from '../src/nucleo/personaje.ts';
 import { dudasDe } from '../src/nucleo/dano.ts';
@@ -50,6 +50,17 @@ test('avisa del BIS nuevo solo al cambiar el nivel, la etapa o los datos', () =>
   // Se conserva al guardar y abrir.
   const e = { ...estadoInicial(), personaje: q, bis: a, avisosBis: c }, f = abrirEstado(JSON.stringify(e)); assert.deepEqual(f.bis, a); assert.deepEqual(f.avisosBis, c);
   assert.equal(abrirEstado(JSON.stringify({ ...e, bis: 'x' })).bis, null);
+});
+test('una pieza que deja otra sin atributos lo avisa y no se propone mientras tanto', () => {
+  const q = p(), t0 = calcular(q), w = q.equipo.w1!; q.objetos[w] = { ...q.objetos[w]!, req: { ...q.objetos[w]!.req, d: t0.d } };
+  const o = q.objetos[q.equipo.ring1!]!; q.objetos[o.id] = { ...o, stats: { ...o.stats, d: 5 } }; q.objetos[w]!.req.d = calcular(q).d;
+  const t = tierDe(q, etapa, 'ring1', D), sin = t.opciones.find(x => x.de === 'catalogo' && !x.objeto.stats.d)!;
+  assert.match(sin.rompe[0]!, /de destreza para /); assert.equal(t.mia!.rompe.length, 0); assert.equal(t.mientras?.rompe.length ?? 0, 0);
+});
+test('la guía que pide más de lo posible es un ideal, no el BIS, y las recomendadas traen su fuente', () => {
+  const REC = leerRecomendados(readFileSync(new URL('../src/datos/recomendados.json', import.meta.url), 'utf8'))!; assert.ok(REC);
+  const t = tierDe(p(), etapa, 'gloves', { ...D, recomendados: REC }); assert.ok(t.futuro.every(f => f.nivel == null || f.nivel > p().nivel)); assert.ok(t.opciones.every(x => x.de !== 'catalogo' || x.alternativa!.desde != null && x.alternativa!.desde <= p().nivel));
+  for (const y of ['', '{}', JSON.stringify({ ...REC, piezas: [{ ...REC.piezas[0], url: 'javascript:x' }] })]) assert.equal(leerRecomendados(y), null);
 });
 test('los precios que llegan de fuera se comprueban', () => {
   const x = { fecha: '2027-01-02T00:00:00Z', fuente: 'x', divinoEnExaltados: 1, valores: { 'A|B': { texto: '1', exaltados: 1, anuncios: 2 } } };
