@@ -11,6 +11,9 @@ import type { Arranque, ArchivoAbierto, VistaPanel } from './contrato.ts';
 
 // Sin diccionarios, componentes ni ninguna otra descarga en segundo plano.
 for (const x of ['disable-component-update', 'disable-background-networking']) app.commandLine.appendSwitch(x);
+// La app solo abre archivos propios: ningún nombre de internet se resuelve.
+app.commandLine.appendSwitch('host-resolver-rules', 'MAP * ~NOTFOUND');
+app.commandLine.appendSwitch('no-proxy-server');
 if (process.env.VIGIA_DATOS) app.setPath('userData', process.env.VIGIA_DATOS);
 const archivo = () => path.join(app.getPath('userData'), 'vigia.json');
 const aqui = (f: string) => path.join(import.meta.dirname ?? __dirname, f);

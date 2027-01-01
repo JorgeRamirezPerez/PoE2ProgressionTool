@@ -16,7 +16,8 @@ jobs:
       - run: npm run arbol
       - run: npm run tipos
       - run: npm test
-      - run: sudo apt-get update && sudo apt-get install -y xdotool xvfb
+      - run: sudo apt-get update && sudo apt-get install -y xdotool xvfb x11-xserver-utils
+      - run: xvfb-run -a xmodmap -pke | grep -E " F[678]( |$)" || true
       - run: npm run build && xvfb-run -a npm run humo
   windows:
     runs-on: windows-latest

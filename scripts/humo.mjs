@@ -53,6 +53,8 @@ try {
       execFileSync('powershell', ['-NoProfile', '-EncodedCommand', Buffer.from(ps, 'utf16le').toString('base64')], { stdio: 'ignore' });
     } else { execFileSync('xdotool', ['keydown', t]); await w.waitForTimeout(80); execFileSync('xdotool', ['keyup', t]); }
   };
+  // Sin internet: ni la ventana ni Chromium pueden salir.
+  assert.equal(await app.evaluate(({ net }) => net.fetch('https://example.com').then(() => 'salió', () => 'bloqueado')), 'bloqueado');
   if (hayTecla) {
     await app.evaluate(({ clipboard }, t) => clipboard.writeText(t), TEXTOS.otroAnillo);
     const foco = () => app.evaluate(({ BrowserWindow }) => BrowserWindow.getFocusedWindow()?.getTitle() ?? null), antes = await foco();
@@ -67,7 +69,7 @@ try {
     for (const quiere of [false, true]) {
       await pulsar('F7');
       for (let i = 0; i < 30 && await visible() !== quiere; i++) await w.waitForTimeout(100);
-      await w.waitForTimeout(500); assert.equal(await visible(), quiere, `F7; panel: ${await app.evaluate(() => globalThis.eventos.join(', '))}; avisos: ${await w.locator('.aviso').allInnerTexts()}`);
+      await w.waitForTimeout(500); assert.equal(await visible(), quiere, `F7; registrada: ${await app.evaluate(({ globalShortcut }) => ['F6', 'F7', 'F8'].map(k => k + globalShortcut.isRegistered(k)).join(' '))}; repetida: ${await (async () => { await pulsar('F7'); await w.waitForTimeout(500); return visible(); })()}; panel: ${await app.evaluate(() => globalThis.eventos.join(', '))}; avisos: ${await w.locator('.aviso').allInnerTexts()}`);
     }
     await foto(panel, '8-panel-accion');
     console.log('Teclas F6 y F7 comprobadas.');
