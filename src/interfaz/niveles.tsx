@@ -22,7 +22,7 @@ export function Prioridades({ ctx, abrir }: { ctx: Contexto; abrir(r: Ranura, id
   let i = 0;
   const Carta = ({ x, n }: { x: Recomendacion; n: number }) => <button class="cambio" onClick={() => abrir(x.ranura, x.id)}>
     <Mini o={x.objeto} ranura={x.ranura} img={ctx.img} t={44} /><span class="cambio-t"><span class="suave peq">{n}. {NOMBRE_RANURA[x.ranura]}{x.alternativa && <> · <span class={FACIL[x.alternativa.facilidad][1]}>{FACIL[x.alternativa.facilidad][0]}</span></>}{x.alternativa?.precio && ` · ${x.alternativa.precio.texto}`}</span><strong>{x.titulo}</strong>
-      <span class="cambio-d"><Cifra n={x.dano} que="daño" /><Cifra n={x.aguante} que="aguante" />{x.incompleta && <span class="medio">daño sin calcular</span>}</span>
+      <span class="cambio-d"><Cifra n={x.dano} que="daño" /><Cifra n={x.aguante} que="aguante elemental" />{x.incompleta && <span class="medio">daño sin calcular</span>}</span>
       {x.cuando === 'futuro' ? <span class="peq medio">{x.antes ? `Primero ponte: ${x.antes}` : x.bloqueos[0]}</span> : !x.alternativa && <span class="peq bien">Ya la tienes</span>}</span></button>;
   return <section class="pila"><Titulo i="mejoras" sub="Pulsa un cambio para ver por qué ayuda a tu build y con qué se combina.">Qué cambiar primero</Titulo>
     <div class="niveles">{NIVELES.map(n => { const ys = xs.filter(x => x.nivel === n); return ys.length > 0 && <div class="nivel" key={n}><div class="nivel-c"><Letra n={n} t={42} /><span class="peq suave">{QUE[n]}</span></div><div class="nivel-l">{ys.map(x => <Carta key={x.ranura + x.id} x={x} n={++i} />)}</div></div>; })}</div>
@@ -43,6 +43,7 @@ export function PorQue({ ctx, r, o, x }: { ctx: Contexto; r: Ranura; o: Objeto; 
     {x.bloqueos.map(b => <Aviso mal key={b}>{b}</Aviso>)}
     {gana.length > 0 && <div><h4 class="peq suave">Qué ganas y con qué se combina</h4>{corta(gana, 3).map(m => <LineaMotivo key={m.clave} m={m} />)}</div>}
     {pierde.length > 0 && <div><h4 class="peq suave">Qué pierdes</h4>{corta(pierde, 2).map(m => <LineaMotivo key={m.clave} m={m} />)}</div>}
+    {x.ganas.length > 0 && <p class="peq info">Además trae estos efectos, que no sé medir: {corta(x.ganas, 2).join(' · ')}{!todo && x.ganas.length > 2 ? ` y ${x.ganas.length - 2} más` : ''}</p>}
     {x.pierdes.length > 0 && <p class="peq medio">Dejas de tener estos efectos, que no sé medir: {corta(x.pierdes, 2).join(' · ')}{!todo && x.pierdes.length > 2 ? ` y ${x.pierdes.length - 2} más` : ''}</p>}
     {x.sinDatos.map(s => <p class="peq suave" key={s}>{s}</p>)}
     <div><button aria-expanded={todo} onClick={() => setTodo(!todo)}>{todo ? 'Ver solo lo principal' : `Ver el detalle completo${faltan > 0 ? ` (${faltan} cambios más)` : ''}`}</button></div>

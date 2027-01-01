@@ -53,6 +53,7 @@ test('montar una pieza da las cifras de la ficha', () => {
   assert.deepEqual([garb.stats.ev, garb.stats.es], [188, 66]);
   for (const b of c.bases) for (const t of [b.tipo, b.tipoEs]) assert.equal(leerObjeto(`Item Class: ${t}\nRarity: Normal\n${b.en}`).clase, b.clase, `${b.en} (${t})`);
 });
+test('un efecto partido en dos líneas se lee entero', () => { const b = buscarBase(c, 'Bloodletting Dagger')!; assert.equal(montar(b, 'Normal', b.en, []).stats.cbl, 29); });
 test('las tiradas salen del rango', () => {
   assert.equal(conTirada('Adds (4-6) to (8-11) Physical Damage', 0), 'Adds 4 to 8 Physical Damage');
   assert.equal(conTirada('Leeches (6-6.9)% of Physical Damage as Life', 1), 'Leeches 6.9% of Physical Damage as Life');

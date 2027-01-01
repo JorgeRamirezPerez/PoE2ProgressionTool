@@ -59,4 +59,7 @@ test('la tabla trae todo, también lo que no cambia', () => {
   const gs = tabla(p(), 'ring1', anillo('+100 a la vida máxima'), D), f = gs.flatMap(g => g.filas), de = (k: string) => f.find(x => x.clave === k)!;
   assert.deepEqual([de('hp').antes, de('hp').despues], [700, 800]); assert.equal(de('f').antes, de('f').despues); assert.ok(de('dps').antes > 0); assert.ok(de('aguante').despues > de('aguante').antes);
 });
+test('los efectos que no se saben medir se enseñan, al ganarlos y al perderlos', () => {
+  const q = p(); assert.match(ver(anillo('Un efecto raro que la app no conoce'), q).ganas.join(), /efecto raro/); assert.match(ver(anillo('+10 a la vida máxima'), q).pierdes.join(), /algo especial/);
+});
 test('el daño elemental propio del arma no cuenta como duda', () => assert.deepEqual(dudasDe(ejemplo().objetos.der!), []));

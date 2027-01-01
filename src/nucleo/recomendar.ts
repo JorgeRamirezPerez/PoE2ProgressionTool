@@ -28,7 +28,7 @@ export interface Motivo {
 }
 export interface Evaluacion {
   nivel: Nivel; puntos: number; dano: number | null; aguante: number; guia: number;
-  cuando: 'ya' | 'futuro'; bloqueos: string[]; frase: string; motivos: Motivo[]; pierdes: string[]; sinDatos: string[];
+  cuando: 'ya' | 'futuro'; bloqueos: string[]; frase: string; motivos: Motivo[]; ganas: string[]; pierdes: string[]; sinDatos: string[];
   /** Falta una parte de la nota: el cambio puede valer más o menos de lo que dice. */
   incompleta: boolean;
 }
@@ -160,6 +160,7 @@ function motivoClave(x: Ctx, k: Clave): Motivo {
     const pct = toca && x.h ? probarEfectos(x.p, x.h, x.d.arbol, x.d.habilidades, [], vb - va) : 0;
     return m(toca ? 'mucho' : enGuia().length ? 'algo' : 'nada', toca ? `Sube el nivel de ${x.h}, y con él su daño.` : `${x.h ?? 'Tu habilidad principal'} no es de ese tipo.`, enGuia(), pct);
   }
+  if (k === 'cbl') return m('algo', 'Al atacar desde el sigilo, deja sangre corrupta que hace daño con el tiempo. No entra en tu DPS.', pasivasDe(x, /Ambush/i));
   const g = enGuia();
   return m(g.length || k === 'ms' ? 'algo' : 'nada', k === 'ms' ? 'Esquivas mejor y recorres antes las zonas. No entra en los puntos de daño ni de aguante.' : g.length ? 'La guía lo busca en esta pieza.' : 'La guía no lo pide en este hueco.', g);
 }
@@ -196,7 +197,7 @@ export function evaluar(p: Personaje, e: Etapa | null, r: Ranura, o: Objeto, d: 
   const motivos = [...motivosDano(x), ...claves.map(k => motivoClave(x, k))].sort((a, b) => Number(b.bueno) - Number(a.bueno) || peso[a.uso] - peso[b.uso] || Math.abs(b.dano ?? 0) - Math.abs(a.dano ?? 0));
   for (const m of motivos) if (m.clave === 'arma') m.dano = dano;
   const partes = [dano ? `${signo(dano)} % de daño` : '', resiste ? `${signo(resiste)} % de aguante` : '', guia ? `${guia > 0 ? 'te acerca a la guía' : 'te aleja de la guía'} (${signo(guia)})` : ''].filter(Boolean);
-  return { nivel: nivelDe(puntos), puntos, dano, aguante: resiste, guia, cuando: bloqueos.length ? 'futuro' : 'ya', bloqueos, motivos, incompleta: dano == null, pierdes: efectosPerdidos(actual).filter(l => !efectosDe(l)), sinDatos, frase: partes.length ? `${lista(partes)}: ${n(puntos)} puntos.` : 'No cambia ni tu daño ni tu aguante.' };
+  return { nivel: nivelDe(puntos), puntos, dano, aguante: resiste, guia, cuando: bloqueos.length ? 'futuro' : 'ya', bloqueos, motivos, incompleta: dano == null, ganas: efectosPerdidos(o).filter(l => !efectosDe(l)), pierdes: efectosPerdidos(actual).filter(l => !efectosDe(l)), sinDatos, frase: partes.length ? `${lista(partes)}: ${n(puntos)} puntos.` : 'No cambia ni tu daño ni tu aguante.' };
 }
 
 /** Un arma de otro tipo no sirve para las habilidades que usa la build. */

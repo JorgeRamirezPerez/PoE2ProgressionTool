@@ -70,7 +70,8 @@ export function montar(b: Base, rareza: 'Normal' | 'Magic' | 'Rare' | 'Unique', 
   const pide = [nivel > 1 ? `Level ${nivel}` : '', b.req.s ? `${b.req.s} Str` : '', b.req.d ? `${b.req.d} Dex` : '', b.req.i ? `${b.req.i} Int` : ''].filter(Boolean);
   const secciones = [
     [`Item Class: ${b.tipo}`, `Rarity: ${rareza}`, nombre, ...(rareza === 'Rare' || rareza === 'Unique' ? [b.en] : [])], ficha, pide.length ? [`Requires: ${pide.join(', ')}`] : [],
-    b.implicitos.filter(Boolean).map(l => `${conTirada(l)} (implicit)`),
+    // Una frase partida en dos líneas: «…inflict Corrupted Blood on / Hit equal to…».
+    b.implicitos.filter(Boolean).join('\n').replace(/ on\n(?=Hit )/g, ' on ').split('\n').filter(Boolean).map(l => `${conTirada(l)} (implicit)`),
     lineas.flatMap(l => l.tipo ? [`{ ${TIPO_EN[l.tipo]} Modifier "" (Tier: ${l.t}) }`, ...l.texto.split('\n')] : l.texto.split('\n')),
   ];
   const o = leerObjeto(secciones.filter(s => s.length).map(s => s.join('\n')).join('\n--------\n'), id);
