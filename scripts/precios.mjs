@@ -18,17 +18,19 @@ const liga = process.argv[2] ? ligas.find(l => l.id === process.argv[2] || l.nam
 if (!liga) throw new Error(`No existe esa liga. Hay: ${ligas.map(l => l.name).join(', ')}`);
 const q = `league=${encodeURIComponent(liga.id)}`;
 const { core } = await pedir(`/exchange/current/overview?${q}&type=Currency`);
-if (!core?.primary) throw new Error('poe.ninja no indica en qué divisa están los precios.');
-const moneda = core.items?.find(i => i.id === core.primary)?.name ?? core.primary;
-const vistos = new Map();
+// Los precios llegan en la divisa principal; `rates` dice cuántos orbes vale una unidad de ella.
+const aExaltados = core?.primary === 'exalted' ? 1 : core?.rates?.exalted, porDivino = core?.primary === 'divine' ? aExaltados : aExaltados / core?.rates?.divine;
+if (!(aExaltados > 0) || !(porDivino > 0)) throw new Error('poe.ninja no da el cambio entre orbes exaltados y divinos.');
+const n = x => String(x >= 10 ? Math.round(x) : Math.round(x * 10) / 10).replace('.', ',');
+const texto = ex => ex >= porDivino ? `${n(ex / porDivino)} Divine Orb` : ex >= 1 ? `${n(ex)} Exalted Orb` : 'menos de 1 Exalted Orb';
+const valores = {};
 let pocos = 0;
+// El mismo único vale distinto según su base (las «Runemastered» son más caras): la clave lleva las dos cosas.
 for (const t of TIPOS) for (const l of (await pedir(`/stash/current/item/overview?${q}&type=${t}`)).lines ?? []) {
-  if (!l.name || !(l.primaryValue > 0) || l.corrupted) continue;
+  if (!l.name || !l.baseType || !(l.primaryValue > 0) || l.corrupted) continue;
   if (!(l.listingCount >= MIN_ANUNCIOS)) { pocos++; continue; }
-  const v = vistos.get(l.name) ?? [];
-  v.push(l.primaryValue); vistos.set(l.name, v);
+  const exaltados = l.primaryValue * aExaltados;
+  valores[`${l.name}|${l.baseType}`] = { texto: texto(exaltados), exaltados: Number(exaltados.toPrecision(3)), anuncios: l.listingCount };
 }
-const n = x => String(x >= 10 ? Math.round(x) : Number(x.toPrecision(2))).replace('.', ',');
-const valores = Object.fromEntries([...vistos].map(([k, v]) => { const a = Math.min(...v), b = Math.max(...v); return [k, n(a) === n(b) ? `${n(a)} ${moneda}` : `${n(a)} a ${n(b)} ${moneda}, según la versión`]; }));
-await writeFile(new URL('../src/datos/precios.json', import.meta.url), JSON.stringify({ fecha: new Date().toISOString(), fuente: `poe.ninja, liga ${liga.name}`, valores }));
+await writeFile(new URL('../src/datos/precios.json', import.meta.url), JSON.stringify({ fecha: new Date().toISOString(), fuente: `poe.ninja, liga ${liga.name}`, divinoEnExaltados: porDivino, valores }));
 console.log(`Precios de ${Object.keys(valores).length} únicos en ${liga.name}. ${pocos} sin precio por tener menos de ${MIN_ANUNCIOS} anuncios.`);

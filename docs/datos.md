@@ -20,5 +20,6 @@ Para pasar a otro parche, cambia los commits, las sumas y la versión en `script
 
 - Se usan los afijos que admite la base y que pueden salir a tu nivel, con la tirada media, sin calidad ni runas.
 - Se añaden vida y las resistencias elementales que tengas por debajo del objetivo, porque la guía casi no las menciona.
+- Un único es fácil hasta 5 exaltados, medio hasta 100 y difícil por encima; el precio es el de su base exacta.
 - Solo aparecen piezas que puedes llevar ya y que mejoran algo. La base blanca para fabricar es la excepción, y lo dice.
 - El nivel de zona es orientativo: el objeto puede traer un afijo cuando su nivel de objeto llega al del afijo.
