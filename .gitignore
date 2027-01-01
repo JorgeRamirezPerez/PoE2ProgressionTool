@@ -6,6 +6,7 @@ src/datos/arbol.json
 # Se generan con «npm run catalogo» y «npm run precios»: datos del juego y de terceros.
 src/datos/catalogo.json
 src/datos/precios.json
+src/datos/habilidades.json
 # Datos personales, capturas y archivos de la guía: nunca en el repositorio.
 privado/
 capturas/

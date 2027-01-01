@@ -5,6 +5,7 @@ import { copyFile, mkdir, open, readdir, readFile, rename, stat } from 'node:fs/
 import path from 'node:path';
 import { leerBuild } from '../nucleo/build.ts';
 import { abrirEstado, conEtapas, estadoInicial, etapaActual, importarPersonaje, type Estado } from '../nucleo/estado.ts';
+import { completar } from '../nucleo/personaje.ts';
 import { mejoras } from '../nucleo/mejoras.ts';
 import { leerObjeto, separarObjetos } from '../nucleo/objetos.ts';
 import { valorar } from '../nucleo/veredicto.ts';
@@ -48,10 +49,10 @@ async function cargarPerfil() {
   const fallos: string[] = [], conPersonaje = !!estado.personaje, conBuild = estado.etapas.length > 0;
   for (const f of await lista(dir)) {
     const build = /\.build$/i.test(f);
-    if (!build && !/\.json$/i.test(f) || (build ? conBuild : conPersonaje)) continue;
+    if (!build && !/\.json$/i.test(f) || (build && conBuild)) continue;
     try {
       const texto = await readFile(path.join(dir, f), 'utf8');
-      if (build) estado = conEtapas(estado, [leerBuild(texto, f)]); else estado = { ...estado, personaje: importarPersonaje(texto) };
+      if (build) estado = conEtapas(estado, [leerBuild(texto, f)]); else { const q = importarPersonaje(texto); estado = { ...estado, personaje: conPersonaje ? completar(estado.personaje!, q) : q }; }
     } catch (e) { fallos.push(`${f}: ${(e as Error).message}`); }
   }
   for (const f of await lista(path.join(dir, 'imagenes'))) {

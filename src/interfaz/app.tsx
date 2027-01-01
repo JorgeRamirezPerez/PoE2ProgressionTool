@@ -9,9 +9,12 @@ import { Probar } from './probar.tsx';
 import { Numeros } from './numeros.tsx';
 import { Ajustes } from './ajustes.tsx';
 import { MiPersonaje } from './personaje.tsx';
+import { Dano } from './dano.tsx';
+import { CATALOGO } from './datos.ts';
+import { buscarBase } from '../nucleo/catalogo.ts';
 import { Globo, Icono, type Imagen } from './visual.tsx';
 
-const PANTALLAS: [Pantalla, string, string][] = [['personaje', 'Mi personaje', 'Lo que llevas puesto y tus estadísticas.'], ['mejoras', 'Qué mejorar', 'Qué cambiar primero, por qué y cuánto ganas.'], ['gemas', 'Gemas y habilidades', 'Tus habilidades y soportes frente a los de la guía.'], ['arbol', 'Árbol', 'Qué pasivas tienes y cuál va después.'],
+const PANTALLAS: [Pantalla, string, string][] = [['personaje', 'Mi personaje', 'Lo que llevas puesto y tus estadísticas.'], ['dano', 'Mi daño', 'De dónde sale tu daño y cuánto aporta cada cosa.'], ['mejoras', 'Qué mejorar', 'Qué cambiar primero, por qué y cuánto ganas.'], ['gemas', 'Gemas y habilidades', 'Tus habilidades y soportes frente a los de la guía.'], ['arbol', 'Árbol', 'Qué pasivas tienes y cuál va después.'],
   ['probar', 'Probar un objeto', 'Copia un objeto del juego y mira si te mejora.'], ['numeros', 'Mis números', 'Qué significa cada cifra de tu panel.'], ['ajustes', 'Ajustes', 'Teclas, panel sobre el juego y tus datos.']];
 
 function App() {
@@ -82,16 +85,18 @@ function App() {
     if (imagenes[o.id]) return imagenes[o.id]!;
     // Dos piezas no únicas con la misma base se dibujan igual en el juego.
     if (o.rareza === 'unique' || !o.base) return null;
-    const igual = Object.values(actual.current?.personaje?.objetos ?? {}).find(x => x.base === o.base && x.rareza !== 'unique' && imagenes[x.id]);
+    const id = (b: string | null) => b && (buscarBase(CATALOGO, b)?.id ?? b), suya = id(o.base);
+    const igual = Object.values(actual.current?.personaje?.objetos ?? {}).find(x => imagenes[x.id] && id(x.base) === suya && x.rareza !== 'unique' && imagenes[x.id]);
     return igual ? imagenes[igual.id]! : null;
   }, [imagenes]);
+  const gema = useCallback((n: string) => imagenes[`gema-${n.toLowerCase().replace(/[^a-z]+/g, '-')}`] ?? null, [imagenes]);
   const cuerpo = useRef<HTMLElement>(null);
   useEffect(() => { cuerpo.current?.scrollTo(0, 0); }, [pantalla]);
   const ctx = useMemo<Contexto | null>(() => estado?.personaje ? {
-    estado, p: estado.personaje, etapa: etapaActual(estado), cambiar, prueba, img, mejora, verMejora: id => { setMejora(id); if (id) setPantalla('mejoras'); },
+    estado, p: estado.personaje, etapa: etapaActual(estado), cambiar, prueba, img, gema, mejora, verMejora: id => { setMejora(id); if (id) setPantalla('mejoras'); },
     personaje: (f, m) => cambiar(e => e.personaje ? { ...e, personaje: f(e.personaje) } : e, m),
     ir: setPantalla, probar: x => { setPrueba(x); if (x) setPantalla('probar'); },
-  } : null, [estado, prueba, img, mejora]);
+  } : null, [estado, prueba, img, gema, mejora]);
 
   if (!estado) return null;
   const avisos = aviso.length > 0 && <Aviso mal><div class="fila"><div class="hueco">{aviso.map(a => <p key={a}>{a}</p>)}</div><button onClick={() => setAviso([])}>Cerrar</button></div></Aviso>;
@@ -118,7 +123,7 @@ function App() {
           {pantalla === 'personaje' && <header class="quien"><h1>{ctx.p.nombre}</h1><span class="suave">{ctx.p.ascendencia || ctx.p.clase} de nivel {ctx.p.nivel}{ctx.p.acto ? `, acto ${ctx.p.acto}` : ''}</span><span class="hueco" />{ctx.etapa && <button class="guia" data-info="Tu build|La etapa de la guía que corresponde a tu nivel." onClick={() => setPantalla('mejoras')}><Icono n="guia" t={18} /> {ctx.etapa.nombre}</button>}</header>}
           {avisos}
           {teclas.length > 0 && <Aviso mal>Otro programa ya usa estas teclas: {teclas.join(', ')}. <button class="enlace" onClick={() => setPantalla('ajustes')}>Elegir otras</button></Aviso>}
-          {pantalla === 'personaje' ? <MiPersonaje ctx={ctx} /> : pantalla === 'probar' ? <Probar ctx={ctx} abrir={abrirObjeto} /> : pantalla === 'numeros' ? <Numeros ctx={ctx} /> : pantalla === 'ajustes' ? <Ajustes ctx={ctx} version={version} /> : <MiBuild ctx={ctx} sub={pantalla} importar={importar} />}
+          {pantalla === 'personaje' ? <MiPersonaje ctx={ctx} /> : pantalla === 'dano' ? <Dano ctx={ctx} /> : pantalla === 'probar' ? <Probar ctx={ctx} abrir={abrirObjeto} /> : pantalla === 'numeros' ? <Numeros ctx={ctx} /> : pantalla === 'ajustes' ? <Ajustes ctx={ctx} version={version} /> : <MiBuild ctx={ctx} sub={pantalla} importar={importar} />}
           {pantalla === 'ajustes' && <Legal />}
         </div></main>
       </div>}

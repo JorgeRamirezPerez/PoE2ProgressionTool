@@ -27,7 +27,7 @@ export type Panel = Record<ClavePanel, number>;
 
 export interface Habilidad { nombre: string; nivel: number | null; soportes: string[] }
 export interface FichaGema { espiritu?: number; s?: number; d?: number; i?: number }
-export interface Medicion { fecha: string; habilidad: string; dps: number | null; panel: Panel; calculado: Panel; nota: string }
+export interface Medicion { fecha: string; habilidad: string; dps: number | null; panel: Panel; calculado: Panel; nota: string; equipo?: Equipo; pasivas?: Personaje['pasivas'] }
 export interface Personaje {
   formato: 'vigia-personaje'; v: 1;
   nombre: string; nivel: number; clase: string; ascendencia: string; acto: number | null;
@@ -117,7 +117,7 @@ export function cambios(p: Personaje, antes: Equipo, despues: Equipo): Cambio[] 
 export function medir(p: Personaje, panel: Panel, habilidad: string, dps: number | null, nota: string, fecha: string): Personaje {
   const c = calcular(p);
   const calculado = Object.fromEntries(CLAVES_PANEL.map(k => [k, c[k]])) as Panel;
-  return { ...p, panel, equipoPanel: { ...p.equipo }, mediciones: [...p.mediciones, { fecha, habilidad, dps, panel, calculado, nota }] };
+  return { ...p, panel, equipoPanel: { ...p.equipo }, mediciones: [...p.mediciones, { fecha, habilidad, dps, panel, calculado, nota, equipo: { ...p.equipo }, pasivas: { ...p.pasivas } }] };
 }
 
 let contador = 0;
@@ -175,6 +175,19 @@ export function importarPersonaje(json: string): Personaje {
 function objetosDe(x: unknown): Record<string, Objeto> {
   return Object.fromEntries(Object.entries(dic(x)).filter(([id]) => id !== '__proto__').slice(0, 5000).map(([id, v]) => [id, objetoDe(id, v)]));
 }
+function pasivasDe(x: unknown): Personaje['pasivas'] {
+  const r: Personaje['pasivas'] = {};
+  for (const [k, v] of Object.entries(dic(x))) if (v === 0 || v === 1 || v === 2) r[k] = v;
+  return r;
+}
+/** Añade lo que el perfil sabe y el jugador aún no tiene apuntado: pasivas, si no hay ninguna, y mediciones de otras habilidades. */
+export function completar(p: Personaje, perfil: Personaje): Personaje {
+  if (p.nombre !== perfil.nombre) return p;
+  const medidas = new Set(p.mediciones.filter(m => m.dps != null).map(m => m.habilidad.toLowerCase()));
+  const nuevas = perfil.mediciones.filter(m => m.dps != null && !medidas.has(m.habilidad.toLowerCase())), sinPasivas = !Object.keys(p.pasivas).length && Object.keys(perfil.pasivas).length > 0;
+  if (!nuevas.length && !sinPasivas) return p;
+  return { ...p, mediciones: [...nuevas, ...p.mediciones], pasivas: sinPasivas ? perfil.pasivas : p.pasivas };
+}
 function leerPropio(r: Dic): Personaje {
   if (r.v !== 1) throw new Error('Este archivo es de una versión más nueva de Vigía.');
   const p = personajeVacio(), original = dic(r.original);
@@ -184,8 +197,8 @@ function leerPropio(r: Dic): Personaje {
   p.original = { panel: panelDe(original.panel), equipo: equipoDe(original.equipo, p.objetos) };
   p.habilidades = (Array.isArray(r.habilidades) ? r.habilidades : []).map(dic).filter(h => txt(h.nombre)).map(h => ({ nombre: txt(h.nombre), nivel: typeof h.nivel === 'number' ? h.nivel : null, soportes: Array.isArray(h.soportes) ? h.soportes.map(s => txt(s)).filter(Boolean) : [] }));
   for (const [k, v] of Object.entries(dic(r.gemas))) { const g = dic(v), f: FichaGema = {}; for (const c of ['espiritu', 's', 'd', 'i'] as const) if (typeof g[c] === 'number') f[c] = g[c]; p.gemas[k] = f; }
-  for (const [k, v] of Object.entries(dic(r.pasivas))) if (v === 0 || v === 1 || v === 2) p.pasivas[k] = v;
-  p.mediciones = (Array.isArray(r.mediciones) ? r.mediciones : []).map(dic).map(m => ({ fecha: txt(m.fecha), habilidad: txt(m.habilidad), dps: typeof m.dps === 'number' ? m.dps : null, panel: panelDe(m.panel), calculado: panelDe(m.calculado), nota: txt(m.nota) }));
+  p.pasivas = pasivasDe(r.pasivas);
+  p.mediciones = (Array.isArray(r.mediciones) ? r.mediciones : []).map(dic).map(m => ({ fecha: txt(m.fecha), habilidad: txt(m.habilidad), dps: typeof m.dps === 'number' ? m.dps : null, panel: panelDe(m.panel), calculado: panelDe(m.calculado), nota: txt(m.nota), ...(m.equipo ? { equipo: equipoDe(m.equipo, p.objetos) } : {}), ...(m.pasivas ? { pasivas: pasivasDe(m.pasivas) } : {}) }));
   p.avisos = Array.isArray(r.avisos) ? r.avisos.map(a => txt(a)).filter(Boolean) : [];
   return p;
 }

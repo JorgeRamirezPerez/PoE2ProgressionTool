@@ -6,6 +6,7 @@
 |---|---|---|---|
 | `catalogo.json` | Bases, prefijos, sufijos, rangos, grados, zonas y textos en español | [repoe-fork/poe2](https://github.com/repoe-fork/poe2) (MIT) | 1.0.1, commit fijo y SHA-256 |
 | `catalogo.json` | Objetos únicos, su origen y el daño elemental de las bases | [Path of Building PoE2](https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2) (MIT) | 1.0.1, commit fijo y SHA-256 |
+| `habilidades.json` | Multiplicador de daño, velocidad y reglas con dos armas de los ataques de daga | [Path of Building PoE2](https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2) (MIT) | 1.0.1, commit fijo y SHA-256 |
 | `precios.json` | Precio de objetos únicos en una fecha | [API de economía de poe.ninja](https://poe.ninja/docs/api) | Se guarda la hora de la descarga |
 
 Para pasar a otro parche, cambia los commits, las sumas y la versión en `scripts/catalogo.mjs`.

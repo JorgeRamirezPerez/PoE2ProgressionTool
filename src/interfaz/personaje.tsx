@@ -1,11 +1,14 @@
 import { useMemo, useState } from 'preact/hooks';
-import { calcular, conPieza, NOMBRE_RANURA, RANURAS, ranurasPara, type Ranura } from '../nucleo/personaje.ts';
+import { calcular, NOMBRE_RANURA, RANURAS, ranurasPara, type Ranura } from '../nucleo/personaje.ts';
 import { compararEquipo, type FilaPieza } from '../nucleo/comparar.ts';
 import { explicar, type Explicacion } from '../nucleo/explicar.ts';
-import { cuantoDe, mejoras } from '../nucleo/mejoras.ts';
+import { mejoras } from '../nucleo/mejoras.ts';
 import { CATEGORIAS } from '../nucleo/reglas.ts';
-import { Antes, LineasGuia, type Contexto } from './comunes.tsx';
-import { Barra, FichaObjeto, Icono, ICONO_CATEGORIA, iconoGema, iconoRanura, Titulo } from './visual.tsx';
+import type { Contexto } from './comunes.tsx';
+import { Pieza } from './pieza.tsx';
+import { ARBOL, HABILIDADES } from './datos.ts';
+import { estimar, habilidadPrincipal } from '../nucleo/dano.ts';
+import { Barra, Gema, Icono, ICONO_CATEGORIA, iconoRanura, Titulo } from './visual.tsx';
 
 // Posición de cada hueco, con el mismo reparto que el inventario del juego: x, y, ancho y alto.
 const ANCHO = 716, ALTO = 626;
@@ -44,9 +47,9 @@ export function MiPersonaje({ ctx }: { ctx: Contexto }) {
         })}
         <Orbe clase="vida" v={t.hp} extra={t.es} x={xs.hp} /><Orbe clase="mana" v={t.m} />
       </section>
-      <div class="leyenda-obj peq suave"><span><i class="marca-obj b-bien">✓</i> Cerca de lo que pide la guía</span><span><i class="marca-obj b-medio">◐</i> A medias</span><span><i class="marca-obj b-mal">!</i> Lejos</span><span>Pasa el cursor para ver la ficha. Pulsa una pieza para compararla.</span></div>
-        <Dano ctx={ctx} /></div>
-      <div class="pila">{sel ? <Pieza ctx={ctx} r={sel} fila={filas.find(f => f.ranura === sel)} cerrar={() => setSel(null)} /> : <Estadisticas ctx={ctx} xs={xs} />}</div>
+      <div class="leyenda-obj peq suave"><span><i class="marca-obj b-bien">✓</i> Cerca de lo que pide la guía</span><span><i class="marca-obj b-medio">◐</i> A medias</span><span><i class="marca-obj b-mal">!</i> Lejos</span><span>Pasa el cursor para ver la ficha. Pulsa un hueco para ver opciones o cambiar la pieza.</span></div>
+        <ResumenDano ctx={ctx} /></div>
+      <div class="pila">{sel ? <Pieza key={sel} ctx={ctx} r={sel} fila={filas.find(f => f.ranura === sel)} cerrar={() => setSel(null)} /> : <Estadisticas ctx={ctx} xs={xs} />}</div>
     </div>
     {tres.length > 0 && <section class="pila"><Titulo i="mejoras">Lo siguiente que te conviene</Titulo>
       <div class="tres">{tres.map((m, i) => <button key={m.id} class="mejora" onClick={() => { ctx.verMejora(m.id); }}><span class="sello"><Icono n={ICONO_CATEGORIA[m.categoria]} t={24} /></span><span class="pila" style="gap:3px"><span class="orden">{i + 1}. {CATEGORIAS[m.categoria].nombre}</span><strong>{m.titulo}</strong><span class="suave">{m.corto}</span></span></button>)}</div></section>}
@@ -76,28 +79,17 @@ function Estadisticas({ ctx, xs }: { ctx: Contexto; xs: Record<string, Explicaci
     <h3 class="grupo">Defensas y espíritu</h3>
     <div class="ests">{['es', 'ev', 'ar', 'spr'].map(k => <Tarjeta key={k} x={xs[k]!} />)}</div>
     {p.habilidades.length > 0 && <><h3 class="grupo">Tus habilidades</h3>
-      <div class="habs">{p.habilidades.map(h => { const va = ctx.etapa?.habilidades.some(g => g.nombre.toLowerCase() === h.nombre.toLowerCase()); return <button key={h.nombre} aria-label={h.nombre} data-info={`${h.nombre}${h.nivel ? `, nivel ${h.nivel}` : ''}|${va ? 'Está en esta etapa de la guía.' : 'No está en esta etapa de la guía.'}|Púlsala para ver tus gemas.`} onClick={() => ctx.ir('gemas')}><span class={`gema-c chica ${va ? 'va' : ''}`}><Icono n={iconoGema(h.nombre)} t={22} /></span>{h.nivel && <small>{h.nivel}</small>}</button>; })}</div>
+      <div class="habs">{p.habilidades.map(h => { const va = ctx.etapa?.habilidades.some(g => g.nombre.toLowerCase() === h.nombre.toLowerCase()); return <button key={h.nombre} aria-label={h.nombre} data-info={`${h.nombre}${h.nivel ? `, nivel ${h.nivel}` : ''}|${va ? 'Está en esta etapa de la guía.' : 'No está en esta etapa de la guía.'}|Púlsala para ver tus gemas.`} onClick={() => ctx.ir('gemas')}><span class={`gema-c chica ${va ? 'va' : ''}`}><Gema n={h.nombre} src={ctx.gema(h.nombre)} t={40} /></span>{h.nivel && <small>{h.nivel}</small>}</button>; })}</div>
       <p class="peq suave">En morado, las que pide la guía en esta etapa.</p></>}
   </>;
 }
-function Dano({ ctx }: { ctx: Contexto }) {
-  const { p } = ctx, med = p.mediciones.findLast(m => m.dps != null);
+function ResumenDano({ ctx }: { ctx: Contexto }) {
+  const { p } = ctx, h = habilidadPrincipal(p), med = p.mediciones.findLast(m => m.dps != null && m.habilidad === h), dps = h ? estimar(p, p.equipo, h, ARBOL, HABILIDADES) : null;
   const armas = (['w1', 'w2'] as const).map(r => p.objetos[p.equipo[r] ?? '']).filter(o => o?.pdps != null);
   const maxArma = Math.max(1, ...armas.map(o => o!.pdps!));
   return <>
     <h3 class="grupo">Daño</h3>
     <div class="ests">{armas.map((o, i) => <div class="est" key={i} data-objeto={o!.id} tabIndex={0}><Icono n="daga" t={26} c="c-fisico" /><div class="est-txt"><span class="suave peq">{o!.nombre}</span><b>{String(o!.pdps).replace('.', ',')} <small class="suave">DPS físico</small></b></div><Barra v={o!.pdps!} max={maxArma} c="fisico" /></div>)}
-      {med && <div class="est ancha" tabIndex={0} data-info={`DPS medido|Es el que marcaba el juego el ${med.fecha.split('-').reverse().join('/')}. Actualízalo en «Mis números» cuando cambies algo.`}><Icono n={'dano'} t={26} c="c-dano" /><div class="est-txt"><span class="suave peq">{med.habilidad}, medido en el juego</span><b>{med.dps!.toLocaleString('es')} <small class="suave">DPS</small></b></div></div>}</div>
+      {h && dps != null && <button class="est ancha" data-info={`DPS de ${h}|Calculado con lo que llevas ahora${med ? ` y ajustado a los ${med.dps!.toLocaleString('es')} que marcaba el juego el ${med.fecha.split('-').reverse().join('/')}` : ''}.|Púlsalo para ver de dónde sale.`} onClick={() => ctx.ir('dano')}><Icono n="dano" t={26} c="c-dano" /><span class="est-txt"><span class="suave peq">{h}{med ? '' : ', sin medir'}</span><b>{Math.round(dps).toLocaleString('es', { useGrouping: 'always' } as Intl.NumberFormatOptions)} <small class="suave">DPS</small></b></span><span class="naranja peq">De dónde sale ▸</span></button>}</div>
   </>;
-}
-function Pieza({ ctx, r, fila, cerrar }: { ctx: Contexto; r: Ranura; fila: FilaPieza | undefined; cerrar(): void }) {
-  const { p, img } = ctx, o = p.objetos[p.equipo[r] ?? ''] ?? null, puesto = new Set(RANURAS.map(x => p.equipo[x]));
-  const otras = o ? Object.values(p.objetos).filter(x => x.clase === o.clase && !puesto.has(x.id) && ranurasPara(x.clase).includes(r)) : [];
-  const [ver, setVer] = useState<string | null>(null), otra = ver ? p.objetos[ver] : null;
-  return <div class="pila pieza-sel"><div class="fila"><h2 class="hueco">{NOMBRE_RANURA[r]}</h2><button onClick={cerrar}>Ver estadísticas</button></div>
-    {o ? <FichaObjeto o={o} img={img} /> : <p class="suave">No llevas nada aquí.</p>}
-    {fila && <div class="pila" style="gap:8px"><h3 class="grupo guia"><Icono n="guia" t={18} /> Lo que pide la guía: {fila.guia.unico ?? fila.guia.base}</h3><p class="suave">{fila.resumen}{fila.aunNo ? `. La pide desde el nivel ${fila.guia.nivelMin}` : ''}.</p><LineasGuia f={fila} />{fila.guia.notas.map(x => <p class="peq suave" key={x}>Nota del autor: {x}</p>)}</div>}
-    {otras.length > 0 && <div class="pila" style="gap:8px"><h3 class="grupo">Cámbiala por una guardada</h3><div class="alijo chica">{otras.map(x => { const s = img(x); return <button key={x.id} class={`celda r-${x.rareza ?? 'normal'}`} data-objeto={x.id} aria-label={x.nombre} aria-pressed={ver === x.id} onClick={() => setVer(ver === x.id ? null : x.id)}>{s ? <img src={s} alt="" /> : <Icono n={iconoRanura(r)} t={30} />}</button>; })}</div>
-      {otra && <><p>Si te pones <span class={`rareza-${otra.rareza}`}>{otra.nombre}</span>:</p><Antes filas={cuantoDe(p, p.equipo, conPieza(p.equipo, r, otra.id))} /><div><button onClick={() => ctx.probar({ objeto: otra, equipo: null, titulo: otra.nombre })}>Ver si me conviene</button></div></>}</div>}
-  </div>;
 }

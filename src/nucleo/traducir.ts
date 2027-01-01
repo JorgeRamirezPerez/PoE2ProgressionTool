@@ -1,6 +1,8 @@
 // Traducción orientativa de los textos del árbol, que GGG publica solo en inglés.
 const TERMINOS: [RegExp, string][] = ([
   ['attack damage while on full life', 'daño de ataque con la vida llena'], ['attack damage while on low life', 'daño de ataque con poca vida'],
+  ['attack area damage', 'daño de ataque en área'], ['area damage', 'daño en área'], ['melee damage', 'daño cuerpo a cuerpo'], ['damage against high alert enemies', 'daño contra enemigos en alerta máxima'],
+  ['critical damage bonus with ambushing skills', 'daño crítico con habilidades emboscadoras'], ['critical damage bonus against unique enemies', 'daño crítico contra enemigos únicos'],
   ['attack damage', 'daño de ataque'], ['attack speed if you\'ve been hit recently', 'velocidad de ataque si te han golpeado hace poco'], ['attack speed', 'velocidad de ataque'],
   ['evasion rating if you have hit an enemy recently', 'evasión si has golpeado hace poco'], ['evasion rating while you have energy shield', 'evasión mientras tengas escudo'],
   ['evasion rating', 'evasión'], ['maximum energy shield', 'escudo de energía máximo'], ['energy shield', 'escudo de energía'], ['armour', 'armadura'],
@@ -20,6 +22,7 @@ const TERMINOS: [RegExp, string][] = ([
 ] as [string, string][]).map(([en, es]) => [new RegExp(`^${en}$`, 'i'), es]);
 const termino = (en: string) => TERMINOS.find(([re]) => re.test(en))?.[1];
 const FRASES: [RegExp, string][] = [
+  [/^([\d.]+)% more Damage against Rare and Unique enemies$/i, 'Un $1 % más de daño contra raros y únicos'],
   [/^\+([\d.]+) to any Attribute$/i, '+$1 al atributo que elijas'], [/^\+([\d.]+) to Strength$/i, '+$1 de fuerza'],
   [/^\+([\d.]+) to Dexterity and Intelligence$/i, '+$1 de destreza e inteligencia'], [/^\+([\d.]+) to Dexterity$/i, '+$1 de destreza'], [/^\+([\d.]+) to Intelligence$/i, '+$1 de inteligencia'],
   [/^\+([\d.]+)% to Chaos Resistance$/i, '+$1 % de resistencia al caos'], [/^\+([\d.]+)% to Cold Resistance$/i, '+$1 % de resistencia al hielo'],

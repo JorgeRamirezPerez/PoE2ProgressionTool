@@ -9,9 +9,10 @@ import type { Puente } from '../principal/contrato.ts';
 import { Barra, Icono, iconoClave, iconoTexto, type Imagen } from './visual.tsx';
 
 declare global { interface Window { vigia: Puente } }
-export type Pantalla = 'personaje' | 'mejoras' | 'gemas' | 'arbol' | 'probar' | 'numeros' | 'ajustes';
+export type Pantalla = 'personaje' | 'dano' | 'mejoras' | 'gemas' | 'arbol' | 'probar' | 'numeros' | 'ajustes';
 export interface Contexto {
   estado: Estado; p: Personaje; etapa: Etapa | null; img: Imagen;
+  gema(nombre: string): string | null;
   cambiar(f: (e: Estado) => Estado, mensaje?: string): void;
   personaje(f: (p: Personaje) => Personaje, mensaje?: string): void;
   ir(x: Pantalla): void;

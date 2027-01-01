@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
-import crudo from '../datos/arbol.json';
-import { camino, grafo, nodoDe, nombreAscendencia, proponer, repartir, type DatosArbol } from '../nucleo/arbol.ts';
+import { ARBOL as D } from './datos.ts';
+import { camino, grafo, nodoDe, nombreAscendencia, proponer, repartir } from '../nucleo/arbol.ts';
 import { traducir } from '../nucleo/traducir.ts';
 import { Aviso, type Contexto } from './comunes.tsx';
 
-const D = crudo as unknown as DatosArbol, G = grafo(D);
+const G = grafo(D);
 const RADIO = { menor: 42, atributo: 42, notable: 68, clave: 92, joya: 62, inicio: 80 } as const;
 const COLOR = { conservar: '#6cc287', falta: '#ae92f2', sobra: '#ef6d5b', libre: '#47474c', siguiente: '#f2913d' };
 type Vista = { x: number; y: number; z: number };

@@ -35,6 +35,9 @@ const GEMAS: [RegExp, string][] = [
 ];
 export const iconoGema = (n: string): string => GEMAS.find(([r]) => r.test(n))?.[1] ?? 'gema';
 
+/** Una habilidad: su icono del juego si el perfil lo trae; si no, un símbolo de la app. */
+export const Gema = ({ n, src, t }: { n: string; src: string | null; t: number }) => src ? <img class="gema-img" src={src} alt="" width={t} height={t} /> : <Icono n={iconoGema(n)} t={Math.round(t * 0.7)} />;
+
 // ---------- Objetos ----------
 export type Imagen = (o: Objeto | null | undefined) => string | null;
 export function Mini({ o, img, ranura, t = 44 }: { o: Objeto | null; img: Imagen; ranura?: Ranura; t?: number }) {

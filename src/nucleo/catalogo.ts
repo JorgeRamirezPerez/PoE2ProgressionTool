@@ -59,7 +59,7 @@ export function montar(b: Base, rareza: 'Normal' | 'Magic' | 'Rare' | 'Unique', 
   for (const l of lineas.flatMap(x => x.texto.split('\n'))) for (const [k, n] of Object.entries(leerModificador(l, ambito).locales)) t[k as Clave] = (t[k as Clave] ?? 0) + n;
   const p = b.props, f = (lo: number, n: number) => Math.round(lo * (1 + n / 100)), ficha: string[] = [];
   if (p.phys) ficha.push(`Physical Damage: ${f(p.phys[0] + (t.wlo ?? 0), t.ipd ?? 0)}-${f(p.phys[1] + (t.whi ?? 0), t.ipd ?? 0)}`);
-  const ele = [...(p.ele ?? []).map(x => x.join('-')), ...(ambito === 'arma' ? lineas.flatMap(l => l.texto.split('\n')).flatMap(l => { const m = l.match(/^Adds ([\d.]+) to ([\d.]+) (?:Fire|Cold|Lightning|Chaos) Damage$/); return m ? [`${m[1]}-${m[2]}`] : []; }) : [])];
+  const ele = [...(p.ele ?? []).map(x => x.join('-')), ...(ambito === 'arma' ? lineas.flatMap(l => l.texto.split('\n')).flatMap(l => { const m = l.match(/^(?:Adds ([\d.]+) to ([\d.]+) (?:Fire|Cold|Lightning|Chaos) Damage|Agrega de ([\d.,]+) a ([\d.,]+) de daño de (?:fuego|hielo|rayo|caos))$/i); return m ? [`${m[1] ?? m[3]}-${m[2] ?? m[4]}`] : []; }) : [])];
   if (ele.length) ficha.push(`Elemental Damage: ${ele.join(', ')}`);
   if (p.crit) ficha.push(`Critical Hit Chance: ${(p.crit * (1 + (t.wcr ?? 0) / 100)).toFixed(2)}%`);
   if (p.aps) ficha.push(`Attacks per Second: ${(p.aps * (1 + (t.was ?? 0) / 100)).toFixed(2)}`);
