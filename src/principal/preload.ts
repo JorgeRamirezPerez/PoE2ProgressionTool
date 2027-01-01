@@ -1,5 +1,5 @@
 import { contextBridge, ipcRenderer } from 'electron';
-import type { Puente } from './contrato.ts';
+import type { DatosDelDia, Puente } from './contrato.ts';
 const puente: Puente = {
   arrancar: () => ipcRenderer.invoke('arrancar'),
   guardar: estado => ipcRenderer.invoke('guardar', JSON.stringify(estado)),
@@ -8,6 +8,7 @@ const puente: Puente = {
   leerPortapapeles: () => ipcRenderer.invoke('portapapeles'),
   abrirEnlace: url => ipcRenderer.send('enlace', url),
   panel: v => ipcRenderer.send('ver-panel', v),
+  alCambiarDatos: f => { ipcRenderer.on('datos', (_e, d: DatosDelDia) => f(d)); },
   alLeerObjeto: f => { ipcRenderer.on('objeto', (_e, t: string) => f(t)); },
   alCambiarPanel: f => { ipcRenderer.on('panel', (_e, v: boolean, p: { x: number; y: number } | null) => f(v, p)); },
 };

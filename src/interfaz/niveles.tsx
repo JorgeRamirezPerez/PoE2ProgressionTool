@@ -7,7 +7,7 @@ import { NOMBRE_RANURA, type Ranura } from '../nucleo/personaje.ts';
 import { redondear } from '../nucleo/modificadores.ts';
 import type { Objeto } from '../nucleo/objetos.ts';
 import { Aviso, type Contexto } from './comunes.tsx';
-import { DATOS } from './datos.ts';
+import { cuando, DATOS } from './datos.ts';
 import { Icono, Letra, Mini, Titulo } from './visual.tsx';
 
 const es = (n: number, d = 2) => redondear(n, d).toLocaleString('es', { useGrouping: 'always' } as Intl.NumberFormatOptions);
@@ -26,6 +26,7 @@ export function MiEquipo({ ctx, ts, abrir }: { ctx: Contexto; ts: TierHueco[]; a
       {xs.map(t => <div class="fila-tier" key={t.ranura}><button class="pieza-tier mia" onClick={() => abrir(t.ranura, null)}><Letra n={t.mia ? t.mia.nivel : 'D'} duda={!!t.mia?.dudas.length} t={38} /><Mini o={t.mia?.objeto ?? null} ranura={t.ranura} img={ctx.img} t={42} /><span><span class="peq suave">{NOMBRE_RANURA[t.ranura]}</span><b>{t.mia?.titulo ?? 'Vacío'}</b><span class="peq suave">{t.mia?.nivel === 'BIS' ? 'Es la mejor de tu nivel' : t.mia?.pct != null ? `Da el ${t.mia.pct} % del BIS` : t.mia ? 'No es la que pide la guía' : 'No llevas nada'}</span></span></button>
         {t.mientras ? <Celda x={t.mientras} r={t.ranura} /> : <span class="suave peq vacia">{t.mia?.nivel === 'BIS' ? 'No hace falta' : 'Ve directo al BIS'}</span>}
         {t.bis && t.bis !== t.mia ? <Celda x={t.bis} r={t.ranura} /> : <span class="bien peq vacia">{t.mia?.nivel === 'BIS' ? 'Ya lo llevas' : 'Sin datos'}</span>}</div>)}</div>
+    {DATOS.precios && <p class={`peq ${cuando(DATOS.precios.fecha).viejo ? 'medio' : 'suave'}`}>Precios del {cuando(DATOS.precios.fecha).texto}{cuando(DATOS.precios.fecha).viejo && '. Tienen más de dos días y pueden haber cambiado'}.</p>}
     <Regla /></section>;
 }
 export const Regla = () => <details><summary class="peq">Cómo se decide la letra</summary><p class="peq suave" style="margin-top:8px">{REGLA} El aguante junta vida, escudo y resistencias. Con un «?», la pieza tiene un efecto que no sé calcular y puede valer más.</p></details>;

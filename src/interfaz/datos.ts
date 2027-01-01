@@ -14,4 +14,6 @@ export const ARBOL = arbol as unknown as DatosArbol;
 export const CATALOGO = catalogo as unknown as Catalogo;
 export const HABILIDADES = habilidades as unknown as DatosHabilidades;
 export const PRECIOS = precios as unknown as Precios | null;
+/** «2/1/2027, 0:23» en la hora del ordenador, y si tiene más de dos días. */
+export const cuando = (fecha: string) => ({ texto: new Date(fecha).toLocaleString('es-ES', { dateStyle: 'short', timeStyle: 'short' }), viejo: Date.now() - Date.parse(fecha) > 2 * 86_400_000 });
 export const DATOS: Datos = { arbol: ARBOL, habilidades: HABILIDADES, catalogo: CATALOGO, precios: PRECIOS, recomendados: recomendados as unknown as Recomendados };

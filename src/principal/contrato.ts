@@ -11,7 +11,9 @@ export interface VistaPanel {
   veredicto: { nombre: string; v: Veredicto; nota?: { nivel: Nivel; frase: string } } | null;
   movible: boolean; opacidad: number; teclas: { valorar: string; panel: string; mover: string };
 }
-export interface Arranque { estado: string | null; aviso: string | null; version: string; teclasFallidas: string[]; imagenes: Record<string, string>; precios: Precios | null; recomendados: Recomendados | null }
+/** fallo: la última vez no se pudo bajar todo y se usa lo que había. */
+export interface DatosDelDia { precios: Precios | null; recomendados: Recomendados | null; fallo: boolean }
+export interface Arranque { estado: string | null; aviso: string | null; version: string; teclasFallidas: string[]; imagenes: Record<string, string>; datos: DatosDelDia }
 export interface Puente {
   arrancar(): Promise<Arranque>;
   guardar(estado: Estado): Promise<{ teclasFallidas: string[]; error: string | null }>;
@@ -20,6 +22,7 @@ export interface Puente {
   leerPortapapeles(): Promise<string>;
   abrirEnlace(url: string): void;
   panel(visible: boolean): void;
+  alCambiarDatos(f: (d: DatosDelDia) => void): void;
   alLeerObjeto(f: (texto: string) => void): void;
   alCambiarPanel(f: (visible: boolean, pos: { x: number; y: number } | null) => void): void;
 }

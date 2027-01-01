@@ -16,7 +16,7 @@ const archivos = personaje ? [personaje, ...(await readdir(builds)).map(f => pat
 if (capturas) await mkdir(capturas, { recursive: true });
 const errores = [];
 async function abrir(extra = {}) {
-  const app = await _electron.launch({ args: [...(process.platform === 'linux' ? ['--no-sandbox'] : []), '.'], env: { ...process.env, NODE_OPTIONS: '', VIGIA_DATOS: datos, VIGIA_PERFIL: path.join(datos, 'sin-perfil'), ...extra } });
+  const app = await _electron.launch({ args: [...(process.platform === 'linux' ? ['--no-sandbox'] : []), '.'], env: { ...process.env, NODE_OPTIONS: '', VIGIA_DATOS: datos, VIGIA_SIN_DESCARGAS: '1', VIGIA_PERFIL: path.join(datos, 'sin-perfil'), ...extra } });
   const esperar = async t => { for (let i = 0; i < 100; i++) { const w = app.windows().find(x => x.url().endsWith(t)); if (w) return w; await new Promise(r => setTimeout(r, 100)); } throw new Error(`No se abrió ${t}`); };
   const w = await esperar('index.html'), panel = await esperar('panel.html');
   for (const x of [w, panel]) { x.setDefaultTimeout(8000); x.on('pageerror', e => errores.push(e.message)); x.on('console', m => m.type() === 'error' && errores.push(m.text())); }
@@ -76,7 +76,7 @@ try {
       execFileSync('powershell', ['-NoProfile', '-EncodedCommand', Buffer.from(ps, 'utf16le').toString('base64')], { stdio: 'ignore' });
     } else { execFileSync('xdotool', ['keydown', t]); await w.waitForTimeout(80); execFileSync('xdotool', ['keyup', t]); }
   };
-  // Sin internet: ni la ventana ni Chromium pueden salir.
+  // Ni la ventana ni Chromium pueden salir a internet. Los datos del día van aparte y aquí están apagados.
   assert.equal(await app.evaluate(({ net }) => net.fetch('https://example.com').then(() => 'salió', () => 'bloqueado')), 'bloqueado');
   if (hayTecla) {
     await app.evaluate(({ clipboard }, t) => clipboard.writeText(t), TEXTOS.otroAnillo);

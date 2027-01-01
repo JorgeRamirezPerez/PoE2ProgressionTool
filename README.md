@@ -42,7 +42,8 @@ perfil/
 
 - Lee el portapapeles una sola vez por cada pulsación tuya. No lo vigila.
 - No envía teclas al juego, no lee su memoria ni toca sus archivos.
-- No se conecta a internet. Tus datos se guardan en `%APPDATA%\Vigia\vigia.json`, con una copia anterior al lado.
+- Al abrirse baja dos archivos públicos de la rama `datos` de este repositorio: precios y recomendaciones. No envía nada tuyo y se apaga en Ajustes. No hace ninguna otra conexión.
+- Tus datos se guardan en `%APPDATA%\Vigia\vigia.json`, con una copia anterior al lado.
 
 ## Desarrollo
 

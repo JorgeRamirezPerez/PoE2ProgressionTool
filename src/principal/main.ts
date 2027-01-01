@@ -10,20 +10,22 @@ import { mejoras } from '../nucleo/mejoras.ts';
 import { leerObjeto, separarObjetos } from '../nucleo/objetos.ts';
 import { mejorHueco } from '../nucleo/tiers.ts';
 import type { Datos } from '../nucleo/recomendar.ts';
-import { leerPrecios, leerRecomendados } from '../nucleo/alternativas.ts';
+import { actualizar, leerGuardados, usar } from './diarios.ts';
 import catalogo from '../datos/catalogo.json';
 import precios from '../datos/precios.json';
 import recomendados from '../datos/recomendados.json';
 import arbol from '../datos/arbol.json';
 import habilidades from '../datos/habilidades.json';
 import { valorar } from '../nucleo/veredicto.ts';
-import type { Arranque, ArchivoAbierto, VistaPanel } from './contrato.ts';
+import type { Arranque, ArchivoAbierto, DatosDelDia, VistaPanel } from './contrato.ts';
 
 const DATOS = { arbol, habilidades, catalogo, precios, recomendados } as unknown as Datos;
-let preciosNuevos: Datos['precios'] = null, recomendadosNuevos: Datos['recomendados'] = null;
+let falloDatos = false;
+const delDia = (): DatosDelDia => ({ precios: DATOS.precios, recomendados: DATOS.recomendados ?? null, fallo: falloDatos });
 // Sin diccionarios, componentes ni ninguna otra descarga en segundo plano.
 for (const x of ['disable-component-update', 'disable-background-networking']) app.commandLine.appendSwitch(x);
-// La app solo abre archivos propios: ningún nombre de internet se resuelve.
+// Las ventanas solo abren archivos propios: Chromium no resuelve ningún nombre de internet.
+// Los datos del día los baja este proceso aparte, en diarios.ts.
 app.commandLine.appendSwitch('host-resolver-rules', 'MAP * ~NOTFOUND');
 app.commandLine.appendSwitch('no-proxy-server');
 if (process.env.VIGIA_DATOS) app.setPath('userData', process.env.VIGIA_DATOS);
@@ -66,16 +68,19 @@ async function cargarPerfil() {
     } catch (e) { fallos.push(`${f}: ${(e as Error).message}`); }
   }
   // Precios y recomendaciones más nuevos que los incluidos, si alguien los deja en perfil/datos.
-  const suyos = await readFile(path.join(dir, 'datos', 'precios.json'), 'utf8').catch(() => null);
-  if (suyos) { const x = leerPrecios(suyos); if (!x) fallos.push('datos/precios.json: no es un archivo de precios.'); else if (!DATOS.precios || x.fecha > DATOS.precios.fecha) DATOS.precios = preciosNuevos = x; }
-  const otros = await readFile(path.join(dir, 'datos', 'recomendados.json'), 'utf8').catch(() => null);
-  if (otros) { const x = leerRecomendados(otros); if (!x) fallos.push('datos/recomendados.json: no es un archivo de recomendaciones.'); else if (!DATOS.recomendados || x.fecha > DATOS.recomendados.fecha) DATOS.recomendados = recomendadosNuevos = x; }
+  for (const k of ['precios', 'recomendados'] as const) { const t = await readFile(path.join(dir, 'datos', `${k}.json`), 'utf8').catch(() => null); if (t && usar(DATOS, k, t) === 'mal') fallos.push(`datos/${k}.json: no tiene el formato esperado.`); }
   for (const f of await lista(path.join(dir, 'imagenes'))) {
     const m = f.match(/^([\w-]{1,60})\.(webp|png|jpg)$/i), ruta = path.join(dir, 'imagenes', f);
     if (!m || (await stat(ruta)).size > 300_000) continue;
     imagenes[m[1]!] = `data:image/${m[2]!.toLowerCase().replace('jpg', 'jpeg')};base64,${(await readFile(ruta)).toString('base64')}`;
   }
   if (fallos.length) avisoCarga = [avisoCarga, `No se pudo leer parte del perfil. ${fallos.join(' ')}`].filter(Boolean).join(' ');
+}
+const dirDatos = () => path.join(app.getPath('userData'), 'datos');
+async function datosDelDia() {
+  if (!estado.ajustes.datosDiarios || process.env.VIGIA_SIN_DESCARGAS) return;
+  falloDatos = (await actualizar(DATOS, dirDatos())).fallo;
+  ventana?.webContents.send('datos', delDia());
 }
 let cola: Promise<unknown> = Promise.resolve();
 function escribir(texto: string): Promise<void> {
@@ -168,16 +173,18 @@ const deVentana = (e: { sender: Electron.WebContents }) => !!ventana && e.sender
 function atender<T>(canal: string, f: (...a: unknown[]) => Promise<T> | T) {
   ipcMain.handle(canal, (e: IpcMainInvokeEvent, ...a: unknown[]) => { if (!deVentana(e)) throw new Error('Origen no permitido.'); return f(...a); });
 }
-atender('arrancar', (): Arranque => ({ estado: JSON.stringify(estado), aviso: avisoCarga, version: app.getVersion(), teclasFallidas: fallidas, imagenes, precios: preciosNuevos, recomendados: recomendadosNuevos ?? null }));
+atender('arrancar', (): Arranque => ({ estado: JSON.stringify(estado), aviso: avisoCarga, version: app.getVersion(), teclasFallidas: fallidas, imagenes, datos: delDia() }));
 atender('guardar', async (texto) => {
   let nuevo: Estado;
   try { nuevo = abrirEstado(String(texto)); } catch (e) { return { teclasFallidas: fallidas, error: (e as Error).message }; }
+  const activa = nuevo.ajustes.datosDiarios && !estado.ajustes.datosDiarios;
   const cambian = JSON.stringify(nuevo.ajustes.teclas) !== JSON.stringify(estado.ajustes.teclas);
   // El panel lo gobierna este proceso: un guardado en camino no puede volver a mostrarlo ni moverlo.
   nuevo.ajustes.panelVisible = estado.ajustes.panelVisible;
   nuevo.ajustes.panelPos = estado.ajustes.panelPos;
   estado = nuevo;
   if (cambian) registrarTeclas();
+  if (activa) void datosDelDia();
   pintar();
   try { await escribir(JSON.stringify(estado)); } catch (e) { return { teclasFallidas: fallidas, error: `No se pudo guardar en el disco: ${(e as Error).message}` }; }
   return { teclasFallidas: fallidas, error: null };
@@ -204,10 +211,12 @@ else {
   void app.whenReady().then(async () => {
     Menu.setApplicationMenu(null);
     await cargar();
+    await leerGuardados(DATOS, dirDatos());
     await cargarPerfil();
     registrarTeclas();
     crearVentana();
     crearPanel();
+    void datosDelDia();
   });
   app.on('will-quit', () => globalShortcut.unregisterAll());
   let cerrando = false;

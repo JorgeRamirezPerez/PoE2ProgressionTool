@@ -46,7 +46,7 @@ interface Opcion { id: string; titulo: string; etiqueta: string; objeto: Objeto;
 export function Pieza({ ctx, r, fila, cerrar, inicial = null }: { ctx: Contexto; r: Ranura; fila: FilaPieza | undefined; cerrar(): void; inicial?: string | null }) {
   const { p, img, etapa } = ctx, o = p.objetos[p.equipo[r] ?? ''] ?? null;
   const [ver, setVer] = useState<string | null>(inicial), [editar, setEditar] = useState<Objeto | 'actual' | null>(null), [fichaMia, setFichaMia] = useState(false);
-  const t = useMemo(() => tierDe(p, etapa, r, DATOS), [p, etapa, r]);
+  const t = useMemo(() => tierDe(p, etapa, r, DATOS), [p, etapa, r, DATOS.precios, DATOS.recomendados]);
   const de = (x: Calificada): Opcion => ({ id: x.id, titulo: x.titulo, etiqueta: x.de === 'puesta' ? 'Lo que llevas' : x.de === 'tuya' ? 'Ya la tienes' : TIPO[x.alternativa!.tipo], objeto: x.objeto, alt: x.alternativa, x });
   const grupos = [...NIVELES, null].map(n => ({ n, xs: t.opciones.filter(x => x.nivel === n).map(de) })).filter(g => g.xs.length);
   const futuras = t.futuro.map(({ nivel, titulo, alternativa: a }): Opcion => ({ id: a.id, titulo, etiqueta: nivel == null ? 'Ideal de la guía: pide más de lo que da un afijo' : nivel > p.nivel ? `Desde el nivel ${nivel}` : 'Más adelante', objeto: a.objeto!, alt: a, x: null }));

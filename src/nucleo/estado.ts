@@ -5,11 +5,11 @@ import type { BisVisto, CambioBis } from './tiers.ts';
 import { CATEGORIAS, REGLAS, type Categoria, type Reglas } from './reglas.ts';
 
 export interface Teclas { valorar: string; panel: string; mover: string }
-export interface Ajustes { teclas: Teclas; reglas: Reglas; segundos: number; opacidad: number; panelVisible: boolean; panelPos: { x: number; y: number } | null }
+export interface Ajustes { teclas: Teclas; reglas: Reglas; segundos: number; opacidad: number; panelVisible: boolean; panelPos: { x: number; y: number } | null; datosDiarios: boolean }
 export interface Estado { formato: 'vigia-estado'; v: 1; personaje: Personaje | null; etapas: Etapa[]; etapaId: string | null; ajustes: Ajustes; bis: BisVisto | null; avisosBis: CambioBis[] }
 export const TECLAS: Teclas = { valorar: 'F6', panel: 'F7', mover: 'F8' };
 export const estadoInicial = (): Estado => ({ formato: 'vigia-estado', v: 1, personaje: null, etapas: [], etapaId: null, bis: null, avisosBis: [],
-  ajustes: { teclas: { ...TECLAS }, reglas: structuredClone(REGLAS), segundos: 12, opacidad: 0.92, panelVisible: true, panelPos: null } });
+  ajustes: { teclas: { ...TECLAS }, reglas: structuredClone(REGLAS), segundos: 12, opacidad: 0.92, panelVisible: true, panelPos: null, datosDiarios: true } });
 
 export function etapaActual(e: Estado): Etapa | null {
   return e.etapas.find(x => x.id === e.etapaId) ?? etapaParaNivel(e.etapas, e.personaje?.nivel ?? 1);
@@ -33,7 +33,7 @@ export function abrirEstado(json: string): Estado {
   const a = dic(r.ajustes), t = dic(a.teclas), g = dic(a.reglas), pos = dic(a.panelPos);
   for (const k of ['valorar', 'panel', 'mover'] as const) if (typeof t[k] === 'string' && /^[\w+]{1,40}$/.test(t[k])) e.ajustes.teclas[k] = t[k];
   e.ajustes.segundos = entre(a.segundos, 3, 60, 12); e.ajustes.opacidad = entre(a.opacidad, 0.4, 1, 0.92);
-  e.ajustes.panelVisible = a.panelVisible !== false;
+  e.ajustes.panelVisible = a.panelVisible !== false; e.ajustes.datosDiarios = a.datosDiarios !== false;
   if (typeof pos.x === 'number' && typeof pos.y === 'number') e.ajustes.panelPos = { x: pos.x, y: pos.y };
   e.ajustes.reglas.resistenciaObjetivo = entre(g.resistenciaObjetivo, 0, 90, 75); e.ajustes.reglas.resistenciaPrimerPaso = entre(g.resistenciaPrimerPaso, 0, 90, 30);
   const orden = Array.isArray(g.orden) ? g.orden.filter((c): c is Categoria => typeof c === 'string' && Object.hasOwn(CATEGORIAS, c)) : [];

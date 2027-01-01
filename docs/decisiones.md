@@ -40,6 +40,13 @@ En Linux la misma prueba pasa en Ubuntu 24.04 y falla en la imagen Ubuntu 26.04 
 - En frascos y viales solo se compara la base con la de la guía.
 - Los cortes son una regla de la app. Están en `src/nucleo/tiers.ts`.
 
+## Precios del día (0.5.1)
+
+- GitHub baja los precios una vez al día y los deja en la rama `datos`. Vigía los recoge al abrirse, así no hace falta tener el ordenador encendido.
+- Solo se piden dos direcciones fijas, desde el proceso principal, sin redirecciones, con 10 segundos de espera y 2 MB como máximo. Las ventanas siguen sin poder conectarse.
+- El archivo se comprueba antes de usarlo y solo vale si es más nuevo. Si falla, se usa la última copia buena y, si no hay, la incluida.
+- Con más de dos días se avisa de que los precios pueden haber cambiado.
+
 ## Alijo objeto a objeto (0.4)
 
 La API oficial de alijos solo cubre PoE 1 y GGG no acepta aplicaciones nuevas (consultado el 1 de enero de 2027).

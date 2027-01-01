@@ -25,7 +25,7 @@ export function MiPersonaje({ ctx }: { ctx: Contexto }) {
   const t = calcular(p), filas = useMemo(() => etapa ? compararEquipo(p, etapa) : [], [p, etapa]);
   const xs = useMemo(() => Object.fromEntries(explicar(p, reglas).map(x => [x.clave, x])), [p, reglas]);
   const tres = useMemo(() => mejoras(p, etapa, reglas).filter(m => m.categoria === 'bloqueo' || m.categoria === 'habilidades').slice(0, 3), [p, etapa, reglas]);
-  const ts = useMemo(() => tiers(p, etapa, DATOS), [p, etapa]), letra = (r: Ranura): Nivel | null => { const x = ts.find(t => t.ranura === r) ?? (r === 'w3' || r === 'w4' ? ts.find(t => t.ranura === (r === 'w3' ? 'w1' : 'w2')) : undefined); return x?.mia?.nivel ?? null; };
+  const ts = useMemo(() => tiers(p, etapa, DATOS), [p, etapa, DATOS.precios, DATOS.recomendados]), letra = (r: Ranura): Nivel | null => { const x = ts.find(t => t.ranura === r) ?? (r === 'w3' || r === 'w4' ? ts.find(t => t.ranura === (r === 'w3' ? 'w1' : 'w2')) : undefined); return x?.mia?.nivel ?? null; };
   const real = (r: Ranura): Ranura => dos && r === 'w1' ? 'w3' : dos && r === 'w2' ? 'w4' : r;
   const puesto = new Set(RANURAS.map(r => p.equipo[r]));
   const alijo = Object.values(p.objetos).filter(o => !puesto.has(o.id));

@@ -6,6 +6,13 @@ Formato de [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y [versio
 
 - Diseño nuevo de las pantallas, en curso.
 
+## 0.5.1 - 2027-01-02
+
+### Añadido
+
+- Precios y recomendaciones del día al abrir Vigía, con su fecha y un interruptor en Ajustes.
+- Aviso si los precios tienen más de dos días.
+
 ## 0.5.0 - 2027-01-02
 
 ### Añadido

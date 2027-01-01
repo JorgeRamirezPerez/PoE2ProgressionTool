@@ -1,6 +1,8 @@
 import { useState } from 'preact/hooks';
 import { CATEGORIAS, FUENTES, REGLAS } from '../nucleo/reglas.ts';
 import { TECLAS, type Ajustes as TAjustes, type Teclas } from '../nucleo/estado.ts';
+import type { DatosDelDia } from '../principal/contrato.ts';
+import { cuando } from './datos.ts';
 import type { Contexto } from './comunes.tsx';
 import { Icono, ICONO_CATEGORIA, Tecla, Titulo } from './visual.tsx';
 
@@ -11,7 +13,7 @@ function combinacion(e: KeyboardEvent): string | null {
   // Una letra o un número solos dejarían de funcionar en el juego.
   return !k || (!m.length && k.length === 1) ? null : [...m, k].join('+');
 }
-export function Ajustes({ ctx, version }: { ctx: Contexto; version: string }) {
+export function Ajustes({ ctx, version, datos }: { ctx: Contexto; version: string; datos: DatosDelDia | null }) {
   const { estado, p } = ctx, a = estado.ajustes, [oye, setOye] = useState<keyof Teclas | null>(null), [donde, setDonde] = useState<string | null>(null);
   const poner = (x: Partial<TAjustes>, m?: string) => ctx.cambiar(e => ({ ...e, ajustes: { ...e.ajustes, ...x } }), m);
   const mover = (i: number, d: number) => { const o = [...a.reglas.orden], [x] = o.splice(i, 1); o.splice(i + d, 0, x!); poner({ reglas: { ...a.reglas, orden: o } }); };
@@ -28,7 +30,11 @@ export function Ajustes({ ctx, version }: { ctx: Contexto; version: string }) {
         <label class="marca">Objetivo final <input type="number" min="0" max="90" value={a.reglas.resistenciaObjetivo} onChange={e => poner({ reglas: { ...a.reglas, resistenciaObjetivo: Number(e.currentTarget.value) || 0 } })} /> %</label>
         <button class="enlace" onClick={() => poner({ reglas: structuredClone(REGLAS) })}>Valores iniciales</button></div>
       <p class="suave peq">Fuentes: <button class="enlace" onClick={() => window.vigia.abrirEnlace(FUENTES.penalizacion)}>resistencias por acto</button> y <button class="enlace" onClick={() => window.vigia.abrirEnlace(FUENTES.espiritu)}>coste de espíritu</button>, guías de la versión 1.0 del 13 de diciembre de 2026.</p></section>
-    <section class="pila"><Titulo i="disco" sub="Se guardan solo en este ordenador. Vigía no envía nada a internet.">Tus datos</Titulo>
+    <section class="pila"><Titulo i="guia" sub="Al abrirse, Vigía baja dos archivos públicos de su página de GitHub. No envía nada tuyo.">Precios y recomendaciones</Titulo>
+      <label class="marca"><input type="checkbox" checked={a.datosDiarios} onChange={e => poner({ datosDiarios: e.currentTarget.checked })} /> Actualizar al abrir Vigía</label>
+      {datos?.precios && <p class={cuando(datos.precios.fecha).viejo ? 'medio' : 'suave'}>Precios del {cuando(datos.precios.fecha).texto}{cuando(datos.precios.fecha).viejo && '. Tienen más de dos días'}.</p>}
+      {datos?.fallo && a.datosDiarios && <p class="medio">No se pudo actualizar todo. Uso lo último guardado.</p>}</section>
+    <section class="pila"><Titulo i="disco" sub="Se guardan solo en este ordenador. Vigía no los envía a internet.">Tus datos</Titulo>
       <div class="fila"><button onClick={async () => setDonde(await window.vigia.exportar(`${p.nombre}.vigia.json`, JSON.stringify(p, null, 1)))}>Guardar una copia del personaje</button>{donde && <span class="bien">Guardado en {donde}</span>}</div>
       <div class="fila"><button onClick={() => ctx.personaje(q => ({ ...q, equipo: { ...q.original.equipo }, equipoPanel: { ...q.original.equipo }, panel: { ...q.original.panel } }), 'Equipo y panel del día de la importación.')}>Volver al equipo importado</button>
         {estado.etapas.length > 0 && <button onClick={() => ctx.cambiar(e => ({ ...e, etapas: [], etapaId: null }), 'Build quitada.')}>Quitar la build</button>}</div>

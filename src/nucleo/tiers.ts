@@ -41,7 +41,7 @@ export interface TierHueco {
 type Valor = Pick<Calificada, 'valor' | 'partes' | 'dudas' | 'falta' | 'rompe'>;
 interface Referencia { de: unknown[]; valor(o: Objeto): Valor; catalogo: Calificada[]; futuro: TierHueco['futuro'] }
 
-const marco = (p: Personaje, e: Etapa | null, d: Datos): unknown[] => [p.equipo, p.panel, p.pasivas, p.mediciones, p.habilidades, p.nivel, p.acto, e, d];
+const marco = (p: Personaje, e: Etapa | null, d: Datos): unknown[] => [p.equipo, p.panel, p.pasivas, p.mediciones, p.habilidades, p.nivel, p.acto, e, d, d.precios, d.recomendados];
 /** Arma sin daño propio: con la mano vacía la habilidad cambiaría y la comparación no valdría. */
 function armaCero(p: Personaje, e: Etapa | null, r: Ranura, d: Datos): Objeto | null {
   const base = buscarBase(d.catalogo, e?.equipo[r]?.base ?? '') ?? buscarBase(d.catalogo, p.objetos[p.equipo[r] ?? '']?.base ?? '');
