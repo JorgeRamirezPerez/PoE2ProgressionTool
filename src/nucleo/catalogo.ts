@@ -52,12 +52,12 @@ export interface LineaPieza { texto: string; tipo?: 'prefijo' | 'sufijo'; t?: nu
 const TIPO_EN = { prefijo: 'Prefix', sufijo: 'Suffix' };
 /**
  * Monta una pieza con la ficha que enseñaría el juego y la pasa por el mismo lector que las copiadas,
- * así sus cifras salen de un único sitio. Calidad 0 % y sin runas.
+ * así sus cifras salen de un único sitio.
  */
-export function montar(b: Base, rareza: 'Normal' | 'Magic' | 'Rare' | 'Unique', nombre: string, lineas: LineaPieza[], id = '', nivel = b.nivel): Objeto {
+export function montar(b: Base, rareza: 'Normal' | 'Magic' | 'Rare' | 'Unique', nombre: string, lineas: LineaPieza[], id = '', nivel = b.nivel, calidad = 0): Objeto {
   const ambito: Ambito = ambitoDe(b.clase), t: Partial<Record<Clave, number>> = {};
   for (const l of lineas.flatMap(x => x.texto.split('\n'))) for (const [k, n] of Object.entries(leerModificador(l, ambito).locales)) t[k as Clave] = (t[k as Clave] ?? 0) + n;
-  const p = b.props, f = (lo: number, n: number) => Math.round(lo * (1 + n / 100)), ficha: string[] = [];
+  const p = b.props, f = (lo: number, n: number) => Math.round(lo * (1 + n / 100) * (1 + calidad / 100)), ficha: string[] = calidad ? [`Quality: +${calidad}%`] : [];
   if (p.phys) ficha.push(`Physical Damage: ${f(p.phys[0] + (t.wlo ?? 0), t.ipd ?? 0)}-${f(p.phys[1] + (t.whi ?? 0), t.ipd ?? 0)}`);
   const ele = [...(p.ele ?? []).map(x => x.join('-')), ...(ambito === 'arma' ? lineas.flatMap(l => l.texto.split('\n')).flatMap(l => { const m = l.match(/^(?:Adds ([\d.]+) to ([\d.]+) (?:Fire|Cold|Lightning|Chaos) Damage|Agrega de ([\d.,]+) a ([\d.,]+) de daño de (?:fuego|hielo|rayo|caos))$/i); return m ? [`${m[1] ?? m[3]}-${m[2] ?? m[4]}`] : []; }) : [])];
   if (ele.length) ficha.push(`Elemental Damage: ${ele.join(', ')}`);

@@ -7,13 +7,15 @@ Compara tu personaje con la build que sigues y te dice qué cambiar primero, por
 ## Qué hace
 
 - **Mi personaje:** tu inventario como en el juego, con estadísticas, habilidades y lo que tienes guardado.
+- **Opciones por hueco:** la pieza de la build y otras más fáciles, con lo que ganas, lo que pierdes, dónde caen y el precio de los únicos.
+- **Mi daño:** de dónde sale tu DPS y cuánto aporta cada pieza, pasiva y propiedad.
 - **Equipo:** cada pieza tuya frente a la de la guía, con las mejoras ordenadas y explicadas.
 - **Gemas:** cuáles tienes, cuáles te faltan y qué debes comprobar antes de cambiarlas.
 - **Árbol:** el árbol oficial con tu ruta, los siguientes puntos y lo que no va en la build.
 - **Probar un objeto:** vida, resistencias, atributos y daño de arma, antes y después.
 - **Panel sobre el juego:** copias un objeto, pulsas F6 y ves si te mejora.
 
-Todavía no lee capturas ni da precios, filtros o rutas de farmeo.
+Todavía no lee capturas ni filtros. No hay precios de objetos raros porque ninguna fuente fiable los publica, y el cálculo de daño no incluye venenos, sangrados ni efectos temporales.
 
 ## Usarla
 
@@ -31,6 +33,7 @@ perfil/
   personaje.json        tu personaje, exportado desde Ajustes
   *.build               las etapas de la guía
   imagenes/<id>.webp    opcional: miniatura de cada objeto, con su id dentro de personaje.json
+  imagenes/gema-<nombre>.webp   opcional: icono de una habilidad, por ejemplo gema-viper-strike.webp
 ```
 
 ## Reglas que respeta
@@ -45,7 +48,8 @@ Requiere Node 22.18 o posterior.
 
 ```
 npm ci
-npm run arbol     # descarga el árbol oficial en una versión fija
+npm run datos     # descarga árbol, objetos y habilidades en una versión fija
+npm run precios   # actualiza los precios de los únicos
 npm start
 npm run tipos     # comprobación de tipos
 npm test          # pruebas del núcleo
@@ -56,10 +60,16 @@ npm run windows   # genera el .exe portable en salida/
 | Carpeta | Contenido |
 |---|---|
 | `src/nucleo` | Lectura, comparación, prioridades y árbol. Sin interfaz ni Electron |
-| `src/datos` | Reglas con su fuente y fecha. El árbol se genera y no se sube |
+| `src/datos` | Reglas con su fuente y fecha. Los datos del juego se generan y no se suben: [docs/datos.md](docs/datos.md) |
 | `src/principal` | Ventanas, teclas globales y archivo de datos |
 | `src/interfaz` | Pantallas y panel |
 | `tests` | Pruebas con un personaje inventado |
+
+### Versiones y ramas
+
+- `main`: solo versiones aprobadas.
+- `idea/…`: versiones guardadas para comparar o volver atrás, como `idea/0.2-interfaz`.
+- Cada versión sube el número de `package.json` y se anota en el registro de cambios.
 
 Las decisiones están en [docs/decisiones.md](docs/decisiones.md) y los cambios en [CHANGELOG.md](CHANGELOG.md).
 

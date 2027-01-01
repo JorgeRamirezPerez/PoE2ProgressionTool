@@ -11,6 +11,9 @@
 | 2027-01-01 | Un dato desconocido se muestra como desconocido | No se inventan costes de gemas, daño de rotación ni precios |
 | 2027-01-01 | Iconos de game-icons.net y no los del juego | El repositorio es público y el arte es de GGG. Las miniaturas reales van solo en la carpeta `perfil` de cada jugador |
 | 2027-01-01 | Sin importar desde la cuenta por ahora | La API oficial ya devuelve personajes de PoE 2, pero GGG no acepta aplicaciones nuevas (consultado en pathofexile.com/developer/docs). No se usará la cookie de sesión |
+| 2027-01-01 | Daño calculado con las reglas de Path of Building y contrastado con el juego | En cuatro habilidades de un personaje real el error fue del 1,4 % o menos. Lo que falta en las demás, quizá por los soportes, se enseña como diferencia sin identificar |
+| 2027-01-01 | Los porcentajes de «qué aporta cada cosa» no se reparten hasta sumar 100 | Los efectos se multiplican: cada cifra es cuánto sube el daño esa fuente con todo lo demás puesto |
+| 2027-01-01 | Sin DPS cuando una pieza trae un efecto de daño que la app no entiende | Es mejor no dar cifra que dar una falsa |
 
 ## Sin verificar
 

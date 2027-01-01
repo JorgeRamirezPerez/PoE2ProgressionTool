@@ -179,6 +179,7 @@ details > summary { cursor: pointer; color: var(--suave); }
 .dano-cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 28px; }
 .arma-d { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; background: var(--capa); border: 1px solid var(--borde); padding: 13px 15px; } .cuenta { list-style: none; margin: 0; padding: 0; width: 100%; } .cuenta li { display: grid; grid-template-columns: 20px minmax(0, 1fr) auto; gap: 9px; padding: 4px 0; border-top: 1px solid var(--borde); align-items: center; }
 .medidas { display: grid; gap: 11px; } .medida > div { display: flex; justify-content: space-between; gap: 14px; align-items: end; line-height: 1.35; margin-bottom: 4px; } .medida b { white-space: nowrap; font-variant-numeric: tabular-nums; }
-.f-fisico { background: #c6c6cc; } .f-naranja { background: var(--naranja); } .f-guia { background: var(--guia); } .f-bien { background: var(--bien); }
+.barra .f-fisico { background: #c6c6cc; } .barra .f-naranja { background: var(--naranja); } .barra .f-guia { background: var(--guia); } .barra .f-bien { background: var(--bien); }
+.ficha-personaje > :first-child { position: sticky; top: 0; align-self: start; }
 button.est { text-align: left; font: inherit; }
 @media (max-width: 1150px) { .dano-cols, .conseguir, .difs { grid-template-columns: 1fr; } }

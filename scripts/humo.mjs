@@ -32,7 +32,15 @@ try {
   assert.equal(await w.locator('.mejora').count(), 3);
   await foto(w, '1-personaje');
   await w.getByRole('button', { name: /^Casco/ }).hover(); await w.locator('.globo-app .objeto').waitFor(); await foto(w, '1b-ficha');
-  await w.getByRole('button', { name: /^Casco/ }).click(); await w.locator('.pieza-sel .objeto').waitFor(); await w.mouse.move(5, 5); await foto(w, '1c-pieza');
+  await w.getByRole('button', { name: /^Casco/ }).click(); await w.getByRole('button', { name: 'Ver ficha' }).click(); await w.locator('.pieza-sel .objeto').waitFor(); await w.mouse.move(5, 5); await foto(w, '1c-pieza');
+  // Una ranura abierta: la guía primero, lo que cambia al elegir y la pieza escrita a mano.
+  await w.getByRole('button', { name: /^Anillo derecho/ }).click(); assert.ok(await w.locator('.opcion').count() > 1); assert.equal(await w.locator('.opcion .guia').first().textContent(), 'La que pide la build');
+  await w.locator('.opcion-c').first().click(); await w.locator('.opcion-detalle .delta.bien').first().waitFor(); await foto(w, '1e-opciones');
+  await w.getByRole('button', { name: 'Cambiar pieza' }).click(); await w.getByRole('tab', { name: 'Escribirla a mano' }).click();
+  await w.getByLabel('Base', { exact: true }).fill('Topaz Ring'); await w.getByLabel('Rareza').selectOption('Rare'); await w.getByLabel('Añadir prefijo').selectOption({ label: '+# a la vida máxima' });
+  await w.locator('.pieza-sel .dif', { hasText: 'Vida' }).waitFor(); await foto(w, '1f-editor'); await w.getByRole('button', { name: 'Volver' }).click();
+  await w.getByRole('button', { name: 'Mi daño' }).click(); await w.locator('.dano-total strong').waitFor(); assert.match(await w.locator('.dano-total strong').textContent(), /^[1-9]/); await foto(w, '1g-dano');
+  await w.getByRole('button', { name: 'Mi personaje' }).click();
   await w.locator('.mejora').first().click(); await w.locator('.ficha').waitFor(); await foto(w, '1d-mejoras');
   // En una ventana estrecha el menú solo enseña iconos, pero cada botón conserva su nombre.
   await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().find(x => x.getTitle() === 'Vigía').setContentSize(1000, 720)); await w.waitForTimeout(300);
