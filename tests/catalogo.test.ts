@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { alternativas } from '../src/nucleo/alternativas.ts';
+import { alternativas, nivelesDeCambio, type Recomendados } from '../src/nucleo/alternativas.ts';
 import { leerBuild } from '../src/nucleo/build.ts';
 import { afijosDe, buscarBase, buscarUnico, conTirada, gradoDe, mejorTier, montar, type Catalogo } from '../src/nucleo/catalogo.ts';
 import { leerObjeto } from '../src/nucleo/objetos.ts';
@@ -99,4 +99,33 @@ test('avisa cuando la guía pide más de lo que da un afijo', () => {
 test('una pieza copiada del juego y el catálogo usan el mismo lector', () => {
   const o = leerObjeto('Item Class: Rings\nRarity: Magic\nAro\n--------\n+30 to maximum Life');
   assert.equal(montar(anillo, 'Magic', 'Aro', [{ texto: '+30 to maximum Life' }]).stats.hp, o.stats.hp);
+});
+
+const REC = JSON.parse(readFileSync(new URL('../src/datos/recomendados.json', import.meta.url), 'utf8')) as Recomendados;
+test('las recomendaciones existen en el catálogo, encajan en su hueco y llevan enlace', () => {
+  for (const y of REC.piezas) {
+    const u = buscarUnico(c, y.unico)!, clase = buscarBase(c, u.base)!.clase;
+    assert.ok(y.url.startsWith('https://') && y.fuente && y.porque, y.unico);
+    for (const h of y.huecos) assert.equal(clase, /^w/.test(h) ? 'dagger' : h.replace(/\d$/, ''), y.unico);
+  }
+});
+test('con «todas» salen la mejor rara posible y las recomendadas, y sin él nada cambia', () => {
+  const p = ejemplo(), antes = alternativas(p, etapa, 'gloves', c), xs = alternativas(p, etapa, 'gloves', c, null, { todas: true, recomendados: REC });
+  assert.deepEqual(alternativas(p, etapa, 'gloves', c, null, {}), antes);
+  const mejor = xs.find(a => a.id.endsWith('-mejor'))!, guia = xs[0]!;
+  assert.ok(mejor.objeto!.mods.filter(m => m.tipo === 'prefijo').length <= 3 && mejor.objeto!.mods.filter(m => m.tipo === 'sufijo').length <= 3);
+  assert.ok(mejor.desde! <= p.nivel && mejor.tiers.every(t => t.nivel! <= p.nivel));
+  assert.ok(guia.tipo === 'guia' && guia.desde! > p.nivel);
+  const rec = xs.filter(a => a.recomendada);
+  assert.ok(rec.length && rec.every(a => a.recomendada!.fecha === REC.fecha));
+  assert.match(xs.find(a => a.buscar[0] === 'Sine Aequo')!.avisos.join(), /Aún no puedes llevarla/);
+  assert.equal(alternativas(p, etapa, 'ring1', c)[0]!.desde, null); // pide 140 de vida y un anillo da 139
+  assert.ok(!alternativas(p, { ...etapa, habilidades: [] }, 'gloves', c, null, { todas: true, recomendados: REC }).some(a => a.recomendada));
+});
+test('la mejor rara mejora al subir de nivel, y solo en los niveles de cambio', () => {
+  const con = (nivel: number) => alternativas({ ...ejemplo(), nivel }, etapa, 'belt', c, null, { todas: true }), ring = (nivel: number) => alternativas({ ...ejemplo(), nivel }, etapa, 'ring1', c, null, { todas: true }).find(a => a.id.endsWith('-mejor'))!;
+  assert.deepEqual(con(45), []);
+  assert.ok(ring(60).objeto!.stats.hp! > ring(45).objeto!.stats.hp!);
+  const ns = nivelesDeCambio([etapa], 'ring1', c, 45, 64);
+  assert.ok(ns.includes(46) && ns.includes(54) && ns.every(x => x > 45 && x <= 64));
 });

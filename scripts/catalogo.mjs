@@ -151,7 +151,7 @@ for (const t of luaUnicos) for (const [, cuerpo] of t.matchAll(/\[\[\n?([\s\S]*?
       if (/no longer obtainable/i.test(s)) u.obtenible = false;
       const d = s.match(/^Drops from (.+?)(?: in (.+))?$/), a = s.match(/^Drops in Act (\d)$/);
       u.origen = d ? `Lo suelta ${d[1]}${d[2] ? ` en ${zonaEs.get(d[2]) ?? d[2]}` : ''}` : a ? `Cae en el acto ${a[1]}` : null;
-    } else if (/^(League|Limited to|Radius|Has Alt Variant|Selected|Item Level|LevelReq|Sockets|Quality|Crafted|Prefix|Suffix|Corrupted|Unreleased|Upgrade)\b.*:?/.test(l) && !/^\{/.test(l)) { if (/^League/.test(l)) continue; } else resto.push(l);
+    } else if (/^(League|Limited to|Radius|Has Alt Variant|Allow Duplicate Variants|Selected|Item Level|LevelReq|Sockets|Quality|Crafted|Prefix|Suffix|Corrupted|Unreleased|Upgrade)\b.*:?/.test(l) && !/^\{/.test(l)) { if (/^League/.test(l)) continue; } else resto.push(l);
   }
   // La variante vigente: la que se llama «Current» o la primera que no es de un parche anterior.
   const vigente = xs => { const i = xs.indexOf('Current'); return (i >= 0 ? i : Math.max(0, xs.findIndex(x => !/Pre \d/.test(x)))) + 1; };
