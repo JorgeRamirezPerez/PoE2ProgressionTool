@@ -4,26 +4,31 @@ import type { Estado } from '../nucleo/estado.ts';
 import type { Etapa } from '../nucleo/build.ts';
 import type { Personaje } from '../nucleo/personaje.ts';
 import type { Objeto } from '../nucleo/objetos.ts';
+import type { EstadoLinea, FilaPieza } from '../nucleo/comparar.ts';
 import type { Puente } from '../principal/contrato.ts';
+import { Barra, Icono, iconoClave, iconoTexto, type Imagen } from './visual.tsx';
 
 declare global { interface Window { vigia: Puente } }
-export type Pantalla = 'build' | 'probar' | 'numeros' | 'ajustes';
+export type Pantalla = 'personaje' | 'mejoras' | 'gemas' | 'arbol' | 'probar' | 'numeros' | 'ajustes';
 export interface Contexto {
-  estado: Estado; p: Personaje; etapa: Etapa | null;
+  estado: Estado; p: Personaje; etapa: Etapa | null; img: Imagen;
   cambiar(f: (e: Estado) => Estado, mensaje?: string): void;
   personaje(f: (p: Personaje) => Personaje, mensaje?: string): void;
   ir(x: Pantalla): void;
   probar(x: Prueba | null): void;
   prueba: Prueba | null;
+  mejora: string | null; verMejora(id: string | null): void;
 }
 export interface Prueba { equipo: Personaje['equipo'] | null; objeto: Objeto | null; titulo: string }
 
 export function Antes({ filas }: { filas: Cuanto[] }) {
-  return <table><thead><tr><th>Qué</th><th style="text-align:right">Ahora</th><th style="text-align:right">Después</th></tr></thead><tbody>
-    {filas.map(c => <tr key={c.que}><td>{c.que}{c.certeza === 'desconocido' && <span class="suave"> (sin calcular)</span>}</td><td class="n">{c.antes}</td>
-      <td class={`n ${c.bueno === null ? 'suave' : c.bueno ? 'bien' : 'mal'}`}>{c.bueno === null ? '' : c.bueno ? '▲ ' : '▼ '}{c.despues}</td></tr>)}
-  </tbody></table>;
+  return <div class="antes">{filas.map(c => { const i = iconoTexto(c.que); return <div key={c.que} class={c.bueno === null ? '' : c.bueno ? 'sube' : 'baja'}><Icono n={i} t={20} c={`c-${i}`} /><span>{c.que}{c.certeza === 'desconocido' && <span class="suave"> (sin calcular)</span>}</span>
+    <span class="num suave">{c.antes}</span><span class="flecha" aria-label={c.bueno === null ? 'pasa a' : c.bueno ? 'mejora a' : 'empeora a'}>{c.bueno === null ? '▸' : c.bueno ? '▲' : '▼'}</span><b class="num">{c.despues}</b></div>; })}</div>;
 }
+const SIGNO: Record<EstadoLinea, [string, string, string]> = { cumple: ['✓', 'bien', 'Cumple'], parcial: ['◐', 'medio', 'A medias'], falta: ['✕', 'mal', 'Falta'], 'sin-leer': ['?', 'suave', 'La app no sabe compararla'] };
+/** Cada propiedad de la guía con su barra: lo que tienes sobre lo que pide. */
+export const LineasGuia = ({ f }: { f: FilaPieza }) => <div class="lineas">{f.lineas.map(l => { const [s, c, t] = SIGNO[l.estado], i = l.claves[0] ? iconoClave(l.claves[0]) : iconoTexto(l.texto); return <div key={l.texto} title={l.texto}>
+  <Icono n={i} t={18} c={`c-${i}`} /><span>{l.etiqueta}</span><span class="num peq">{l.estado === 'sin-leer' ? '' : <><b>{l.tuyo}</b> <span class="guia">/ {l.pide}</span></>}</span><span class={`signo ${c}`} aria-label={t} title={t}>{s}</span>{l.estado !== 'sin-leer' && <Barra v={l.proporcion} max={1} c={c} />}</div>; })}</div>;
 export const Nombre = ({ o }: { o: Objeto }) => <span class={`rareza-${o.rareza ?? 'normal'}`}>{o.nombre}</span>;
-export const Aviso = ({ children, mal }: { children: ComponentChildren; mal?: boolean }) => <div class={`aviso ${mal ? 'mal' : ''}`}>{children}</div>;
+export const Aviso = ({ children, mal }: { children: ComponentChildren; mal?: boolean }) => <div class={`aviso ${mal ? 'mal' : ''}`}><Icono n="aviso" t={18} /><div>{children}</div></div>;
 export const hoy = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };

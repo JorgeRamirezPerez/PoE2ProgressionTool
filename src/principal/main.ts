@@ -1,9 +1,10 @@
 // Proceso principal: ventana, panel sobre el juego, teclas y archivo de datos.
 // Normas de GGG: se lee el portapapeles una vez por pulsación y no se envía nada al juego.
 import { app, BrowserWindow, clipboard, dialog, globalShortcut, ipcMain, Menu, screen, shell, type IpcMainInvokeEvent } from 'electron';
-import { copyFile, mkdir, open, readFile, rename, stat } from 'node:fs/promises';
+import { copyFile, mkdir, open, readdir, readFile, rename, stat } from 'node:fs/promises';
 import path from 'node:path';
-import { abrirEstado, estadoInicial, etapaActual, type Estado } from '../nucleo/estado.ts';
+import { leerBuild } from '../nucleo/build.ts';
+import { abrirEstado, conEtapas, estadoInicial, etapaActual, importarPersonaje, type Estado } from '../nucleo/estado.ts';
 import { mejoras } from '../nucleo/mejoras.ts';
 import { leerObjeto, separarObjetos } from '../nucleo/objetos.ts';
 import { valorar } from '../nucleo/veredicto.ts';
@@ -38,6 +39,28 @@ async function cargar() {
     }
   }
 }
+// Carpeta «perfil» junto al programa: personaje.json, los .build y las miniaturas de los objetos en imagenes/<id>.webp.
+// Solo rellena lo que falte; nunca pisa lo que el jugador ya tiene guardado.
+const imagenes: Record<string, string> = {};
+async function cargarPerfil() {
+  const dir = process.env.VIGIA_PERFIL ?? path.join(process.env.PORTABLE_EXECUTABLE_DIR ?? path.dirname(app.getPath('exe')), 'perfil');
+  const lista = async (d: string) => (await readdir(d).catch((): string[] => [])).sort().slice(0, 300);
+  const fallos: string[] = [], conPersonaje = !!estado.personaje, conBuild = estado.etapas.length > 0;
+  for (const f of await lista(dir)) {
+    const build = /\.build$/i.test(f);
+    if (!build && !/\.json$/i.test(f) || (build ? conBuild : conPersonaje)) continue;
+    try {
+      const texto = await readFile(path.join(dir, f), 'utf8');
+      if (build) estado = conEtapas(estado, [leerBuild(texto, f)]); else estado = { ...estado, personaje: importarPersonaje(texto) };
+    } catch (e) { fallos.push(`${f}: ${(e as Error).message}`); }
+  }
+  for (const f of await lista(path.join(dir, 'imagenes'))) {
+    const m = f.match(/^([\w-]{1,60})\.(webp|png|jpg)$/i), ruta = path.join(dir, 'imagenes', f);
+    if (!m || (await stat(ruta)).size > 300_000) continue;
+    imagenes[m[1]!] = `data:image/${m[2]!.toLowerCase().replace('jpg', 'jpeg')};base64,${(await readFile(ruta)).toString('base64')}`;
+  }
+  if (fallos.length) avisoCarga = [avisoCarga, `No se pudo leer parte del perfil. ${fallos.join(' ')}`].filter(Boolean).join(' ');
+}
 let cola: Promise<unknown> = Promise.resolve();
 function escribir(texto: string): Promise<void> {
   const tarea = cola.then(async () => {
@@ -59,7 +82,7 @@ function proteger(w: BrowserWindow) {
   w.webContents.on('will-navigate', e => e.preventDefault());
 }
 function crearVentana() {
-  ventana = new BrowserWindow({ width: 1360, height: 860, minWidth: 940, minHeight: 600, backgroundColor: '#14120f', title: 'Vigía', show: false, webPreferences: { ...WEB, preload: aqui('preload.cjs') } });
+  ventana = new BrowserWindow({ width: 1360, height: 860, minWidth: 940, minHeight: 600, backgroundColor: '#0d0d0e', title: 'Vigía', show: false, webPreferences: { ...WEB, preload: aqui('preload.cjs') } });
   proteger(ventana);
   ventana.once('ready-to-show', () => ventana?.show());
   ventana.on('closed', () => { ventana = null; app.quit(); });
@@ -128,7 +151,7 @@ const deVentana = (e: { sender: Electron.WebContents }) => !!ventana && e.sender
 function atender<T>(canal: string, f: (...a: unknown[]) => Promise<T> | T) {
   ipcMain.handle(canal, (e: IpcMainInvokeEvent, ...a: unknown[]) => { if (!deVentana(e)) throw new Error('Origen no permitido.'); return f(...a); });
 }
-atender('arrancar', (): Arranque => ({ estado: JSON.stringify(estado), aviso: avisoCarga, version: app.getVersion(), teclasFallidas: fallidas }));
+atender('arrancar', (): Arranque => ({ estado: JSON.stringify(estado), aviso: avisoCarga, version: app.getVersion(), teclasFallidas: fallidas, imagenes }));
 atender('guardar', async (texto) => {
   let nuevo: Estado;
   try { nuevo = abrirEstado(String(texto)); } catch (e) { return { teclasFallidas: fallidas, error: (e as Error).message }; }
@@ -164,6 +187,7 @@ else {
   void app.whenReady().then(async () => {
     Menu.setApplicationMenu(null);
     await cargar();
+    await cargarPerfil();
     registrarTeclas();
     crearVentana();
     crearPanel();

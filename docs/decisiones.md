@@ -9,6 +9,8 @@
 | 2027-01-01 | Reglas propias de resistencias y vida | El archivo de la build casi no las menciona |
 | 2027-01-01 | No se recomienda devolver pasivas | La app aún no conoce su coste |
 | 2027-01-01 | Un dato desconocido se muestra como desconocido | No se inventan costes de gemas, daño de rotación ni precios |
+| 2027-01-01 | Iconos de game-icons.net y no los del juego | El repositorio es público y el arte es de GGG. Las miniaturas reales van solo en la carpeta `perfil` de cada jugador |
+| 2027-01-01 | Sin importar desde la cuenta por ahora | La API oficial ya devuelve personajes de PoE 2, pero GGG no acepta aplicaciones nuevas (consultado en pathofexile.com/developer/docs). No se usará la cookie de sesión |
 
 ## Sin verificar
 

@@ -9,7 +9,7 @@ export interface VistaPanel {
   veredicto: { nombre: string; v: Veredicto } | null;
   movible: boolean; opacidad: number; teclas: { valorar: string; panel: string; mover: string };
 }
-export interface Arranque { estado: string | null; aviso: string | null; version: string; teclasFallidas: string[] }
+export interface Arranque { estado: string | null; aviso: string | null; version: string; teclasFallidas: string[]; imagenes: Record<string, string> }
 export interface Puente {
   arrancar(): Promise<Arranque>;
   guardar(estado: Estado): Promise<{ teclasFallidas: string[]; error: string | null }>;

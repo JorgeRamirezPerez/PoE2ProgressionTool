@@ -15,8 +15,8 @@ await writeFile(propio, JSON.stringify(ejemplo())); await writeFile(laBuild, BUI
 const archivos = personaje ? [personaje, ...(await readdir(builds)).map(f => path.join(builds, f))] : [propio, laBuild];
 if (capturas) await mkdir(capturas, { recursive: true });
 const errores = [];
-async function abrir() {
-  const app = await _electron.launch({ args: [...(process.platform === 'linux' ? ['--no-sandbox'] : []), '.'], env: { ...process.env, NODE_OPTIONS: '', VIGIA_DATOS: datos } });
+async function abrir(extra = {}) {
+  const app = await _electron.launch({ args: [...(process.platform === 'linux' ? ['--no-sandbox'] : []), '.'], env: { ...process.env, NODE_OPTIONS: '', VIGIA_DATOS: datos, VIGIA_PERFIL: path.join(datos, 'sin-perfil'), ...extra } });
   const esperar = async t => { for (let i = 0; i < 100; i++) { const w = app.windows().find(x => x.url().endsWith(t)); if (w) return w; await new Promise(r => setTimeout(r, 100)); } throw new Error(`No se abrió ${t}`); };
   const w = await esperar('index.html'), panel = await esperar('panel.html');
   for (const x of [w, panel]) { x.setDefaultTimeout(8000); x.on('pageerror', e => errores.push(e.message)); x.on('console', m => m.type() === 'error' && errores.push(m.text())); }
@@ -28,10 +28,12 @@ try {
   await foto(w, '0-inicio');
   await app.evaluate(({ dialog }, f) => { dialog.showOpenDialog = async () => ({ canceled: false, filePaths: f }); }, archivos);
   await w.getByRole('button', { name: 'Importar archivos' }).click();
-  await w.getByText('Tus tres mejoras más importantes').waitFor();
+  await w.getByText('Lo siguiente que te conviene').waitFor();
   assert.equal(await w.locator('.mejora').count(), 3);
-  await w.locator('.mejora').first().click();
-  await foto(w, '1-equipo');
+  await foto(w, '1-personaje');
+  await w.getByRole('button', { name: /^Casco/ }).hover(); await w.locator('.globo-app .objeto').waitFor(); await foto(w, '1b-ficha');
+  await w.getByRole('button', { name: /^Casco/ }).click(); await w.locator('.pieza-sel .objeto').waitFor(); await w.mouse.move(5, 5); await foto(w, '1c-pieza');
+  await w.locator('.mejora').first().click(); await w.locator('.ficha').waitFor(); await foto(w, '1d-mejoras');
   await w.getByRole('button', { name: 'Gemas y habilidades' }).click(); await foto(w, '2-gemas');
   await w.getByRole('button', { name: 'Árbol', exact: true }).click(); await w.waitForTimeout(400); await foto(w, '3-arbol');
   if (personaje) {
@@ -84,8 +86,17 @@ try {
   assert.ok(Object.values(guardado.personaje.objetos).some(o => o.nombre === 'Anillo de topacio'));
   await app.close();
   ({ app, w, panel } = await abrir());
-  await w.getByText('Tus tres mejoras más importantes').waitFor(); // los cambios siguen tras reiniciar
+  await w.getByText('Lo siguiente que te conviene').waitFor(); // los cambios siguen tras reiniciar
   if (capturas) for (const [a, h] of [[1366, 768], [960, 700]]) { await app.evaluate(({ BrowserWindow }, t) => BrowserWindow.getAllWindows().find(x => x.getTitle() === 'Vigía').setContentSize(t[0], t[1]), [a, h]); await w.waitForTimeout(300); await foto(w, `9-equipo-${a}`); }
+  await app.close();
+  // Con una carpeta «perfil», la primera vez se abre con el personaje y la build puestos.
+  const perfil = path.join(datos, 'perfil'); await mkdir(path.join(perfil, 'imagenes'), { recursive: true });
+  await writeFile(path.join(perfil, 'personaje.json'), JSON.stringify(ejemplo())); await writeFile(path.join(perfil, 'prueba.build'), BUILD);
+  await writeFile(path.join(perfil, 'imagenes', 'casco.png'), Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64'));
+  ({ app, w, panel } = await abrir({ VIGIA_DATOS: path.join(datos, 'nuevo'), VIGIA_PERFIL: perfil }));
+  await w.getByText('Lo siguiente que te conviene').waitFor();
+  assert.equal(await w.getByRole('heading', { level: 1 }).textContent(), 'Ejemplo');
+  assert.equal(await w.locator('.hueco-obj img').count(), 1);
   assert.deepEqual(errores, []);
   console.log('Prueba de humo correcta.');
 } finally { await app.close().catch(() => {}); await rm(datos, { recursive: true, force: true }); }

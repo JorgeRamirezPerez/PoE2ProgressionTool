@@ -8,12 +8,16 @@ import { MiBuild } from './mibuild.tsx';
 import { Probar } from './probar.tsx';
 import { Numeros } from './numeros.tsx';
 import { Ajustes } from './ajustes.tsx';
+import { MiPersonaje } from './personaje.tsx';
+import { Globo, Icono, type Imagen } from './visual.tsx';
 
-const PANTALLAS: [Pantalla, string][] = [['build', 'Mi build'], ['probar', 'Probar un objeto'], ['numeros', 'Mis números'], ['ajustes', 'Ajustes']];
+const PANTALLAS: [Pantalla, string, string][] = [['personaje', 'Mi personaje', 'Lo que llevas puesto y tus estadísticas.'], ['mejoras', 'Qué mejorar', 'Qué cambiar primero, por qué y cuánto ganas.'], ['gemas', 'Gemas y habilidades', 'Tus habilidades y soportes frente a los de la guía.'], ['arbol', 'Árbol', 'Qué pasivas tienes y cuál va después.'],
+  ['probar', 'Probar un objeto', 'Copia un objeto del juego y mira si te mejora.'], ['numeros', 'Mis números', 'Qué significa cada cifra de tu panel.'], ['ajustes', 'Ajustes', 'Teclas, panel sobre el juego y tus datos.']];
 
 function App() {
   const [estado, setEstado] = useState<Estado | null>(null);
-  const [pantalla, setPantalla] = useState<Pantalla>('build');
+  const [pantalla, setPantalla] = useState<Pantalla>('personaje');
+  const [imagenes, setImagenes] = useState<Record<string, string>>({}), [mejora, setMejora] = useState<string | null>(null);
   const [prueba, setPrueba] = useState<Prueba | null>(null);
   const [aviso, setAviso] = useState<string[]>([]);
   const [teclas, setTeclas] = useState<string[]>([]);
@@ -26,7 +30,7 @@ function App() {
     void window.vigia.arrancar().then(a => {
       const e = a.estado ? abrirEstado(a.estado) : estadoInicial();
       guardado.current = JSON.stringify(e);
-      setEstado(e); setTeclas(a.teclasFallidas); setVersion(a.version);
+      setEstado(e); setTeclas(a.teclasFallidas); setVersion(a.version); setImagenes(a.imagenes);
       if (a.aviso) setAviso([a.aviso]);
     });
     window.vigia.alLeerObjeto(t => abrirObjeto(t));
@@ -73,11 +77,21 @@ function App() {
     const partes = [p && `personaje ${p.nombre}`, etapas.length && `${etapas.length} etapa${etapas.length > 1 ? 's' : ''} de la build`].filter(Boolean);
     cambiar(e => ({ ...conEtapas(e, etapas), personaje: p ?? e.personaje }), `Importado: ${partes.join(' y ')}.`);
   }
+  const img = useCallback<Imagen>(o => {
+    if (!o) return null;
+    if (imagenes[o.id]) return imagenes[o.id]!;
+    // Dos piezas no únicas con la misma base se dibujan igual en el juego.
+    if (o.rareza === 'unique' || !o.base) return null;
+    const igual = Object.values(actual.current?.personaje?.objetos ?? {}).find(x => x.base === o.base && x.rareza !== 'unique' && imagenes[x.id]);
+    return igual ? imagenes[igual.id]! : null;
+  }, [imagenes]);
+  const cuerpo = useRef<HTMLElement>(null);
+  useEffect(() => { cuerpo.current?.scrollTo(0, 0); }, [pantalla]);
   const ctx = useMemo<Contexto | null>(() => estado?.personaje ? {
-    estado, p: estado.personaje, etapa: etapaActual(estado), cambiar, prueba,
+    estado, p: estado.personaje, etapa: etapaActual(estado), cambiar, prueba, img, mejora, verMejora: id => { setMejora(id); if (id) setPantalla('mejoras'); },
     personaje: (f, m) => cambiar(e => e.personaje ? { ...e, personaje: f(e.personaje) } : e, m),
     ir: setPantalla, probar: x => { setPrueba(x); if (x) setPantalla('probar'); },
-  } : null, [estado, prueba]);
+  } : null, [estado, prueba, img, mejora]);
 
   if (!estado) return null;
   const avisos = aviso.length > 0 && <Aviso mal><div class="fila"><div class="hueco">{aviso.map(a => <p key={a}>{a}</p>)}</div><button onClick={() => setAviso([])}>Cerrar</button></div></Aviso>;
@@ -93,22 +107,24 @@ function App() {
       {avisos}
       <Legal /></div></div>
       : <div class="app">
-        <header class="cab">
-          <div class="quien"><h1>{ctx.p.nombre}</h1><span class="suave peq">Nivel {ctx.p.nivel} · {ctx.p.ascendencia || ctx.p.clase}</span></div>
-          <nav>{PANTALLAS.map(([id, n]) => <button key={id} aria-current={pantalla === id ? 'page' : undefined} onClick={() => setPantalla(id)}>{n}</button>)}</nav>
+        <aside class="riel">
+          <div class="marca-app"><Icono n="precision" t={26} /><b>Vigía</b></div>
+          <nav>{PANTALLAS.map(([id, n, que]) => <button key={id} aria-current={pantalla === id ? 'page' : undefined} data-info={`${n}|${que}`} onClick={() => setPantalla(id)}><Icono n={id} t={22} /><span>{n}</span></button>)}</nav>
           <span class="hueco" />
-          <label class="marca"><input type="checkbox" checked={estado.ajustes.panelVisible} onChange={e => window.vigia.panel(e.currentTarget.checked)} /> Panel sobre el juego</label>
-          <button onClick={importar}>Importar</button>
-        </header>
-        <main class="cuerpo"><div class="ancho">
+          <button class="importar" onClick={importar} data-info="Importar|Añade tu personaje (.json) o las etapas de la guía (.build)."><Icono n="bolsa" t={18} /><span>Importar</span></button>
+          <label class="marca peq" data-info={`Panel sobre el juego|Muestra u oculta el recuadro que ves mientras juegas. También con ${estado.ajustes.teclas.panel}.`}><input type="checkbox" checked={estado.ajustes.panelVisible} onChange={e => window.vigia.panel(e.currentTarget.checked)} /> <span>Panel sobre el juego</span></label>
+        </aside>
+        <main class="cuerpo" ref={cuerpo}><div class="ancho">
+          {pantalla === 'personaje' && <header class="quien"><h1>{ctx.p.nombre}</h1><span class="suave">{ctx.p.ascendencia || ctx.p.clase} de nivel {ctx.p.nivel}{ctx.p.acto ? `, acto ${ctx.p.acto}` : ''}</span><span class="hueco" />{ctx.etapa && <button class="guia" data-info="Tu build|La etapa de la guía que corresponde a tu nivel." onClick={() => setPantalla('mejoras')}><Icono n="guia" t={18} /> {ctx.etapa.nombre}</button>}</header>}
           {avisos}
           {teclas.length > 0 && <Aviso mal>Otro programa ya usa estas teclas: {teclas.join(', ')}. <button class="enlace" onClick={() => setPantalla('ajustes')}>Elegir otras</button></Aviso>}
-          {pantalla === 'build' ? <MiBuild ctx={ctx} importar={importar} /> : pantalla === 'probar' ? <Probar ctx={ctx} abrir={abrirObjeto} /> : pantalla === 'numeros' ? <Numeros ctx={ctx} /> : <Ajustes ctx={ctx} version={version} />}
+          {pantalla === 'personaje' ? <MiPersonaje ctx={ctx} /> : pantalla === 'probar' ? <Probar ctx={ctx} abrir={abrirObjeto} /> : pantalla === 'numeros' ? <Numeros ctx={ctx} /> : pantalla === 'ajustes' ? <Ajustes ctx={ctx} version={version} /> : <MiBuild ctx={ctx} sub={pantalla} importar={importar} />}
           {pantalla === 'ajustes' && <Legal />}
         </div></main>
       </div>}
+    <Globo p={estado.personaje} img={img} />
     {tostada && <div class="tostada" role="status"><span>{tostada.texto}</span>{tostada.volver && <button onClick={() => { const v = tostada.volver!, a = estado.ajustes; setEstado({ ...v, ajustes: { ...v.ajustes, panelVisible: a.panelVisible, panelPos: a.panelPos } }); setTostada(null); }}>Deshacer</button>}</div>}
   </>;
 }
-const Legal = () => <p class="suave peq">Herramienta no oficial. This product isn't affiliated with or endorsed by Grinding Gear Games in any way.</p>;
+const Legal = () => <p class="suave peq">Herramienta no oficial. This product isn't affiliated with or endorsed by Grinding Gear Games in any way. Iconos de Lorc, Delapouite y otros autores de game-icons.net (CC BY 3.0). Letra Cinzel (OFL).</p>;
 render(<App />, document.getElementById('raiz')!);

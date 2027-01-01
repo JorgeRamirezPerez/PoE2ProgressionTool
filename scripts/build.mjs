@@ -14,4 +14,5 @@ await Promise.all([
   build({ ...comun, entryPoints: { main: 'src/principal/main.ts', preload: 'src/principal/preload.ts', 'preload-panel': 'src/principal/preload-panel.ts' }, outdir: 'dist', outExtension: { '.js': '.cjs' }, platform: 'node', format: 'cjs', target: 'node22', external: ['electron'], logOverride: { 'empty-import-meta': 'silent' } }),
   build({ ...comun, entryPoints: { app: 'src/interfaz/app.tsx', panel: 'src/interfaz/panel.tsx' }, outdir: 'dist', platform: 'browser', format: 'iife', target: 'chrome140', jsx: 'automatic', jsxImportSource: 'preact' }),
   ...['index.html', 'panel.html', 'estilo.css'].map(f => cp(`src/interfaz/${f}`, `dist/${f}`)),
+  cp('src/interfaz/fuentes', 'dist/fuentes', { recursive: true }),
 ]);

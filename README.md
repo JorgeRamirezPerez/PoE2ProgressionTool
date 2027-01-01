@@ -6,6 +6,7 @@ Compara tu personaje con la build que sigues y te dice qué cambiar primero, por
 
 ## Qué hace
 
+- **Mi personaje:** tu inventario como en el juego, con estadísticas, habilidades y lo que tienes guardado.
 - **Equipo:** cada pieza tuya frente a la de la guía, con las mejoras ordenadas y explicadas.
 - **Gemas:** cuáles tienes, cuáles te faltan y qué debes comprobar antes de cambiarlas.
 - **Árbol:** el árbol oficial con tu ruta, los siguientes puntos y lo que no va en la build.
@@ -20,6 +21,17 @@ Todavía no lee capturas ni da precios, filtros o rutas de farmeo.
 2. Pulsa **Importar archivos** y elige tu personaje (`.json`) y los `.build` de la guía, todos a la vez.
 3. Pon el juego en ventana sin bordes.
 4. Cursor sobre un objeto, cópialo con Ctrl+C y pulsa **F6**. **F7** muestra u oculta el panel y **F8** permite moverlo. Se cambian en Ajustes.
+
+## Abrirla con un perfil ya cargado
+
+Crea una carpeta `perfil` junto a `Vigia.exe`. Solo se usa para lo que falte: nunca pisa lo que ya tengas guardado.
+
+```
+perfil/
+  personaje.json        tu personaje, exportado desde Ajustes
+  *.build               las etapas de la guía
+  imagenes/<id>.webp    opcional: miniatura de cada objeto, con su id dentro de personaje.json
+```
 
 ## Reglas que respeta
 
@@ -52,5 +64,7 @@ npm run windows   # genera el .exe portable en salida/
 Las decisiones están en [docs/decisiones.md](docs/decisiones.md) y los cambios en [CHANGELOG.md](CHANGELOG.md).
 
 **Nunca subas** capturas, personajes reales ni archivos `.build`: `.gitignore` ya los excluye. Guárdalos en `privado/`.
+
+Los iconos son de Lorc, Delapouite y otros autores de [game-icons.net](https://game-icons.net), con licencia [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). La letra Cinzel usa la [OFL](src/interfaz/fuentes/OFL.txt).
 
 Aún no se ha elegido licencia, así que de momento se reservan todos los derechos.
