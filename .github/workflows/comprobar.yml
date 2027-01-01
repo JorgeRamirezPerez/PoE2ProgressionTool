@@ -1,6 +1,6 @@
 name: Comprobar
 on:
-  push: { branches: [main] }
+  push: { branches: [main, 'claude/**'] }
   pull_request:
 permissions: { contents: read }
 concurrency: { group: "${{ github.workflow }}-${{ github.ref }}", cancel-in-progress: true }
