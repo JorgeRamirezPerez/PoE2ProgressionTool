@@ -1,12 +1,13 @@
 // Lo que se dicen la ventana, el panel y el proceso principal.
 import type { Estado } from '../nucleo/estado.ts';
 import type { Veredicto } from '../nucleo/veredicto.ts';
+import type { Nivel } from '../nucleo/recomendar.ts';
 import type { Cuanto } from '../nucleo/mejoras.ts';
 
 export interface ArchivoAbierto { nombre: string; texto: string }
 export interface VistaPanel {
   accion: { titulo: string; corto: string; cuanto: Cuanto[] } | null;
-  veredicto: { nombre: string; v: Veredicto } | null;
+  veredicto: { nombre: string; v: Veredicto; nota?: { nivel: Nivel; frase: string } } | null;
   movible: boolean; opacidad: number; teclas: { valorar: string; panel: string; mover: string };
 }
 export interface Arranque { estado: string | null; aviso: string | null; version: string; teclasFallidas: string[]; imagenes: Record<string, string> }

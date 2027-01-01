@@ -129,6 +129,15 @@ export function guardarObjeto(p: Personaje, o: Objeto): { p: Personaje; id: stri
   return { p: { ...p, objetos: { ...p.objetos, [id]: { ...o, id } } }, id, repetido: false };
 }
 
+/** Quita un objeto que ya no tienes. Si hace falta para el cálculo de tu panel o de una medición, se conserva. */
+export function quitarObjeto(p: Personaje, id: string): Personaje {
+  const enUso = [p.equipo, p.equipoPanel, p.original.equipo, ...p.mediciones.map(m => m.equipo ?? {})].some(e => Object.values(e).includes(id));
+  if (enUso) return p;
+  const objetos = { ...p.objetos };
+  delete objetos[id];
+  return { ...p, objetos };
+}
+
 // ---------- Importación ----------
 type Dic = Record<string, unknown>;
 const dic = (x: unknown): Dic => (x && typeof x === 'object' && !Array.isArray(x) ? x as Dic : {});

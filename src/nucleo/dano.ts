@@ -63,9 +63,11 @@ export function efectosDe(texto: string): Efecto[] | null {
   for (const [re, f] of LECTORES) { const m = s.match(re); if (m) return f(m as unknown as string[], i => Number(m[i]!.replace(',', '.'))); }
   return null;
 }
-const HABLA_DE_DANO = /daño|crític|damage|critical|attack speed|velocidad de ataque/i, AJENO = /espinas|thorns|taken|recibid|infligido|se absorbe|leech|stun|shade|impale|hechizos|spell|esta arma|this weapon|minion/i;
+const HABLA_DE_DANO = /daño|crític|damage|critical|attack speed|velocidad de ataque/i, AJENO = /espinas|thorns|taken|recibid|infligido|se absorbe|leech|stun|shade|impale|hechizos|spell|esta arma|this weapon|minion|hit equal to/i;
+/** El daño elemental propio de un arma ya está en las cifras de su ficha, si la ficha las trae. */
+const enLaFicha = (o: Objeto, s: string) => esArma(o.clase) && !!o.props.ele?.length && /^(?:agrega de .* de daño de (?:fuego|hielo|rayo|caos)|adds .* (?:fire|cold|lightning|chaos) damage)$/i.test(s.trim());
 /** Líneas de una pieza que tocan tu daño y la app no sabe contar: con ellas, el DPS calculado no es fiable. */
-export const dudasDe = (o: Objeto): string[] => o.mods.filter(m => !efectosDe(m.texto) && !Object.keys(m.locales).length && !Object.keys(m.stats).length && HABLA_DE_DANO.test(m.texto) && !AJENO.test(m.texto)).map(m => m.texto);
+export const dudasDe = (o: Objeto): string[] => o.mods.filter(m => !enLaFicha(o, m.texto) && !efectosDe(m.texto) && !Object.keys(m.locales).length && !Object.keys(m.stats).length && HABLA_DE_DANO.test(m.texto) && !AJENO.test(m.texto)).map(m => m.texto);
 function deCifras(v: Valores): Efecto[] {
   const e: Efecto[] = [];
   if (v.lo || v.hi) e.push({ de: 'plano', v: ((v.lo ?? 0) + (v.hi ?? 0)) / 2, tipo: ['fisico'] });
@@ -187,6 +189,14 @@ function factorDe(p: Personaje, habilidad: string, arbol: DatosArbol, datos: Dat
   const x = preparar({ ...p, pasivas: m.pasivas ?? p.pasivas }, m.equipo ?? p.original.equipo, habilidad, arbol, datos, 1);
   if (typeof x === 'string') return null;
   return { factor: m.dps / resolver(x.ficha, x.nivel, x.manos, x.fuentes, COMO_EL_JUEGO.situaciones).total, dps: m.dps, fecha: m.fecha };
+}
+
+/** Lo que suman unos efectos sueltos, en %, sin cambiar nada más. Sirve para saber cuánto vale cada línea de una pieza. */
+export function probarEfectos(p: Personaje, habilidad: string, arbol: DatosArbol, datos: DatosHabilidades, efectos: Efecto[], niveles = 0, op: Opciones = COMO_EL_JUEGO): number | null {
+  const x = preparar(p, p.equipo, habilidad, arbol, datos, op.set);
+  if (typeof x === 'string') return null;
+  const con = (fs: Fuente[], nivel: number) => resolver(x.ficha, nivel, x.manos, fs, op.situaciones).total;
+  return redondear(100 * (con([...x.fuentes, { id: 'prueba', grupo: 'pieza', nombre: '', origen: '', texto: '', efectos }], x.nivel + niveles) / con(x.fuentes, x.nivel) - 1), 1);
 }
 
 const PRUEBAS: [string, string, Efecto][] = [

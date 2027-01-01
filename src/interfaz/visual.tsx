@@ -4,6 +4,7 @@ import crudo from './iconos.json';
 import { ESTADISTICAS, redondear, type Clave, type Valores } from '../nucleo/modificadores.ts';
 import type { ClaseObjeto, Objeto } from '../nucleo/objetos.ts';
 import { RANURAS, type Personaje, type Ranura } from '../nucleo/personaje.ts';
+import type { Nivel } from '../nucleo/recomendar.ts';
 import type { Categoria } from '../nucleo/reglas.ts';
 
 const ICONOS: Record<string, string> = crudo;
@@ -37,6 +38,9 @@ export const iconoGema = (n: string): string => GEMAS.find(([r]) => r.test(n))?.
 
 /** Una habilidad: su icono del juego si el perfil lo trae; si no, un símbolo de la app. */
 export const Gema = ({ n, src, t }: { n: string; src: string | null; t: number }) => src ? <img class="gema-img" src={src} alt="" width={t} height={t} /> : <Icono n={iconoGema(n)} t={Math.round(t * 0.7)} />;
+
+/** La letra del nivel. Con «?», falta un dato y puede valer más o menos. */
+export const Letra = ({ n, duda, t = 30 }: { n: Nivel; duda?: boolean; t?: number }) => <span class={`letra l-${n}`} style={{ width: `${t}px`, height: `${t}px`, fontSize: `${Math.round(t * 0.56)}px` }} aria-label={`Nivel ${n}${duda ? ', con un dato sin calcular' : ''}`}>{n}{duda && <sup>?</sup>}</span>;
 
 // ---------- Objetos ----------
 export type Imagen = (o: Objeto | null | undefined) => string | null;

@@ -6,9 +6,11 @@ import precios from '../datos/precios.json';
 import type { DatosArbol } from '../nucleo/arbol.ts';
 import type { Catalogo } from '../nucleo/catalogo.ts';
 import type { Precios } from '../nucleo/alternativas.ts';
+import type { Datos } from '../nucleo/recomendar.ts';
 import type { DatosHabilidades } from '../nucleo/dano.ts';
 
 export const ARBOL = arbol as unknown as DatosArbol;
 export const CATALOGO = catalogo as unknown as Catalogo;
 export const HABILIDADES = habilidades as unknown as DatosHabilidades;
 export const PRECIOS = precios as unknown as Precios | null;
+export const DATOS: Datos = { arbol: ARBOL, habilidades: HABILIDADES, catalogo: CATALOGO, precios: PRECIOS };

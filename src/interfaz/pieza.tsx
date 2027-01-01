@@ -6,10 +6,12 @@ import { leerObjeto, separarObjetos, type Objeto } from '../nucleo/objetos.ts';
 import { alternativas, type Alternativa } from '../nucleo/alternativas.ts';
 import { afijosDe, buscarBase, conTirada, gradoDe, mejorTier, montar, type Afijo, type Base } from '../nucleo/catalogo.ts';
 import { dudasDe, estimar, habilidadPrincipal } from '../nucleo/dano.ts';
+import { evaluar, type Evaluacion } from '../nucleo/recomendar.ts';
 import type { FilaPieza } from '../nucleo/comparar.ts';
 import { Aviso, LineasGuia, Nombre, type Contexto } from './comunes.tsx';
-import { ARBOL, CATALOGO, HABILIDADES, PRECIOS } from './datos.ts';
-import { FichaObjeto, Icono, iconoClave, iconoTexto, Mini } from './visual.tsx';
+import { ARBOL, CATALOGO, DATOS, HABILIDADES, PRECIOS } from './datos.ts';
+import { PorQue } from './niveles.tsx';
+import { FichaObjeto, Icono, iconoClave, iconoTexto, Letra, Mini } from './visual.tsx';
 
 const es = (n: number, d = 1) => redondear(n, d).toLocaleString('es', { useGrouping: 'always' } as Intl.NumberFormatOptions);
 const signo = (n: number) => `${n > 0 ? '+' : '−'}${es(Math.abs(n))}`;
@@ -39,16 +41,17 @@ export function Diferencias({ p, r, o }: { p: Personaje; r: Ranura; o: Objeto })
 
 const TIPO: Record<Alternativa['tipo'], string> = { guia: 'La que pide la build', rara: 'Objeto raro', unica: 'Objeto único', basica: 'Base' };
 const FACIL = { 1: ['Fácil', 'bien'], 2: ['Media', 'medio'], 3: ['Difícil', 'mal'] } as const;
-interface Opcion { id: string; titulo: string; etiqueta: string; objeto: Objeto | null; alt: Alternativa | null }
+interface Opcion { id: string; titulo: string; etiqueta: string; objeto: Objeto | null; alt: Alternativa | null; nota: Evaluacion | null }
 
-export function Pieza({ ctx, r, fila, cerrar }: { ctx: Contexto; r: Ranura; fila: FilaPieza | undefined; cerrar(): void }) {
+export function Pieza({ ctx, r, fila, cerrar, inicial = null }: { ctx: Contexto; r: Ranura; fila: FilaPieza | undefined; cerrar(): void; inicial?: string | null }) {
   const { p, img, etapa } = ctx, o = p.objetos[p.equipo[r] ?? ''] ?? null;
-  const [ver, setVer] = useState<string | null>(null), [editar, setEditar] = useState<Objeto | 'actual' | null>(null), [fichaMia, setFichaMia] = useState(false);
+  const [ver, setVer] = useState<string | null>(inicial), [editar, setEditar] = useState<Objeto | 'actual' | null>(null), [fichaMia, setFichaMia] = useState(false);
   const opciones = useMemo((): Opcion[] => {
     const puesto = new Set(RANURAS.map(x => p.equipo[x])), alts = etapa ? alternativas(p, etapa, r, CATALOGO, PRECIOS) : [];
-    const mias = Object.values(p.objetos).filter(x => !puesto.has(x.id) && encaja(x, r)).map((x): Opcion => ({ id: x.id, titulo: x.nombre, etiqueta: 'Ya la tienes', objeto: x, alt: null }));
-    const de = (a: Alternativa): Opcion => ({ id: a.id, titulo: a.titulo, etiqueta: TIPO[a.tipo], objeto: a.objeto, alt: a });
-    return [...alts.slice(0, 1).map(de), ...mias, ...alts.slice(1).map(de)];
+    const mias = Object.values(p.objetos).filter(x => !puesto.has(x.id) && encaja(x, r)).map((x): Opcion => ({ id: x.id, titulo: x.nombre, etiqueta: 'Ya la tienes', objeto: x, alt: null, nota: evaluar(p, etapa, r, x, DATOS) }));
+    const de = (a: Alternativa): Opcion => ({ id: a.id, titulo: a.titulo, etiqueta: TIPO[a.tipo], objeto: a.objeto, alt: a, nota: a.objeto ? evaluar(p, etapa, r, a.objeto, DATOS) : null });
+    // La de la guía siempre arriba; el resto, de la que más ayuda a la que menos.
+    return [...alts.slice(0, 1).map(de), ...[...mias, ...alts.slice(1).map(de)].sort((a, b) => b.nota!.puntos - a.nota!.puntos)];
   }, [p, etapa, r]);
   const sel = opciones.find(x => x.id === ver) ?? null;
   const poner = (x: Objeto) => { ctx.personaje(q => { const g = guardarObjeto(q, x), id = x.id && q.objetos[x.id] ? x.id : g.id; return { ...(x.id && q.objetos[x.id] ? q : g.p), equipo: conPieza(q.equipo, r, id) }; }, `${x.nombre} puesto en: ${NOMBRE_RANURA[r].toLowerCase()}.`); setEditar(null); setVer(null); };
@@ -70,7 +73,7 @@ function Fila({ x, ctx, r, sel, pulsar, children }: { x: Opcion; ctx: Contexto; 
   const peso = (d: Dif) => /^DPS/.test(d.que) ? 0 : d.que === ESTADISTICAS.hp.es ? 1 : /resistencia/i.test(d.que) ? 2 : 3;
   const resumen = [...ds].sort((a, b) => peso(a) - peso(b)).slice(0, 4);
   return <article class={`opcion ${x.alt?.tipo === 'guia' ? 'de-guia' : ''}`}><button class="opcion-c" aria-expanded={sel} onClick={pulsar}>
-    <Mini o={x.objeto} ranura={r} img={ctx.img} t={46} />
+    {x.nota ? <Letra n={x.nota.nivel} duda={x.nota.incompleta} /> : <span />}<Mini o={x.objeto} ranura={r} img={ctx.img} t={46} />
     <span class="opcion-t"><span class={`peq ${x.alt?.tipo === 'guia' ? 'guia' : x.alt ? 'suave' : 'bien'}`}>{x.etiqueta}</span><strong>{x.titulo}</strong>
       <span class="opcion-d">{resumen.length ? resumen.map(d => <span key={d.que}><Delta d={d} /> {/^DPS/.test(d.que) ? 'DPS' : d.que.toLowerCase()}</span>) : <span class="suave">{x.objeto ? 'Sin cambios que sepa calcular' : 'No está en el catálogo'}</span>}</span></span>
     <span class="opcion-f peq">{f && <span class={f[1]} data-info="Dificultad|Regla de la app: cuántas propiedades pide y lo altas que son. El juego no publica las probabilidades.">{f[0]}</span>}<span class="suave">{x.alt?.precio?.texto ?? (x.alt ? 'Precio desconocido' : 'Gratis')}</span></span></button>{children}</article>;
@@ -79,7 +82,7 @@ function Detalle({ x, ctx, r, fila, editar, poner }: { x: Opcion; ctx: Contexto;
   const a = x.alt, [copiado, setCopiado] = useState(false);
   return <div class="opcion-detalle">
     {a && <p>{a.porque}</p>}
-    {x.objeto && <Diferencias p={ctx.p} r={r} o={x.objeto} />}
+    {x.objeto && x.nota && <PorQue ctx={ctx} r={r} o={x.objeto} x={x.nota} />}
     {a && a.tiers.length > 0 && <div><h4 class="peq suave">Propiedades que buscas</h4>{a.tiers.map((t, i) => { const k = iconoTexto(t.texto); return <div class="tier" key={i}><Icono n={k} t={16} c={`c-${k}`} /><span>{t.texto}</span>{t.t && <span class="grado" data-info={`Grado ${t.t} de ${t.de}|El 1 es el mejor. Puede salir en objetos de nivel ${t.nivel} o más.`}>T{t.t}</span>}</div>; })}</div>}
     {a?.tipo === 'guia' && fila && fila.lineas.length > 0 && <details><summary>Lo tuyo frente a lo que pide la build</summary><div style="margin-top:10px"><LineasGuia f={fila} /></div>{fila.guia.notas.map(n => <p class="peq suave" key={n}>Nota del autor: {n}</p>)}</details>}
     {a && a.noCubre.length > 0 && <p class="peq suave">No tiene esto de la build: {a.noCubre.map(n => (fila?.lineas.find(l => l.texto === n)?.etiqueta ?? n).toLowerCase()).join(', ')}</p>}

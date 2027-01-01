@@ -9,6 +9,8 @@ Compara tu personaje con la build que sigues y te dice qué cambiar primero, por
 - **Mi personaje:** tu inventario como en el juego, con estadísticas, habilidades y lo que tienes guardado.
 - **Opciones por hueco:** la pieza de la build y otras más fáciles, con lo que ganas, lo que pierdes, dónde caen y el precio de los únicos.
 - **Mi daño:** de dónde sale tu DPS y cuánto aporta cada pieza, pasiva y propiedad.
+- **Qué cambiar primero:** cambios en niveles de S a D, con por qué ayudan a tu build y con qué se combinan.
+- **Mi alijo:** lees los objetos uno a uno, con una pulsación cada uno, y salen ordenados por lo que te ayudan.
 - **Equipo:** cada pieza tuya frente a la de la guía, con las mejoras ordenadas y explicadas.
 - **Gemas:** cuáles tienes, cuáles te faltan y qué debes comprobar antes de cambiarlas.
 - **Árbol:** el árbol oficial con tu ruta, los siguientes puntos y lo que no va en la build.

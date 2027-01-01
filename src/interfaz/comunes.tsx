@@ -9,7 +9,7 @@ import type { Puente } from '../principal/contrato.ts';
 import { Barra, Icono, iconoClave, iconoTexto, type Imagen } from './visual.tsx';
 
 declare global { interface Window { vigia: Puente } }
-export type Pantalla = 'personaje' | 'dano' | 'mejoras' | 'gemas' | 'arbol' | 'probar' | 'numeros' | 'ajustes';
+export type Pantalla = 'personaje' | 'dano' | 'mejoras' | 'gemas' | 'arbol' | 'probar' | 'alijo' | 'numeros' | 'ajustes';
 export interface Contexto {
   estado: Estado; p: Personaje; etapa: Etapa | null; img: Imagen;
   gema(nombre: string): string | null;
@@ -18,8 +18,11 @@ export interface Contexto {
   ir(x: Pantalla): void;
   probar(x: Prueba | null): void;
   prueba: Prueba | null;
+  alijo: ModoAlijo; ponerAlijo(x: Partial<ModoAlijo>): void;
   mejora: string | null; verMejora(id: string | null): void;
 }
+/** Modo alijo: mientras está activo, cada objeto que lees se guarda en la lista en vez de abrirse. */
+export interface ModoAlijo { activo: boolean; pestana: string; ultimo: string | null; leidos: number }
 export interface Prueba { equipo: Personaje['equipo'] | null; objeto: Objeto | null; titulo: string }
 
 export function Antes({ filas }: { filas: Cuanto[] }) {

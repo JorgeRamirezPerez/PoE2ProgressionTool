@@ -26,3 +26,16 @@
 
 La versión que se entrega es la de Windows, donde la prueba de humo pulsa F6 y F7 de verdad.
 En Linux la misma prueba pasa en Ubuntu 24.04 y falla en la imagen Ubuntu 26.04 de GitHub: la primera tecla global llega y las siguientes no, también con un gestor de ventanas. No se conoce la causa. Por eso la comprobación de Linux usa 24.04. Hay que resolverlo antes de ofrecer una versión para Linux.
+
+## Niveles de S a D (0.4)
+
+- Puntos: % de daño, más % de aguante, más hasta 10 por acercarse a la guía. S desde 50, A desde 30, B desde 15, C desde 5.
+- El aguante es la vida y el escudo divididos entre la parte media que se recibe de fuego, hielo y rayo, con tope de 75 %.
+- La dificultad y el precio se enseñan aparte y no cambian la letra.
+- Lo que no se sabe calcular se avisa y no resta. La evasión no entra, porque depende del enemigo.
+- Los cortes son una regla de la app. Están en `src/nucleo/recomendar.ts`.
+
+## Alijo objeto a objeto (0.4)
+
+La API oficial de alijos solo cubre PoE 1 y GGG no acepta aplicaciones nuevas (consultado el 1 de enero de 2027).
+Por eso el modo alijo guarda un objeto por pulsación, con el texto que copia el propio juego. No hay lectura automática.

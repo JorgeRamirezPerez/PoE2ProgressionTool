@@ -28,14 +28,18 @@ try {
   await foto(w, '0-inicio');
   await app.evaluate(({ dialog }, f) => { dialog.showOpenDialog = async () => ({ canceled: false, filePaths: f }); }, archivos);
   await w.getByRole('button', { name: 'Importar archivos' }).click();
-  await w.getByText('Lo siguiente que te conviene').waitFor();
-  assert.equal(await w.locator('.mejora').count(), 3);
+  await w.getByText('Qué cambiar primero').waitFor();
+  assert.ok(await w.locator('.cambio').count() > 2); assert.ok(await w.locator('.mejora').count() > 0);
   await foto(w, '1-personaje');
+  // Del nivel al motivo, y del resumen a la tabla completa.
+  await w.locator('.cambio').first().click(); await w.locator('.motivo').first().waitFor(); assert.equal(await w.locator('.tabla-est').count(), 0);
+  await w.getByRole('button', { name: /Ver el detalle completo/ }).click(); await w.locator('.tabla-est').waitFor(); await foto(w, '1a-detalle'); await w.getByRole('button', { name: 'Ver estadísticas' }).click();
+  await w.getByRole('button', { name: 'Ver todas las estadísticas' }).click(); await w.getByText('Tus habilidades').waitFor(); await w.getByRole('button', { name: 'Ver solo lo principal' }).click();
   await w.getByRole('button', { name: /^Casco/ }).hover(); await w.locator('.globo-app .objeto').waitFor(); await foto(w, '1b-ficha');
   await w.getByRole('button', { name: /^Casco/ }).click(); await w.getByRole('button', { name: 'Ver ficha' }).click(); await w.locator('.pieza-sel .objeto').waitFor(); await w.mouse.move(5, 5); await foto(w, '1c-pieza');
   // Una ranura abierta: la guía primero, lo que cambia al elegir y la pieza escrita a mano.
   await w.getByRole('button', { name: /^Anillo derecho/ }).click(); assert.ok(await w.locator('.opcion').count() > 1); assert.equal(await w.locator('.opcion .guia').first().textContent(), 'La que pide la build');
-  await w.locator('.opcion-c').first().click(); await w.locator('.opcion-detalle .delta.bien').first().waitFor(); await foto(w, '1e-opciones');
+  await w.locator('.opcion-c').first().click(); await w.locator('.opcion-detalle .motivo').first().waitFor(); await foto(w, '1e-opciones');
   await w.getByRole('button', { name: 'Cambiar pieza' }).click(); await w.getByRole('tab', { name: 'Escribirla a mano' }).click();
   await w.getByLabel('Base', { exact: true }).fill('Topaz Ring'); await w.getByLabel('Rareza').selectOption('Rare'); await w.getByLabel('Añadir prefijo').selectOption({ label: '+# a la vida máxima' });
   await w.locator('.pieza-sel .dif', { hasText: 'Vida' }).waitFor(); await foto(w, '1f-editor'); await w.getByRole('button', { name: 'Volver' }).click();
@@ -53,6 +57,13 @@ try {
   await w.locator('textarea').fill(TEXTOS.mejorAnillo); await w.getByRole('button', { name: 'Ver si me sirve' }).click();
   await w.locator('.fallo').waitFor(); await foto(w, '4-probar');
   await w.getByRole('button', { name: 'Ya me lo he puesto' }).click(); await w.getByText('Ya lo llevas puesto').waitFor();
+  // Modo alijo: cada lectura se guarda sin salir de la lista, y un objeto repetido no se duplica.
+  await w.getByRole('button', { name: 'Mi alijo', exact: true }).click(); const habia = await w.locator('.lista-alijo > div').count();
+  await w.getByRole('button', { name: 'Empezar a leer' }).click(); await w.getByLabel('Pestaña').fill('Joyas');
+  await app.evaluate(({ clipboard }, t) => clipboard.writeText(t), TEXTOS.otroAmuleto.replace('Colgante de prueba', 'Colgante del alijo').replace('+8 a la destreza', '+90 a la vida máxima'));
+  for (let i = 0; i < 2; i++) { await w.getByRole('button', { name: 'Guardar lo último copiado' }).click(); await w.getByText(i ? /ya estaba guardado/ : /^Guardado: Colgante del alijo/).waitFor(); }
+  assert.equal(await w.locator('.lista-alijo > div').count(), habia + 1); await w.getByText('Alijo, pestaña Joyas').first().waitFor(); await foto(w, '4b-alijo');
+  await w.getByRole('button', { name: 'Terminar' }).click();
   await w.getByRole('button', { name: 'Mis números' }).click(); await foto(w, '5-numeros');
   await w.getByRole('button', { name: 'Ajustes' }).click(); await foto(w, '6-ajustes');
   // Teclas globales pulsadas de verdad: en Windows con la API del sistema y en Linux con xdotool.
@@ -96,7 +107,7 @@ try {
   assert.ok(Object.values(guardado.personaje.objetos).some(o => o.nombre === 'Anillo de topacio'));
   await app.close();
   ({ app, w, panel } = await abrir());
-  await w.getByText('Lo siguiente que te conviene').waitFor(); // los cambios siguen tras reiniciar
+  await w.getByText('Qué cambiar primero').waitFor(); // los cambios siguen tras reiniciar
   if (capturas) for (const [a, h] of [[1366, 768], [960, 700]]) { await app.evaluate(({ BrowserWindow }, t) => BrowserWindow.getAllWindows().find(x => x.getTitle() === 'Vigía').setContentSize(t[0], t[1]), [a, h]); await w.waitForTimeout(300); await foto(w, `9-equipo-${a}`); }
   await app.close();
   // Con una carpeta «perfil», la primera vez se abre con el personaje y la build puestos.
@@ -104,7 +115,7 @@ try {
   await writeFile(path.join(perfil, 'personaje.json'), JSON.stringify(ejemplo())); await writeFile(path.join(perfil, 'prueba.build'), BUILD);
   await writeFile(path.join(perfil, 'imagenes', 'casco.png'), Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64'));
   ({ app, w, panel } = await abrir({ VIGIA_DATOS: path.join(datos, 'nuevo'), VIGIA_PERFIL: perfil }));
-  await w.getByText('Lo siguiente que te conviene').waitFor();
+  await w.getByText('Qué cambiar primero').waitFor();
   assert.equal(await w.getByRole('heading', { level: 1 }).textContent(), 'Ejemplo');
   assert.equal(await w.locator('.hueco-obj img').count(), 1);
   assert.deepEqual(errores, []);

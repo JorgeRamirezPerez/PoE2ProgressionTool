@@ -183,3 +183,16 @@ details > summary { cursor: pointer; color: var(--suave); }
 .ficha-personaje > :first-child { position: sticky; top: 0; align-self: start; }
 button.est { text-align: left; font: inherit; }
 @media (max-width: 1150px) { .dano-cols, .conseguir, .difs { grid-template-columns: 1fr; } }
+
+/* Niveles de S a D */
+.letra { flex: none; display: inline-grid; grid-auto-flow: column; place-content: center; align-items: center; font-family: var(--titulo); font-weight: 600; line-height: 1; color: #0b0b0c; background: var(--n); border-radius: 3px; } .letra sup { font: 700 11px/1 "Segoe UI", sans-serif; align-self: start; }
+.l-S { --n: var(--naranja); } .l-A { --n: var(--bien); } .l-B { --n: #b9c6a4; } .l-C { --n: #a2a2a9; } .l-D { --n: #55555b; color: var(--texto); } .l-nada { --n: var(--capa2); color: var(--suave); }
+.niveles { display: grid; gap: 8px; } .nivel { display: grid; grid-template-columns: 96px minmax(0, 1fr); background: var(--capa); border: 1px solid var(--borde); }
+.nivel-c { display: grid; gap: 6px; place-content: center; justify-items: center; text-align: center; padding: 10px 6px; border-right: 1px solid var(--borde); line-height: 1.2; }
+.nivel-l { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 8px; padding: 8px; }
+.cambio { display: flex; gap: 11px; align-items: flex-start; text-align: left; padding: 9px 10px; } .cambio-t { display: grid; gap: 1px; min-width: 0; line-height: 1.35; } .cambio-d { display: flex; gap: 3px 12px; flex-wrap: wrap; font-size: 13.5px; font-variant-numeric: tabular-nums; }
+.motivo { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px; padding: 8px 0; border-top: 1px solid var(--borde); } .motivo > .ico { margin-top: 2px; } .motivo.uso-nada { opacity: .75; }
+.enlaces { display: flex; gap: 5px 14px; flex-wrap: wrap; margin-top: 3px; font-size: 13px; } .enlaces > span { cursor: help; }
+.tabla-est { width: 100%; font-size: 13.5px; font-variant-numeric: tabular-nums; } .tabla-est th { text-align: left; font-weight: 600; } .tabla-est th.n { text-align: right; } .tabla-est tbody th { padding-top: 10px; } .tabla-est .igual { color: var(--suave); }
+.modo-alijo { display: grid; gap: 12px; padding: 14px; background: var(--capa); border: 1px solid var(--borde); } .modo-alijo.activo { border-color: var(--naranja); }
+.lista-alijo { display: grid; gap: 6px; } .lista-alijo > div { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 10px; align-items: center; } .obj-alijo { display: flex; gap: 11px; align-items: center; text-align: left; } .obj-alijo > span:last-child { display: grid; min-width: 0; line-height: 1.35; }

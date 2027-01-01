@@ -6,6 +6,26 @@ Formato de [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y [versio
 
 - Diseño nuevo de las pantallas, en curso.
 
+## 0.4.0 - 2027-01-01
+
+### Añadido
+
+- «Qué cambiar primero»: cambios numerados en niveles S, A, B, C y D, con una regla visible y varios por nivel.
+- Cada cambio explica por qué ayuda a esta build y con qué pasivas, piezas y habilidades se combina.
+- Modo alijo: cada objeto copiado se guarda con una pulsación y se ordena por su nivel. Admite el nombre de la pestaña.
+- El panel sobre el juego enseña el nivel del objeto copiado.
+- Aguante contra golpes elementales: vida, escudo y resistencias en una sola cifra.
+
+### Cambiado
+
+- «Mi personaje» abre con lo principal. Un botón enseña todas las estadísticas.
+- Cada opción enseña lo más importante. El detalle trae la tabla completa, antes y después.
+
+### Corregido
+
+- El daño elemental propio de un arma ya no impide calcular el DPS.
+- Las armas de otro tipo ya no salen como opción.
+
 ## 0.3.0 - 2027-01-01
 
 ### Añadido

@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'preact/hooks';
 import { valorar } from '../nucleo/veredicto.ts';
-import { calcular, conPieza, guardarObjeto, NOMBRE_RANURA, RANURAS, ranurasPara, requisitos, ATRIBUTO, type Ranura } from '../nucleo/personaje.ts';
+import { calcular, conPieza, guardarObjeto, quitarObjeto, NOMBRE_RANURA, RANURAS, ranurasPara, requisitos, ATRIBUTO, type Ranura } from '../nucleo/personaje.ts';
 import { cuantoDe } from '../nucleo/mejoras.ts';
 import { COLOR_FALLO, ICONO_FALLO } from './colores.ts';
 import { Antes, Aviso, Nombre, type Contexto } from './comunes.tsx';
@@ -51,7 +51,7 @@ function Resultado({ ctx }: { ctx: Contexto }) {
     {o.avisos.map(c => <Aviso key={c}>{c}</Aviso>)}
     {v.ranura && p.equipo[v.ranura] !== (guardado ?? '') && <div class="fila"><button class="fuerte" onClick={() => poner(v.ranura!)}>Ya me lo he puesto</button>
       {!guardado && <button onClick={() => ctx.personaje(q => guardarObjeto(q, o).p, `${o.nombre} guardado en tu colección.`)}>Guardar en mi colección</button>}<button onClick={() => ctx.probar(null)}>Descartar</button></div>}
-    {guardado && !RANURAS.some(r => p.equipo[r] === guardado) && <div><button class="enlace" onClick={() => { ctx.personaje(q => { const objetos = { ...q.objetos }; const enUso = [...Object.values(q.equipoPanel), ...Object.values(q.original.equipo)].includes(guardado); if (!enUso) delete objetos[guardado]; return { ...q, objetos }; }, `${o.nombre} quitado de tu colección.`); ctx.probar(null); }}>Ya no lo tengo</button></div>}
+    {guardado && !RANURAS.some(r => p.equipo[r] === guardado) && <div><button class="enlace" onClick={() => { ctx.personaje(q => quitarObjeto(q, guardado), `${o.nombre} quitado de tu colección.`); ctx.probar(null); }}>Ya no lo tengo</button></div>}
     {o.texto && <details><summary>Texto original</summary><pre class="peq suave" style="white-space:pre-wrap">{o.texto}</pre></details>}
   </div>;
 }

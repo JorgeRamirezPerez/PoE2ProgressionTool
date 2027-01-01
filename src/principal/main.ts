@@ -8,9 +8,13 @@ import { abrirEstado, conEtapas, estadoInicial, etapaActual, importarPersonaje, 
 import { completar } from '../nucleo/personaje.ts';
 import { mejoras } from '../nucleo/mejoras.ts';
 import { leerObjeto, separarObjetos } from '../nucleo/objetos.ts';
+import { mejorHueco, type DatosDano } from '../nucleo/recomendar.ts';
+import arbol from '../datos/arbol.json';
+import habilidades from '../datos/habilidades.json';
 import { valorar } from '../nucleo/veredicto.ts';
 import type { Arranque, ArchivoAbierto, VistaPanel } from './contrato.ts';
 
+const DATOS = { arbol, habilidades } as unknown as DatosDano;
 // Sin diccionarios, componentes ni ninguna otra descarga en segundo plano.
 for (const x of ['disable-component-update', 'disable-background-networking']) app.commandLine.appendSwitch(x);
 // La app solo abre archivos propios: ningún nombre de internet se resuelve.
@@ -138,7 +142,8 @@ function moverPanel() {
 async function valorarCopiado() {
   const textos = separarObjetos((await clipboard.readText()).slice(0, 20_000));
   const o = leerObjeto(textos[0] ?? ''), p = estado.personaje;
-  veredicto = p ? { nombre: o.nombre || 'Sin objeto copiado', v: valorar(p, o) }
+  const nota = p && o.clase && !o.sinIdentificar ? mejorHueco(p, etapaActual(estado), o, DATOS)?.nota : undefined;
+  veredicto = p ? { nombre: o.nombre || 'Sin objeto copiado', v: valorar(p, o), ...(nota ? { nota: { nivel: nota.nivel, frase: nota.frase } } : {}) }
     : { nombre: o.nombre || 'Sin objeto copiado', v: { fallo: 'revisar', titulo: 'Falta tu personaje', razones: ['Impórtalo en la ventana de Vigía.'], cuidado: [], ranura: null, reemplaza: null, equipo: null, cambios: [], dps: null } };
   if (textos[0]) ventana?.webContents.send('objeto', textos[0]);
   temporal = true;
