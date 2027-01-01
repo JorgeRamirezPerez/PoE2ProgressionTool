@@ -3,7 +3,7 @@
 import { createHash } from 'node:crypto';
 import { writeFileSync } from 'node:fs';
 
-const COMMIT = 'fcd1c1804309f949c2f6d117757f3b172666729e', SHA = 'PENDIENTE';
+const COMMIT = 'fcd1c1804309f949c2f6d117757f3b172666729e', SHA = 'b568d4618aea2200fd6842dce6b2574f983af1931f0e93556e87de89c9a20529';
 const ARCHIVOS = ['act_int', 'act_dex', 'act_str', 'other'];
 const textos = await Promise.all(ARCHIVOS.map(async f => {
   const r = await fetch(`https://raw.githubusercontent.com/PathOfBuildingCommunity/PathOfBuilding-PoE2/${COMMIT}/src/Data/Skills/${f}.lua`, { signal: AbortSignal.timeout(180_000) });
