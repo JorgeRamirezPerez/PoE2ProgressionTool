@@ -1,13 +1,14 @@
 // Lo que la app guarda en el disco.
 import { importarPersonaje, personajeVacio, type Personaje } from './personaje.ts';
 import { etapaParaNivel, ordenar, type Etapa } from './build.ts';
+import type { BisVisto, CambioBis } from './tiers.ts';
 import { CATEGORIAS, REGLAS, type Categoria, type Reglas } from './reglas.ts';
 
 export interface Teclas { valorar: string; panel: string; mover: string }
 export interface Ajustes { teclas: Teclas; reglas: Reglas; segundos: number; opacidad: number; panelVisible: boolean; panelPos: { x: number; y: number } | null }
-export interface Estado { formato: 'vigia-estado'; v: 1; personaje: Personaje | null; etapas: Etapa[]; etapaId: string | null; ajustes: Ajustes }
+export interface Estado { formato: 'vigia-estado'; v: 1; personaje: Personaje | null; etapas: Etapa[]; etapaId: string | null; ajustes: Ajustes; bis: BisVisto | null; avisosBis: CambioBis[] }
 export const TECLAS: Teclas = { valorar: 'F6', panel: 'F7', mover: 'F8' };
-export const estadoInicial = (): Estado => ({ formato: 'vigia-estado', v: 1, personaje: null, etapas: [], etapaId: null,
+export const estadoInicial = (): Estado => ({ formato: 'vigia-estado', v: 1, personaje: null, etapas: [], etapaId: null, bis: null, avisosBis: [],
   ajustes: { teclas: { ...TECLAS }, reglas: structuredClone(REGLAS), segundos: 12, opacidad: 0.92, panelVisible: true, panelPos: null } });
 
 export function etapaActual(e: Estado): Etapa | null {
@@ -37,6 +38,9 @@ export function abrirEstado(json: string): Estado {
   e.ajustes.reglas.resistenciaObjetivo = entre(g.resistenciaObjetivo, 0, 90, 75); e.ajustes.reglas.resistenciaPrimerPaso = entre(g.resistenciaPrimerPaso, 0, 90, 30);
   const orden = Array.isArray(g.orden) ? g.orden.filter((c): c is Categoria => typeof c === 'string' && Object.hasOwn(CATEGORIAS, c)) : [];
   if (new Set(orden).size === Object.keys(CATEGORIAS).length) e.ajustes.reglas.orden = orden;
+  const b = dic(r.bis);
+  if (typeof b.nivel === 'number' && typeof b.datos === 'string' && b.bis && typeof b.bis === 'object') e.bis = b as unknown as BisVisto;
+  if (e.bis && Array.isArray(r.avisosBis)) e.avisosBis = r.avisosBis.filter(x => { const y = dic(x); return [y.ranura, y.antes, y.ahora].every(z => typeof z === 'string'); }) as CambioBis[];
   return e;
 }
 export { personajeVacio, personajeVacio as nuevoPersonaje, importarPersonaje };

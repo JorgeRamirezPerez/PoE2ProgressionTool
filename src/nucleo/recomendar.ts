@@ -1,23 +1,17 @@
-// Qué cambio ayuda más a esta build y por qué: nivel de S a D, motivos y con qué se combina cada estadística.
+// Qué cambia al ponerte una pieza y por qué le sirve a esta build: motivos y con qué se combina cada estadística.
+// La letra de cada pieza está en tiers.ts.
 // Todo sale de números del personaje o de lo que pide la guía. Lo que no se sabe se dice y no baja la nota.
 import { ESTADISTICAS, redondear, type Clave } from './modificadores.ts';
-import { ATRIBUTO, calcular, conPieza, NOMBRE_RANURA, RANURAS, ranurasPara, requisitos, type Equipo, type Personaje, type Ranura, type Totales } from './personaje.ts';
+import { ATRIBUTO, calcular, conPieza, NOMBRE_RANURA, RANURAS, requisitos, type Equipo, type Personaje, type Ranura, type Totales } from './personaje.ts';
 import { cifrasComparables, type Objeto } from './objetos.ts';
 import { compararHabilidades, compararLinea } from './comparar.ts';
-import { analizar, dudasDe, efectosDe, estimar, fuentes, habilidadPrincipal, probarEfectos, type Dano, type DatosHabilidades, type Efecto, type Fuente, type TipoDano } from './dano.ts';
-import { alternativas, type Alternativa, type Precios } from './alternativas.ts';
+import { analizar, dudasDe, efectosDe, estimar, fuentes, habilidadPrincipal, probarEfectos, TIPOS, type Dano, type DatosHabilidades, type Efecto, type Fuente, type TipoDano } from './dano.ts';
+import type { Precios } from './alternativas.ts';
 import { nodoDe, type DatosArbol } from './arbol.ts';
 import { efectosPerdidos } from './veredicto.ts';
 import { traducir } from './traducir.ts';
 import type { Catalogo } from './catalogo.ts';
 import type { Etapa } from './build.ts';
-
-export const NIVELES = ['S', 'A', 'B', 'C', 'D'] as const;
-export type Nivel = typeof NIVELES[number];
-/** Puntos mínimos de cada nivel. Son una regla de la app, no del juego. */
-export const CORTES: Record<Exclude<Nivel, 'D'>, number> = { S: 50, A: 30, B: 15, C: 5 };
-export const REGLA = `Puntos = % de daño + % de aguante contra golpes elementales + hasta 10 por acercarte a la guía. S desde ${CORTES.S}, A desde ${CORTES.A}, B desde ${CORTES.B}, C desde ${CORTES.C} y D por debajo. El precio y la dificultad van aparte.`;
-export const nivelDe = (puntos: number): Nivel => puntos >= CORTES.S ? 'S' : puntos >= CORTES.A ? 'A' : puntos >= CORTES.B ? 'B' : puntos >= CORTES.C ? 'C' : 'D';
 
 export interface Enlace { tipo: 'pasiva' | 'pieza' | 'habilidad' | 'guia' | 'tu'; nombre: string; detalle: string }
 export interface Motivo {
@@ -27,12 +21,11 @@ export interface Motivo {
   porque: string; con: Enlace[];
 }
 export interface Evaluacion {
-  nivel: Nivel; puntos: number; dano: number | null; aguante: number; guia: number;
+  puntos: number; dano: number | null; aguante: number; guia: number;
   cuando: 'ya' | 'futuro'; bloqueos: string[]; frase: string; motivos: Motivo[]; ganas: string[]; pierdes: string[]; sinDatos: string[];
-  /** Falta una parte de la nota: el cambio puede valer más o menos de lo que dice. */
+  /** No se sabe calcular el daño: el cambio puede valer más o menos de lo que dice. */
   incompleta: boolean;
 }
-export interface Recomendacion extends Evaluacion { id: string; ranura: Ranura; titulo: string; objeto: Objeto; alternativa: Alternativa | null; antes: string | null }
 export interface DatosDano { arbol: DatosArbol; habilidades: DatosHabilidades }
 export interface Datos extends DatosDano { catalogo: Catalogo; precios: Precios | null }
 
@@ -47,7 +40,7 @@ const reciben = (t: Totales) => RES.reduce((a, k) => a + recibe(t[k]), 0) / 3;
 /** Cuánto daño aguantas antes de morir si viene repartido entre fuego, hielo y rayo. */
 export const aguante = (t: Totales): number => (t.hp + t.es) / reciben(t);
 /** De 0 a 1: cuánto cumple una pieza de lo que pide la guía para ese hueco. */
-function cercania(e: Etapa | null, r: Ranura, o: Objeto | null): number | null {
+export function cercania(e: Etapa | null, r: Ranura, o: Objeto | null): number | null {
   const g = e?.equipo[r], ls = g?.lineas.filter(l => l.conocida) ?? [];
   if (!g || !o || (!ls.length && !g.unico)) return g && !o ? 0 : null;
   if (g.unico) return o.nombre.toLowerCase() === g.unico.toLowerCase() ? 1 : 0;
@@ -187,80 +180,27 @@ export function evaluar(p: Personaje, e: Etapa | null, r: Ranura, o: Objeto, d: 
   const dudas = [...dudasDe(o), ...(actual ? dudasDe(actual) : [])], op = { set: set2 ? 2 as const : 1 as const, situaciones: ['vida' as const] };
   const da = x.h && !dudas.length ? estimar(p, p.equipo, x.h, d.arbol, d.habilidades, op) : null, db = da != null ? estimar(x.q, x.equipo, x.h!, d.arbol, d.habilidades, op) : null;
   const dano = da && db != null ? redondear(100 * (db / da - 1)) : null;
-  if (dano == null) sinDatos.push(dudas.length ? `No sé calcular el daño con: ${lista(dudas)}. La nota no lo cuenta.` : 'No puedo calcular el daño de tu habilidad principal. La nota no lo cuenta.');
+  if (dano == null) sinDatos.push(dudas.length ? `No sé calcular el daño con: ${lista(dudas)}.` : 'No puedo calcular el daño de tu habilidad principal.');
   const resiste = redondear(100 * (aguante(x.b) / aguante(x.a) - 1)), ca = cercania(e, r, actual), cb = cercania(e, r, o), guia = ca != null && cb != null ? redondear(10 * (cb - ca)) : 0;
-  if (x.a.ev !== x.b.ev) sinDatos.push('La evasión cambia, pero su efecto depende del enemigo y no entra en la nota.');
+  if (x.a.ev !== x.b.ev) sinDatos.push('La evasión cambia, pero su efecto depende del enemigo y no entra en la letra.');
   const puntos = redondear((dano ?? 0) + resiste + guia), rotos = requisitos(x.q, x.equipo).filter(y => y.grave), ya = requisitos(p).filter(y => y.grave).map(y => `${y.objeto.id}/${y.atributo}`);
   const bloqueos = rotos.filter(y => !ya.includes(`${y.objeto.id}/${y.atributo}`)).map(y => `${y.objeto.nombre} pide ${y.pide} de ${ATRIBUTO[y.atributo]} y tendrías ${n(y.tienes)}.`);
   const claves = (Object.keys(ESTADISTICAS) as Clave[]).filter(k => !YA_EN_DANO.has(k) && (x.a[k] ?? 0) !== (x.b[k] ?? 0));
   const peso = { mucho: 0, algo: 1, nada: 2 };
   const motivos = [...motivosDano(x), ...claves.map(k => motivoClave(x, k))].sort((a, b) => Number(b.bueno) - Number(a.bueno) || peso[a.uso] - peso[b.uso] || Math.abs(b.dano ?? 0) - Math.abs(a.dano ?? 0));
   for (const m of motivos) if (m.clave === 'arma') m.dano = dano;
-  const partes = [dano ? `${signo(dano)} % de daño` : '', resiste ? `${signo(resiste)} % de aguante` : '', guia ? `${guia > 0 ? 'te acerca a la guía' : 'te aleja de la guía'} (${signo(guia)})` : ''].filter(Boolean);
-  return { nivel: nivelDe(puntos), puntos, dano, aguante: resiste, guia, cuando: bloqueos.length ? 'futuro' : 'ya', bloqueos, motivos, incompleta: dano == null, ganas: efectosPerdidos(o).filter(l => !efectosDe(l)), pierdes: efectosPerdidos(actual).filter(l => !efectosDe(l)), sinDatos, frase: partes.length ? `${lista(partes)}: ${n(puntos)} puntos.` : 'No cambia ni tu daño ni tu aguante.' };
+  const partes = [dano ? `${signo(dano)} % de daño` : '', resiste ? `${signo(resiste)} % de aguante` : '', guia ? guia > 0 ? 'te acerca a la guía' : 'te aleja de la guía' : ''].filter(Boolean);
+  return { puntos, dano, aguante: resiste, guia, cuando: bloqueos.length ? 'futuro' : 'ya', bloqueos, motivos, incompleta: dano == null, ganas: efectosPerdidos(o).filter(l => !efectosDe(l)), pierdes: efectosPerdidos(actual).filter(l => !efectosDe(l)), sinDatos, frase: partes.length ? `${lista(partes)}.` : 'No cambia ni tu daño ni tu aguante.' };
 }
 
 /** Un arma de otro tipo no sirve para las habilidades que usa la build. */
-const otraArma = (p: Personaje, o: Objeto): boolean => {
+export const otraArma = (p: Personaje, o: Objeto): boolean => {
   const mias = (['w1', 'w2'] as const).flatMap(r => p.objetos[p.equipo[r] ?? '']?.clase ?? []);
   return ['dagger', 'weapon', 'offhand'].includes(o.clase ?? '') && mias.length > 0 && !mias.includes(o.clase!);
 };
-export interface EnHueco { ranura: Ranura; nota: Evaluacion }
-const vistas = new WeakMap<Objeto, { de: unknown[]; x: EnHueco | null }>();
-/** El hueco donde más ayuda un objeto suelto, por ejemplo uno del alijo. null si no es equipo de esta build. */
-export function mejorHueco(p: Personaje, e: Etapa | null, o: Objeto, d: DatosDano): EnHueco | null {
-  const de = [p.equipo, p.panel, p.pasivas, p.mediciones, p.habilidades, e], antes = vistas.get(o);
-  if (antes?.de.every((y, i) => y === de[i])) return antes.x;
-  const xs = o.clase === 'flask' || o.clase === 'charm' || otraArma(p, o) ? [] : ranurasPara(o.clase).filter(r => p.equipo[r] !== o.id).map(ranura => ({ ranura, nota: evaluar(p, e, ranura, o, d) }));
-  const x = xs.sort((a, b) => Number(b.nota.cuando === 'ya') - Number(a.nota.cuando === 'ya') || b.nota.puntos - a.nota.puntos)[0] ?? null;
-  vistas.set(o, { de, x });
-  return x;
-}
-
-/** Todas las opciones de un hueco, con nota y de mejor a peor: las que ya tienes y las del catálogo. */
-export function opcionesDe(p: Personaje, e: Etapa | null, r: Ranura, d: Datos): Recomendacion[] {
-  const puesto = new Set(RANURAS.map(y => p.equipo[y])), hueco = r === 'w3' ? 'w1' : r === 'w4' ? 'w2' : r;
-  const mias = Object.values(p.objetos).filter(o => !puesto.has(o.id) && !otraArma(p, o) && ranurasPara(o.clase).includes(hueco)).map(o => ({ id: o.id, titulo: o.nombre, objeto: o, alternativa: null }));
-  const otras = (e ? alternativas(p, e, r, d.catalogo, d.precios) : []).flatMap(a => a.objeto ? [{ id: a.id, titulo: a.titulo, objeto: a.objeto, alternativa: a }] : []);
-  return [...mias, ...otras].map(o => ({ ...o, ranura: r, antes: null, ...evaluar(p, e, r, o.objeto, d) })).sort((a, b) => b.puntos - a.puntos);
-}
-/** Por hueco: el mejor cambio para ya, otro más fácil si ese es difícil, el mejor que ya tienes y, si es mejor, el de más adelante. Los anillos no se repiten. */
-let ultimas: { p: Personaje; e: Etapa | null; xs: Recomendacion[] } | null = null;
-export function prioridades(p: Personaje, e: Etapa | null, d: Datos): Recomendacion[] {
-  if (ultimas?.p === p && ultimas.e === e) return ultimas.xs;
-  const out: Recomendacion[] = [];
-  for (const r of RANURAS) {
-    const xs = opcionesDe(p, e, r, d).filter(x => x.nivel !== 'D'), ya = xs.find(x => x.cuando === 'ya' && !out.some(y => y.id === x.id)), luego = xs.find(x => x.cuando === 'futuro' && !out.some(y => y.id === x.id));
-    if (ya) out.push(ya);
-    if (ya?.alternativa?.facilidad === 3) { const facil = xs.find(x => x.cuando === 'ya' && x !== ya && x.alternativa?.facilidad !== 3 && !out.some(y => y.id === x.id)); if (facil) out.push(facil); }
-    const mia = xs.find(x => !x.alternativa && x.cuando === 'ya' && !out.some(y => y.id === x.id));
-    if (mia) out.push(mia);
-    if (luego && luego.puntos > (ya?.puntos ?? 0)) out.push(luego);
-  }
-  // Un cambio bloqueado puede abrirse poniéndose antes otro de la lista.
-  for (const x of out.filter(x => x.bloqueos.length)) x.antes = out.find(y => y.cuando === 'ya' && y.ranura !== x.ranura && juntos(p, [y, x], d)?.fuera.length === 0)?.titulo ?? null;
-  ultimas = { p, e, xs: out.sort((a, b) => b.puntos - a.puntos) };
-  return out;
-}
-export interface Conjunto { puestas: string[]; fuera: string[]; dano: number | null; aguante: number }
-/** Qué pasa si haces varios cambios seguidos. Los que dejarían una pieza sin sus requisitos se quedan fuera. */
-export function juntos(p: Personaje, xs: Pick<Recomendacion, 'id' | 'ranura' | 'titulo' | 'objeto'>[], d: DatosDano): Conjunto | null {
-  if (!xs.length) return null;
-  const q: Personaje = { ...p, objetos: { ...p.objetos, ...Object.fromEntries(xs.map(x => [x.id, { ...x.objeto, id: x.id }])) } }, graves = (e: Equipo) => requisitos(q, e).filter(y => y.grave).length;
-  let equipo = p.equipo, dudas = false;
-  const limite = graves(equipo), puestas: string[] = [], fuera: string[] = [];
-  for (const x of xs) {
-    const e = conPieza(equipo, x.ranura, x.id);
-    if (graves(e) > limite) { fuera.push(x.titulo); continue; }
-    dudas ||= [x.objeto, p.objetos[p.equipo[x.ranura] ?? '']].some(o => o && dudasDe(o).length > 0);
-    equipo = e; puestas.push(x.titulo);
-  }
-  const h = habilidadPrincipal(p), a = h && !dudas ? estimar(p, p.equipo, h, d.arbol, d.habilidades) : null, b = a ? estimar(q, equipo, h!, d.arbol, d.habilidades) : null;
-  return { puestas, fuera, dano: a && b != null ? redondear(100 * (b / a - 1)) : null, aguante: redondear(100 * (aguante(calcular(q, equipo)) / aguante(calcular(p)) - 1)) };
-}
 
 // ---------- Tabla completa ----------
-export interface FilaTabla { clave: string; que: string; icono: string; antes: number; despues: number; u: string }
+export interface FilaTabla { clave: string; que: string; icono: string; antes: number; despues: number; u: string; /** Mejor cuanto más baja. */ menos?: true }
 export interface GrupoTabla { nombre: string; filas: FilaTabla[] }
 const GRUPOS: [string, Clave[]][] = [
   ['Defensa', ['hp', 'es', 'ev', 'ar']], ['Resistencias', ['f', 'c', 'l', 'x']], ['Atributos', ['s', 'd', 'i', 'spr', 'm']],
@@ -277,10 +217,14 @@ export function tabla(p: Personaje, r: Ranura, o: Objeto | null, d: DatosDano): 
     pon('dps', `DPS de ${h}`, 'dano', x => x.estimado ?? x.calculo.total, '', 0); pon('golpe', 'Daño por golpe', 'dano', x => x.calculo.porGolpe * (x.factor ?? 1), '', 0);
     if (!A.calculo.porUso) pon('aps', 'Ataques por segundo', 'velocidad', x => x.calculo.velocidad, '', 2);
     pon('critico', 'Probabilidad de crítico', 'critico', x => medio(x, g => g.critico), '%'); pon('bono', 'Daño crítico', 'critico', x => medio(x, g => g.bono), '%');
+    for (const k of TIPOS) if (medio(A, g => g.porTipo[k]) || medio(B, g => g.porTipo[k])) pon(`golpe-${k}`, `Daño ${TIPO_ES[k]} por golpe, sin crítico`, k, x => medio(x, g => g.porTipo[k]) * (x.factor ?? 1), '', 0);
+    pon('aumento', 'Daño físico aumentado, en total', 'dano', x => medio(x, g => g.aumento.fisico), '%');
   }
   for (const w of ['w1', 'w2', 'w3', 'w4'] as const) { const x = p.objetos[p.equipo[w] ?? '']?.pdps ?? 0, y = q.objetos[equipo[w] ?? '']?.pdps ?? 0; if (x || y) dano.push({ clave: w, que: `DPS físico: ${NOMBRE_RANURA[w].replace(/^A/, 'a')}`, icono: 'daga', antes: x, despues: y, u: '' }); }
   dano.push({ clave: 'aguante', que: 'Daño elemental que aguantas', icono: 'escudo', antes: Math.round(aguante(a)), despues: Math.round(aguante(b)), u: '' });
   const resto = GRUPOS.map(([nombre, ks]): GrupoTabla => ({ nombre, filas: ks.filter((k, i) => a[k] || b[k] || (i < 4 && /Def|Res|Atr/.test(nombre))).map(k => ({ clave: k, que: ESTADISTICAS[k].es, icono: ICONO[k] ?? 'nivel', antes: a[k] ?? 0, despues: b[k] ?? 0, u: ESTADISTICAS[k].u })) })).filter(g => g.filas.length);
-  resto[0]!.filas.unshift(dano.pop()!);
+  const total = dano.pop()!;
+  resto[0]!.filas.unshift(total, { clave: 'reserva', que: 'Vida y escudo juntos', icono: 'vida', antes: a.hp + a.es, despues: b.hp + b.es, u: '' });
+  for (const k of RES) resto[0]!.filas.push({ clave: `recibe-${k}`, que: `Recibes de un golpe de ${ELEMENTO[k]} de 100`, icono: ELEMENTO[k], antes: Math.round(100 * recibe(a[k])), despues: Math.round(100 * recibe(b[k])), u: '', menos: true });
   return [{ nombre: 'Daño', filas: dano }, ...resto].filter(g => g.filas.length);
 }

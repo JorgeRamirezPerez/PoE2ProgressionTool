@@ -1,16 +1,17 @@
 import { useMemo, useRef, useState } from 'preact/hooks';
 import { calcular, NOMBRE_RANURA, RANURAS, type Ranura } from '../nucleo/personaje.ts';
-import { compararEquipo, type FilaPieza } from '../nucleo/comparar.ts';
+import { compararEquipo } from '../nucleo/comparar.ts';
 import { explicar, type Explicacion } from '../nucleo/explicar.ts';
 import { mejoras } from '../nucleo/mejoras.ts';
 import { CATEGORIAS } from '../nucleo/reglas.ts';
 import type { Contexto } from './comunes.tsx';
 import { Pieza } from './pieza.tsx';
-import { Prioridades, Tabla } from './niveles.tsx';
+import { MiEquipo, Tabla } from './niveles.tsx';
 import { aguante } from '../nucleo/recomendar.ts';
-import { ARBOL, HABILIDADES } from './datos.ts';
+import { tiers, type Nivel } from '../nucleo/tiers.ts';
+import { ARBOL, DATOS, HABILIDADES } from './datos.ts';
 import { estimar, habilidadPrincipal } from '../nucleo/dano.ts';
-import { Barra, Gema, Icono, ICONO_CATEGORIA, iconoRanura, Titulo } from './visual.tsx';
+import { Barra, Gema, Icono, ICONO_CATEGORIA, iconoRanura, Letra, Titulo } from './visual.tsx';
 
 // Posición de cada hueco, con el mismo reparto que el inventario del juego: x, y, ancho y alto.
 const ANCHO = 716, ALTO = 626;
@@ -18,21 +19,13 @@ const HUECO: Partial<Record<Ranura, [number, number, number, number]>> = {
   w1: [10, 30, 146, 282], w2: [560, 30, 146, 282], helm: [285, 8, 146, 146], body: [285, 166, 146, 216], amulet: [458, 148, 74, 74], ring1: [184, 236, 74, 74], ring2: [458, 236, 74, 74],
   gloves: [112, 322, 146, 146], boots: [458, 322, 146, 146], belt: [285, 394, 146, 74], flask1: [170, 482, 74, 136], flask2: [472, 482, 74, 136], charm1: [256, 514, 64, 64], charm2: [326, 514, 64, 64], charm3: [396, 514, 64, 64],
 };
-type Nota = 'bien' | 'medio' | 'mal';
-function nota(f: FilaPieza | undefined): [Nota, string] | null {
-  if (!f || f.aunNo) return null;
-  if (!f.lineas.length) return /^Llevas/.test(f.resumen) ? ['bien', f.resumen] : ['medio', f.resumen];
-  const leidas = f.lineas.filter(l => l.estado !== 'sin-leer'), media = leidas.reduce((a, l) => a + Math.min(1, l.proporcion), 0) / Math.max(1, leidas.length);
-  return [media >= 0.8 ? 'bien' : media >= 0.25 ? 'medio' : 'mal', f.resumen];
-}
-const SIGNO: Record<Nota, string> = { bien: '✓', medio: '◐', mal: '!' };
-
 export function MiPersonaje({ ctx }: { ctx: Contexto }) {
   const { p, etapa, estado, img } = ctx, reglas = estado.ajustes.reglas;
   const [sel, setSel] = useState<Ranura | null>(null), [opcion, setOpcion] = useState<string | null>(null), arriba = useRef<HTMLDivElement>(null), [dos, setDos] = useState(false);
   const t = calcular(p), filas = useMemo(() => etapa ? compararEquipo(p, etapa) : [], [p, etapa]);
   const xs = useMemo(() => Object.fromEntries(explicar(p, reglas).map(x => [x.clave, x])), [p, reglas]);
   const tres = useMemo(() => mejoras(p, etapa, reglas).filter(m => m.categoria === 'bloqueo' || m.categoria === 'habilidades').slice(0, 3), [p, etapa, reglas]);
+  const ts = useMemo(() => tiers(p, etapa, DATOS), [p, etapa]), letra = (r: Ranura): Nivel | null => { const x = ts.find(t => t.ranura === r) ?? (r === 'w3' || r === 'w4' ? ts.find(t => t.ranura === (r === 'w3' ? 'w1' : 'w2')) : undefined); return x?.mia?.nivel ?? null; };
   const real = (r: Ranura): Ranura => dos && r === 'w1' ? 'w3' : dos && r === 'w2' ? 'w4' : r;
   const puesto = new Set(RANURAS.map(r => p.equipo[r]));
   const alijo = Object.values(p.objetos).filter(o => !puesto.has(o.id));
@@ -42,18 +35,18 @@ export function MiPersonaje({ ctx }: { ctx: Contexto }) {
         {(['w1', 'w2'] as const).map(a => <div key={a} class="sets" style={{ left: `${100 * HUECO[a]![0] / ANCHO}%`, width: `${100 * 146 / ANCHO}%` }}>{[false, true].map(x => <button key={String(x)} aria-pressed={dos === x} data-info={`Set de armas ${x ? 'II' : 'I'}|El juego te deja llevar dos parejas de armas y cambiar entre ellas.`} onClick={() => { setDos(x); setSel(null); }}>{x ? 'II' : 'I'}</button>)}</div>)}
         <div class="emblema" data-info={`${p.nombre}|${p.ascendencia || p.clase}, nivel ${p.nivel}${p.acto ? `, acto ${p.acto}` : ''}.`}><Icono n="personaje" t={58} /><b>{p.nivel}</b></div>
         {(Object.entries(HUECO) as [Ranura, [number, number, number, number]][]).map(([r0, [x, y, w, h]]) => {
-          const r = real(r0), o = p.objetos[p.equipo[r] ?? ''] ?? null, src = img(o), m = nota(filas.find(f => f.ranura === r));
-          return <button key={r0} class={`hueco-obj r-${o?.rareza ?? 'nada'}`} aria-pressed={sel === r} aria-label={`${NOMBRE_RANURA[r]}: ${o?.nombre ?? 'vacío'}${m ? `. ${m[1]}` : ''}`} data-objeto={o?.id} data-info={o ? undefined : `${NOMBRE_RANURA[r]}|No llevas nada aquí.`}
+          const r = real(r0), o = p.objetos[p.equipo[r] ?? ''] ?? null, src = img(o), m = letra(r);
+          return <button key={r0} class={`hueco-obj r-${o?.rareza ?? 'nada'}`} aria-pressed={sel === r} aria-label={`${NOMBRE_RANURA[r]}: ${o?.nombre ?? 'vacío'}${m ? `. Tier ${m}` : ''}`} data-objeto={o?.id} data-info={o ? undefined : `${NOMBRE_RANURA[r]}|No llevas nada aquí.`}
             style={{ left: `${100 * x / ANCHO}%`, top: `${100 * y / ALTO}%`, width: `${100 * w / ANCHO}%`, height: `${100 * h / ALTO}%` }} onClick={() => { setOpcion(null); setSel(sel === r ? null : r); }}>
-            {src ? <img src={src} alt="" /> : <Icono n={iconoRanura(r)} t={w > 80 ? 62 : 38} />}{m && <span class={`marca-obj b-${m[0]} ${w < 80 ? 'chica' : ''}`}>{SIGNO[m[0]]}</span>}</button>;
+            {src ? <img src={src} alt="" /> : <Icono n={iconoRanura(r)} t={w > 80 ? 62 : 38} />}{m && <Letra n={m} t={w < 80 ? 18 : 24} />}</button>;
         })}
         <Orbe clase="vida" v={t.hp} extra={t.es} x={xs.hp} /><Orbe clase="mana" v={t.m} />
       </section>
-      <div class="leyenda-obj peq suave"><span><i class="marca-obj b-bien">✓</i> Cerca de lo que pide la guía</span><span><i class="marca-obj b-medio">◐</i> A medias</span><span><i class="marca-obj b-mal">!</i> Lejos</span><span>Pasa el cursor para ver la ficha. Pulsa un hueco para ver opciones o cambiar la pieza.</span></div>
+      <p class="peq suave">La letra dice lo buena que es cada pieza para tu build: BIS es la mejor de tu nivel y D, la peor. Pulsa un hueco para ver sus tiers.</p>
         <ResumenDano ctx={ctx} /></div>
       <div class="pila">{sel ? <Pieza key={sel + opcion} inicial={opcion} ctx={ctx} r={sel} fila={filas.find(f => f.ranura === sel)} cerrar={() => setSel(null)} /> : <Estadisticas ctx={ctx} xs={xs} />}</div>
     </div>
-    <Prioridades ctx={ctx} abrir={(r, id) => { setDos(r === 'w3' || r === 'w4'); setOpcion(id); setSel(r); arriba.current?.scrollIntoView({ block: 'start' }); }} />
+    <MiEquipo ctx={ctx} ts={ts} abrir={(r, id) => { setDos(r === 'w3' || r === 'w4'); setOpcion(id); setSel(r); arriba.current?.scrollIntoView({ block: 'start' }); }} />
     {tres.length > 0 && <section class="pila"><Titulo i="gemas">Además, sin cambiar de pieza</Titulo>
       <div class="tres">{tres.map((m, i) => <button key={m.id} class="mejora" onClick={() => { ctx.verMejora(m.id); }}><span class="sello"><Icono n={ICONO_CATEGORIA[m.categoria]} t={24} /></span><span class="pila" style="gap:3px"><span class="orden">{i + 1}. {CATEGORIAS[m.categoria].nombre}</span><strong>{m.titulo}</strong><span class="suave">{m.corto}</span></span></button>)}</div></section>}
     {alijo.length > 0 && <section class="fila"><Icono n="alijo" t={24} c="naranja" /><span class="hueco">Tienes {alijo.length} objetos guardados sin usar.</span><button onClick={() => ctx.ir('alijo')}>Ver mi alijo</button></section>}

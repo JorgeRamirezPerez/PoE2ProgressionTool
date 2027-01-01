@@ -24,6 +24,16 @@ export interface Alternativa {
 /** Precios de únicos con su fecha; la clave es «nombre|base», en inglés. Los objetos raros no tienen ninguna fuente fiable. */
 export interface Precios { fecha: string; fuente: string; divinoEnExaltados: number; valores: Record<string, { texto: string; exaltados: number; anuncios: number }> }
 
+/** Un archivo de precios que llega de fuera. null si no tiene el formato esperado. */
+export function leerPrecios(json: string): Precios | null {
+  try {
+    const x = JSON.parse(json) as Precios;
+    const bien = typeof x?.fecha === 'string' && !Number.isNaN(Date.parse(x.fecha)) && typeof x.fuente === 'string' && typeof x.divinoEnExaltados === 'number' && !!x.valores && typeof x.valores === 'object'
+      && Object.values(x.valores).every(v => typeof v?.texto === 'string' && typeof v.exaltados === 'number' && typeof v.anuncios === 'number');
+    return bien ? x : null;
+  } catch { return null; }
+}
+
 const RES = ['f', 'c', 'l'] as const;
 const clavesDe = (v: Valores) => Object.keys(v) as Clave[];
 const mismas = (a: (Clave | null)[], b: Clave[]) => a.length === b.length && b.every(k => a.includes(k));

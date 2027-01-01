@@ -2,7 +2,7 @@ import { render } from 'preact';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { abrirEstado, conEtapas, estadoInicial, etapaActual, importarPersonaje, nuevoPersonaje, type Estado } from '../nucleo/estado.ts';
 import { leerBuild, type Etapa } from '../nucleo/build.ts';
-import { guardarObjeto, ranurasPara } from '../nucleo/personaje.ts';
+import { guardarObjeto, NOMBRE_RANURA, ranurasPara } from '../nucleo/personaje.ts';
 import { leerObjeto, separarObjetos } from '../nucleo/objetos.ts';
 import { Aviso, type Contexto, type ModoAlijo, type Pantalla, type Prueba } from './comunes.tsx';
 import { MiBuild } from './mibuild.tsx';
@@ -12,7 +12,8 @@ import { Alijo } from './alijo.tsx';
 import { Ajustes } from './ajustes.tsx';
 import { MiPersonaje } from './personaje.tsx';
 import { Dano } from './dano.tsx';
-import { CATALOGO } from './datos.ts';
+import { CATALOGO, DATOS } from './datos.ts';
+import { bisDe, cambiosBis } from '../nucleo/tiers.ts';
 import { buscarBase } from '../nucleo/catalogo.ts';
 import { Globo, Icono, type Imagen } from './visual.tsx';
 
@@ -36,6 +37,7 @@ function App() {
   useEffect(() => {
     void window.vigia.arrancar().then(a => {
       const e = a.estado ? abrirEstado(a.estado) : estadoInicial();
+      if (a.precios) DATOS.precios = a.precios;
       guardado.current = JSON.stringify(e);
       setEstado(e); setTeclas(a.teclasFallidas); setVersion(a.version); setImagenes(a.imagenes);
       if (a.aviso) setAviso([a.aviso]);
@@ -57,6 +59,13 @@ function App() {
     const r = setTimeout(() => { guardado.current = s; void window.vigia.guardar(estado).then(x => { setTeclas(x.teclasFallidas); if (x.error) setAviso([x.error]); }); }, 200);
     return () => clearTimeout(r);
   }, [estado]);
+  // El BIS solo se vuelve a mirar si cambian tu nivel, la etapa de la guía o los datos.
+  const etapa = estado && etapaActual(estado), nivel = estado?.personaje?.nivel;
+  useEffect(() => {
+    if (!estado?.personaje || !etapa) return;
+    const ahora = bisDe(estado.personaje, etapa, DATOS), nuevos = cambiosBis(estado.bis, ahora);
+    if (nuevos) setEstado(e => e && { ...e, bis: ahora, avisosBis: nuevos.length ? nuevos : e.avisosBis });
+  }, [nivel, etapa?.id, estado?.personaje?.nombre]);
   useEffect(() => { if (!tostada) return; const r = setTimeout(() => setTostada(null), 7000); return () => clearTimeout(r); }, [tostada]);
 
   const cambiar = useCallback((f: (e: Estado) => Estado, mensaje?: string) => {
@@ -135,6 +144,7 @@ function App() {
         <main class="cuerpo" ref={cuerpo}><div class="ancho">
           {pantalla === 'personaje' && <header class="quien"><h1>{ctx.p.nombre}</h1><span class="suave">{ctx.p.ascendencia || ctx.p.clase} de nivel {ctx.p.nivel}{ctx.p.acto ? `, acto ${ctx.p.acto}` : ''}</span><span class="hueco" />{ctx.etapa && <button class="guia" data-info="Tu build|La etapa de la guía que corresponde a tu nivel." onClick={() => setPantalla('mejoras')}><Icono n="guia" t={18} /> {ctx.etapa.nombre}</button>}</header>}
           {avisos}
+          {estado.avisosBis.length > 0 && <Aviso><div class="fila"><div class="hueco"><b>Ha cambiado el BIS de tu nivel</b>{estado.avisosBis.map(c => <p key={c.ranura}>{NOMBRE_RANURA[c.ranura]}: {c.soloGrados ? `${c.ahora}, que ya puede salir mejor.` : `antes ${c.antes}; ahora ${c.ahora}.`}</p>)}</div><button onClick={() => cambiar(e => ({ ...e, avisosBis: [] }))}>Entendido</button></div></Aviso>}
           {teclas.length > 0 && <Aviso mal>Otro programa ya usa estas teclas: {teclas.join(', ')}. <button class="enlace" onClick={() => setPantalla('ajustes')}>Elegir otras</button></Aviso>}
           {alijo.activo && pantalla !== 'alijo' && <Aviso>Modo alijo activo: lo que copies se guarda en la lista. <button class="enlace" onClick={() => setPantalla('alijo')}>Ver mi alijo</button></Aviso>}
           {pantalla === 'personaje' ? <MiPersonaje ctx={ctx} /> : pantalla === 'dano' ? <Dano ctx={ctx} /> : pantalla === 'probar' ? <Probar ctx={ctx} abrir={abrirObjeto} /> : pantalla === 'alijo' ? <Alijo ctx={ctx} leer={guardarEnAlijo} /> : pantalla === 'numeros' ? <Numeros ctx={ctx} /> : pantalla === 'ajustes' ? <Ajustes ctx={ctx} version={version} /> : <MiBuild ctx={ctx} sub={pantalla} importar={importar} />}

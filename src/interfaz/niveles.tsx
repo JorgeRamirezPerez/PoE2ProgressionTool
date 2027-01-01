@@ -1,6 +1,8 @@
-// Niveles de S a D: la lista de cambios, por qué ayuda cada uno a esta build y la tabla con todas las estadísticas.
+// Tiers de cada pieza, por qué ayuda un cambio a esta build y la tabla con todas las estadísticas.
+// Motivos: por qué ayuda cada uno a esta build y la tabla con todas las estadísticas.
 import { useMemo, useState } from 'preact/hooks';
-import { juntos, NIVELES, prioridades, REGLA, tabla, type Enlace, type Evaluacion, type Motivo, type Recomendacion } from '../nucleo/recomendar.ts';
+import { evaluar, tabla, type Enlace, type FilaTabla, type Motivo } from '../nucleo/recomendar.ts';
+import { REGLA, type Calificada, type TierHueco } from '../nucleo/tiers.ts';
 import { NOMBRE_RANURA, type Ranura } from '../nucleo/personaje.ts';
 import { redondear } from '../nucleo/modificadores.ts';
 import type { Objeto } from '../nucleo/objetos.ts';
@@ -10,36 +12,35 @@ import { Icono, Letra, Mini, Titulo } from './visual.tsx';
 
 const es = (n: number, d = 2) => redondear(n, d).toLocaleString('es', { useGrouping: 'always' } as Intl.NumberFormatOptions);
 const conSigno = (n: number) => `${n > 0 ? '+' : '−'}${es(Math.abs(n), 1)} %`;
-const QUE: Record<(typeof NIVELES)[number], string> = { S: 'Lo primero', A: 'Muy buenos', B: 'Buenos', C: 'Ayudan un poco', D: 'No compensan' };
 const FACIL = { 1: ['fácil de conseguir', 'bien'], 2: ['dificultad media', 'medio'], 3: ['difícil de conseguir', 'mal'] } as const;
 const DE: Record<Enlace['tipo'], [string, string]> = { pasiva: ['Tu pasiva', 'arbol'], pieza: ['Tu pieza', 'bolsa'], habilidad: ['Tu habilidad', 'gema'], guia: ['La guía', 'guia'], tu: ['Tú', 'personaje'] };
-const Cifra = ({ n, que }: { n: number | null; que: string }) => n ? <span><b class={n > 0 ? 'bien' : 'mal'}>{conSigno(n)}</b> {que}</span> : null;
 
-export function Prioridades({ ctx, abrir }: { ctx: Contexto; abrir(r: Ranura, id: string): void }) {
-  const { p, etapa } = ctx, xs = useMemo(() => prioridades(p, etapa, DATOS), [p, etapa]);
-  const ya = xs.filter((x, i) => x.cuando === 'ya' && xs.findIndex(y => y.ranura === x.ranura && y.cuando === 'ya') === i), todo = useMemo(() => juntos(p, ya.filter(x => !x.incompleta), DATOS), [xs]);
-  if (!xs.length) return null;
-  let i = 0;
-  const Carta = ({ x, n }: { x: Recomendacion; n: number }) => <button class="cambio" onClick={() => abrir(x.ranura, x.id)}>
-    <Mini o={x.objeto} ranura={x.ranura} img={ctx.img} t={44} /><span class="cambio-t"><span class="suave peq">{n}. {NOMBRE_RANURA[x.ranura]}{x.alternativa && <> · <span class={FACIL[x.alternativa.facilidad][1]}>{FACIL[x.alternativa.facilidad][0]}</span></>}{x.alternativa?.precio && ` · ${x.alternativa.precio.texto}`}</span><strong>{x.titulo}</strong>
-      <span class="cambio-d"><Cifra n={x.dano} que="daño" /><Cifra n={x.aguante} que="aguante elemental" />{x.incompleta && <span class="medio">daño sin calcular</span>}</span>
-      {x.cuando === 'futuro' ? <span class="peq medio">{x.antes ? `Primero ponte: ${x.antes}` : x.bloqueos[0]}</span> : !x.alternativa && <span class="peq bien">Ya la tienes</span>}</span></button>;
-  return <section class="pila"><Titulo i="mejoras" sub="Pulsa un cambio para ver por qué ayuda a tu build y con qué se combina.">Qué cambiar primero</Titulo>
-    <div class="niveles">{NIVELES.map(n => { const ys = xs.filter(x => x.nivel === n); return ys.length > 0 && <div class="nivel" key={n}><div class="nivel-c"><Letra n={n} t={42} /><span class="peq suave">{QUE[n]}</span></div><div class="nivel-l">{ys.map(x => <Carta key={x.ranura + x.id} x={x} n={++i} />)}</div></div>; })}</div>
-    {todo && todo.puestas.length > 1 && <p>Con los mejores {todo.puestas.length} a la vez, uno por hueco: {[todo.dano && `${conSigno(todo.dano)} de daño`, todo.aguante && `${conSigno(todo.aguante)} de aguante`].filter(Boolean).join(' y ')}.{todo.fuera.length > 0 && ` Fuera de la cuenta, porque dejarían una pieza sin sus requisitos: ${todo.fuera.join(', ')}.`}</p>}
-    <details><summary class="peq">Cómo se decide la letra</summary><p class="peq suave" style="margin-top:8px">{REGLA} El aguante junta vida, escudo y resistencias. Son reglas de Vigía, no del juego.</p></details></section>;
+export const nombreCorto = (x: Calificada) => x.de === 'catalogo' ? x.titulo : `${x.titulo}${x.de === 'puesta' ? ', la que llevas' : ', ya la tienes'}`;
+/** Cómo está cada pieza que llevas: su letra, el BIS de su hueco y qué ponerte mientras tanto. Las peores, primero. */
+export function MiEquipo({ ctx, ts, abrir }: { ctx: Contexto; ts: TierHueco[]; abrir(r: Ranura, id: string | null): void }) {
+  if (!ts.length) return null;
+  const xs = [...ts].sort((a, b) => (a.mia ? a.mia.pct ?? 101 : -1) - (b.mia ? b.mia.pct ?? 101 : -1));
+  const Celda = ({ x, r }: { x: Calificada; r: Ranura }) => <button class="pieza-tier" onClick={() => abrir(r, x.id)}><Letra n={x.nivel} duda={x.dudas.length > 0} t={26} /><Mini o={x.objeto} ranura={r} img={ctx.img} t={36} /><span><b>{x.titulo}</b>{x.alternativa ? <span class="peq suave"><span class={FACIL[x.alternativa.facilidad][1]}>{FACIL[x.alternativa.facilidad][0]}</span>{x.alternativa.precio && `, ${x.alternativa.precio.texto}`}</span> : <span class="peq bien">Ya la tienes</span>}{x.falta.length > 0 && <span class="peq medio">Te falta {x.falta.join(' y ')}</span>}</span></button>;
+  return <section class="pila"><Titulo i="mejoras" sub="La letra dice lo buena que es cada pieza para tu build. Las que más conviene cambiar van primero.">Cómo está tu equipo</Titulo>
+    <div class="equipo-tiers"><div class="cabecera peq suave"><span>Lo que llevas</span><span>Mientras tanto</span><span>BIS de tu nivel</span></div>
+      {xs.map(t => <div class="fila-tier" key={t.ranura}><button class="pieza-tier mia" onClick={() => abrir(t.ranura, null)}><Letra n={t.mia ? t.mia.nivel : 'D'} duda={!!t.mia?.dudas.length} t={38} /><Mini o={t.mia?.objeto ?? null} ranura={t.ranura} img={ctx.img} t={42} /><span><span class="peq suave">{NOMBRE_RANURA[t.ranura]}</span><b>{t.mia?.titulo ?? 'Vacío'}</b><span class="peq suave">{t.mia?.nivel === 'BIS' ? 'Es la mejor de tu nivel' : t.mia?.pct != null ? `Da el ${t.mia.pct} % del BIS` : t.mia ? 'No es la que pide la guía' : 'No llevas nada'}</span></span></button>
+        {t.mientras ? <Celda x={t.mientras} r={t.ranura} /> : <span class="suave peq vacia">{t.mia?.nivel === 'BIS' ? 'No hace falta' : 'Ve directo al BIS'}</span>}
+        {t.bis && t.bis !== t.mia ? <Celda x={t.bis} r={t.ranura} /> : <span class="bien peq vacia">{t.mia?.nivel === 'BIS' ? 'Ya lo llevas' : 'Sin datos'}</span>}</div>)}</div>
+    <Regla /></section>;
 }
+export const Regla = () => <details><summary class="peq">Cómo se decide la letra</summary><p class="peq suave" style="margin-top:8px">{REGLA} El aguante junta vida, escudo y resistencias. Con un «?», la pieza tiene un efecto que no sé calcular y puede valer más.</p></details>;
 
 function LineaMotivo({ m }: { m: Motivo }) {
   return <div class={`motivo uso-${m.uso}`}><Icono n={m.icono} t={20} c={`c-${m.icono}`} /><div class="motivo-t"><div class="fila" style="gap:8px"><b>{m.que}</b><span class="num suave">{m.antes} ▸ <b class={m.bueno ? 'bien' : 'mal'}>{m.despues}</b></span>{m.dano ? <span class={`peq ${m.dano > 0 ? 'bien' : 'mal'}`}>{conSigno(m.dano)} de daño</span> : null}{m.uso === 'nada' && <span class="peq suave">{m.bueno ? 'apenas te sirve' : 'no la echarás en falta'}</span>}</div>
     <p class="peq suave">{m.porque}</p>
     {m.con.length > 0 && <div class="enlaces">{m.con.map(c => <span key={c.tipo + c.nombre} class={c.tipo === 'guia' ? 'guia' : ''} data-info={`${DE[c.tipo][0]}: ${c.nombre}|${c.detalle}`}><Icono n={DE[c.tipo][1]} t={14} /> {c.nombre}</span>)}</div>}</div></div>;
 }
-/** Vista sencilla: la letra, lo más importante y con qué se combina. El botón abre todo lo demás. */
-export function PorQue({ ctx, r, o, x }: { ctx: Contexto; r: Ranura; o: Objeto; x: Evaluacion }) {
+/** Vista sencilla: lo más importante y con qué se combina. El botón abre todo lo demás. */
+export function PorQue({ ctx, r, o }: { ctx: Contexto; r: Ranura; o: Objeto }) {
+  const x = useMemo(() => evaluar(ctx.p, ctx.etapa, r, o, DATOS), [ctx.p, ctx.etapa, r, o]);
   const [todo, setTodo] = useState(false), gana = x.motivos.filter(m => m.bueno), pierde = x.motivos.filter(m => !m.bueno), corta = <T,>(xs: T[], n: number) => todo ? xs : xs.slice(0, n);
   const faltan = x.motivos.length - corta(gana, 3).length - corta(pierde, 2).length;
-  return <div class="pila" style="gap:10px"><div class="fila nota"><Letra n={x.nivel} duda={x.incompleta} t={38} /><span class="hueco">{x.frase}</span></div>
+  return <div class="pila" style="gap:10px"><p><b>Frente a la que llevas:</b> {x.frase}</p>
     {x.bloqueos.map(b => <Aviso mal key={b}>{b}</Aviso>)}
     {gana.length > 0 && <div><h4 class="peq suave">Qué ganas y con qué se combina</h4>{corta(gana, 3).map(m => <LineaMotivo key={m.clave} m={m} />)}</div>}
     {pierde.length > 0 && <div><h4 class="peq suave">Qué pierdes</h4>{corta(pierde, 2).map(m => <LineaMotivo key={m.clave} m={m} />)}</div>}
@@ -49,8 +50,11 @@ export function PorQue({ ctx, r, o, x }: { ctx: Contexto; r: Ranura; o: Objeto; 
     <div><button aria-expanded={todo} onClick={() => setTodo(!todo)}>{todo ? 'Ver solo lo principal' : `Ver el detalle completo${faltan > 0 ? ` (${faltan} cambios más)` : ''}`}</button></div>
     {todo && <Tabla ctx={ctx} r={r} o={o} />}</div>;
 }
+/** Lo que cambia, a la vista. Lo que queda igual, resumido y plegado. */
 export function Tabla({ ctx, r, o }: { ctx: Contexto; r: Ranura; o: Objeto | null }) {
   const gs = useMemo(() => tabla(ctx.p, r, o, DATOS), [ctx.p, r, o]), v = (n: number, u: string) => `${es(n)}${u === '%' ? ' %' : u}`;
-  return <table class="tabla-est"><thead><tr><th>Estadística</th><th class="n">{o ? 'Ahora' : 'Tienes'}</th>{o && <><th class="n">Con el cambio</th><th class="n">Diferencia</th></>}</tr></thead>
-    {gs.map(g => <tbody key={g.nombre}><tr><th class="suave" colSpan={o ? 4 : 2}>{g.nombre}</th></tr>{g.filas.map(f => { const d = redondear(f.despues - f.antes, 2); return <tr key={f.clave} class={o && !d ? 'igual' : ''}><td><Icono n={f.icono} t={16} c={`c-${f.icono}`} /> {f.que}</td><td class="n">{v(f.antes, f.u)}</td>{o && <><td class="n">{v(f.despues, f.u)}</td><td class={`n ${d > 0 ? 'bien' : d < 0 ? 'mal' : 'suave'}`}>{d ? `${d > 0 ? '▲ +' : '▼ −'}${v(Math.abs(d), f.u)}` : 'igual'}</td></>}</tr>; })}</tbody>)}</table>;
+  const cambia = (f: FilaTabla) => !o || redondear(f.despues - f.antes, 2) !== 0, igual = gs.flatMap(g => g.filas).filter(f => !cambia(f));
+  return <div class="pila" style="gap:10px"><table class="tabla-est"><thead><tr><th>Estadística</th><th class="n">{o ? 'Ahora' : 'Tienes'}</th>{o && <><th class="n">Con el cambio</th><th class="n">Diferencia</th></>}</tr></thead>
+    {gs.filter(g => g.filas.some(cambia)).map(g => <tbody key={g.nombre}><tr><th class="suave" colSpan={o ? 4 : 2}>{g.nombre}</th></tr>{g.filas.filter(cambia).map(f => { const d = redondear(f.despues - f.antes, 2); return <tr key={f.clave}><td><Icono n={f.icono} t={16} c={`c-${f.icono}`} /> {f.que}</td><td class="n">{v(f.antes, f.u)}</td>{o && <><td class="n">{v(f.despues, f.u)}</td><td class={`n ${d > 0 !== !!f.menos ? 'bien' : 'mal'}`}>{d > 0 ? '▲ +' : '▼ −'}{v(Math.abs(d), f.u)}</td></>}</tr>; })}</tbody>)}</table>
+    {igual.length > 0 && <details><summary class="peq suave">{igual.length} estadísticas quedan igual</summary><p class="peq suave iguales">{igual.map(f => <span key={f.clave}><Icono n={f.icono} t={14} c={`c-${f.icono}`} /> {f.que} {v(f.antes, f.u)}</span>)}</p></details>}</div>;
 }

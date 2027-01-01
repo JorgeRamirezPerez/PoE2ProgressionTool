@@ -1,6 +1,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { aguante, CORTES, evaluar, juntos, mejorHueco, nivelDe, tabla, type DatosDano } from '../src/nucleo/recomendar.ts';
+import { readFileSync } from 'node:fs';
+import { aguante, evaluar, tabla, type Datos } from '../src/nucleo/recomendar.ts';
+import { bisDe, cambiosBis, CORTES, letraDe, mejorHueco, tierDe, tiers } from '../src/nucleo/tiers.ts';
+import { leerPrecios } from '../src/nucleo/alternativas.ts';
+import { abrirEstado, estadoInicial } from '../src/nucleo/estado.ts';
 import { calcular, guardarObjeto, medir, quitarObjeto } from '../src/nucleo/personaje.ts';
 import { dudasDe } from '../src/nucleo/dano.ts';
 import { leerObjeto } from '../src/nucleo/objetos.ts';
@@ -9,16 +13,47 @@ import { ARBOL, BUILD, ejemplo } from './ejemplo.ts';
 
 const golpe = { nombre: 'Golpe', niveles: [1, 2], velocidad: 0, area: false, melee: true, proyectil: false, dosArmas: { dano: 0, velocidad: 0, emboscada: 0 }, porUso: false };
 const arbol = structuredClone(ARBOL); arbol.nodos.gran!.s = ['20% increased Attack Damage']; arbol.nodos.gran!.n = 'Filo'; arbol.nodos.b1!.s = ['15% increased Evasion Rating']; arbol.nodos.b1!.n = 'Sombra';
-const D: DatosDano = { arbol, habilidades: { fuente: '', commit: '', habilidades: { Golpe: golpe } } }, etapa = leerBuild(BUILD, 'x.build');
+const D: Datos = { catalogo: JSON.parse(readFileSync(new URL('../src/datos/catalogo.json', import.meta.url), 'utf8')), precios: null, arbol, habilidades: { fuente: '', commit: '', habilidades: { Golpe: golpe } } }, etapa = leerBuild(BUILD, 'x.build');
 const p = () => { const q = ejemplo(); q.habilidades = [{ nombre: 'Golpe', nivel: 1, soportes: [] }]; q.gemas = { Golpe: { s: 33 } }; q.pasivas = { gran: 0 }; return q; };
 const anillo = (...l: string[]) => leerObjeto(`Clase de objeto: Anillos\nRareza: Raro\nAro nuevo\nAmethyst Ring\n--------\n${l.join('\n')}\n`, 'nuevo');
 const ver = (o: ReturnType<typeof anillo>, q = p()) => evaluar(q, etapa, 'ring1', o, D);
 
-test('los niveles salen de los puntos y los puntos de sus tres partes', () => {
-  for (const [n, x] of Object.entries(CORTES)) { assert.equal(nivelDe(x), n); assert.notEqual(nivelDe(x - 0.1), n); }
-  assert.equal(nivelDe(-20), 'D');
+test('el cambio suma daño, aguante y cercanía a la guía', () => {
   const x = ver(anillo('+100 a la vida máxima', 'Agrega de 5 a 7 de daño físico a los ataques'));
   assert.ok(x.dano! > 0 && x.aguante > 0 && x.guia > 0); assert.ok(Math.abs(x.puntos - (x.dano! + x.aguante + x.guia)) < 0.11); assert.equal(x.cuando, 'ya');
+});
+test('la letra puntúa la pieza frente al BIS, con la tuya dentro de la misma lista', () => {
+  for (const [n, x] of Object.entries(CORTES)) { assert.equal(letraDe(x), n); assert.notEqual(letraDe(x - 0.1), n); }
+  const t = tierDe(p(), etapa, 'ring1', D);
+  assert.equal(t.opciones[0], t.bis); assert.equal(t.bis!.pct, 100); assert.equal(t.opciones.filter(x => x.nivel === 'BIS').length, 1);
+  assert.equal(t.mia!.id, 'anilloA'); assert.ok(t.opciones.includes(t.mia!)); assert.ok(['C', 'D'].includes(t.mia!.nivel!));
+  assert.deepEqual(t.opciones.map(x => x.valor), t.opciones.map(x => x.valor).sort((a, b) => b - a));
+  assert.ok(t.mientras!.pct! > t.mia!.pct!);
+});
+test('ponerse otra pieza no cambia la letra de las demás del hueco', () => {
+  const q = p(), a = tierDe(q, etapa, 'ring1', D), b = tierDe({ ...q, equipo: { ...q.equipo, ring1: 'mejorAnillo' } }, etapa, 'ring1', D), letra = (t: typeof a, id: string) => t.opciones.find(x => x.id === id)!.nivel;
+  assert.equal(b.mia!.id, 'mejorAnillo'); for (const id of ['mejorAnillo', 'otroAnillo', 'anilloA']) assert.equal(letra(a, id), letra(b, id));
+});
+test('si lo tuyo gana a todo lo que se puede conseguir, el BIS es lo tuyo', () => {
+  const q = p(); q.objetos.top = { ...anillo('+400 a la vida máxima', 'Agrega de 50 a 70 de daño físico a los ataques'), id: 'top' }; q.equipo.ring1 = 'top';
+  const t = tierDe(q, etapa, 'ring1', D); assert.equal(t.mia!.nivel, 'BIS'); assert.equal(t.bis, t.mia); assert.equal(t.mientras, null);
+});
+test('las armas se puntúan sin dejar la mano vacía', () => { const t = tierDe(p(), etapa, 'w2', D); assert.ok(t.mia!.partes.dano! > 0 && t.mia!.partes.dano! < 400); assert.ok(t.bis!.valor >= t.mia!.valor); });
+test('sin piezas guardadas también hay BIS y opciones en cada hueco de la guía', () => {
+  const q = p(); q.objetos = {}; q.equipo = {}; q.equipoPanel = {};
+  const ts = tiers(q, etapa, D); assert.ok(ts.length > 3); for (const t of ts.filter(t => t.ranura !== 'boots')) { assert.equal(t.mia, null); assert.ok(t.bis, t.ranura); }
+});
+test('avisa del BIS nuevo solo al cambiar el nivel, la etapa o los datos', () => {
+  const q = p(), a = bisDe(q, etapa, D); assert.deepEqual(cambiosBis(null, a), []);
+  assert.equal(cambiosBis(a, bisDe({ ...q, equipo: { ...q.equipo, ring1: 'mejorAnillo' } }, etapa, D)), null);
+  const c = cambiosBis(a, bisDe({ ...q, nivel: 65 }, etapa, D))!; assert.ok(c.length > 0);
+  // Se conserva al guardar y abrir.
+  const e = { ...estadoInicial(), personaje: q, bis: a, avisosBis: c }, f = abrirEstado(JSON.stringify(e)); assert.deepEqual(f.bis, a); assert.deepEqual(f.avisosBis, c);
+  assert.equal(abrirEstado(JSON.stringify({ ...e, bis: 'x' })).bis, null);
+});
+test('los precios que llegan de fuera se comprueban', () => {
+  const x = { fecha: '2027-01-02T00:00:00Z', fuente: 'x', divinoEnExaltados: 1, valores: { 'A|B': { texto: '1', exaltados: 1, anuncios: 2 } } };
+  assert.deepEqual(leerPrecios(JSON.stringify(x)), x); for (const y of ['', '{}', 'null', JSON.stringify({ ...x, fecha: 'ayer' }), JSON.stringify({ ...x, valores: { a: 1 } })]) assert.equal(leerPrecios(y), null);
 });
 test('el aguante cuenta vida, escudo y resistencias, con tope de 75 %', () => {
   const t = calcular(p()); assert.ok(Math.abs(aguante({ ...t, hp: 900, es: 100, f: 50, c: 50, l: 50 }) - 2000) < 1e-6);
@@ -42,13 +77,12 @@ test('un dato desconocido no baja la nota: se avisa', () => {
 test('si rompe un requisito, queda para más adelante y dice cuál', () => {
   const q = p(), x = evaluar(q, etapa, 'helm', leerObjeto('Clase de objeto: Cascos\nRareza: Raro\nGorro\nTribal Mask\n--------\nRequiere: Nivel 30, 90 Des\n--------\n+80 a la vida máxima\n', 'gorro'), D);
   assert.equal(x.cuando, 'futuro'); assert.match(x.bloqueos.join(), /Gorro pide 90 de destreza/);
-  assert.deepEqual(juntos(q, [{ id: 'gorro', ranura: 'helm', titulo: 'Gorro', objeto: leerObjeto('Clase de objeto: Cascos\nRareza: Raro\nGorro\nTribal Mask\n--------\nRequiere: Nivel 30, 90 Des\n--------\n+80 a la vida máxima\n', 'gorro') }], D)!.fuera, ['Gorro']);
 });
-test('el alijo: elige el mejor hueco y no puntúa lo que no es de la build', () => {
-  const q = p(); assert.ok(['ring1', 'ring2'].includes(mejorHueco(q, etapa, q.objetos.mejorAnillo!, D)!.ranura));
+test('el alijo: elige el hueco donde más mejora y no puntúa lo que no es de la build', () => {
+  const q = p(), x = mejorHueco(q, etapa, q.objetos.mejorAnillo!, D)!; assert.ok(['ring1', 'ring2'].includes(x.ranura)); assert.ok(x.mejora); assert.ok(x.x.pct! > x.mia!.pct!);
   assert.equal(mejorHueco(q, etapa, leerObjeto('Clase de objeto: Arcos\nRareza: Normal\nCrude Bow\n--------\nDaño físico: 6-9\nAtaques por segundo: 1.20\n', 'arco'), D), null);
-  // Al cambiar lo que llevas, la nota se vuelve a calcular.
-  const antes = mejorHueco(q, etapa, q.objetos.mejorAnillo!, D)!.nota.puntos, r = { ...q, equipo: { ...q.equipo, ring1: 'otroAnillo', ring2: 'otroAnillo' } }; assert.notEqual(mejorHueco(r, etapa, q.objetos.mejorAnillo!, D)!.nota.puntos, antes);
+  // Un objeto recién copiado, aún sin guardar.
+  assert.ok(mejorHueco(q, etapa, { ...anillo('+90 a la vida máxima'), id: '' }, D)!.x.pct! > 0);
 });
 test('guardar y quitar del alijo sin perder lo que usan las mediciones', () => {
   const g = guardarObjeto(p(), { ...anillo('+10 a la vida máxima'), donde: 'Alijo, pestaña Joyas' }); assert.equal(g.p.objetos[g.id]!.donde, 'Alijo, pestaña Joyas'); assert.ok(guardarObjeto(g.p, anillo('+10 a la vida máxima')).repetido);

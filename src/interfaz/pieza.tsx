@@ -1,16 +1,16 @@
 // Una ranura abierta: lo que llevas, opciones para cambiarlo con lo que ganas y pierdes, y el editor de la pieza.
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
-import { cambios, conPieza, guardarObjeto, NOMBRE_RANURA, RANURAS, ranurasPara, requisitos, ATRIBUTO, type Equipo, type Personaje, type Ranura } from '../nucleo/personaje.ts';
+import { cambios, conPieza, guardarObjeto, NOMBRE_RANURA, ranurasPara, requisitos, ATRIBUTO, type Equipo, type Personaje, type Ranura } from '../nucleo/personaje.ts';
 import { ESTADISTICAS, redondear } from '../nucleo/modificadores.ts';
 import { leerObjeto, separarObjetos, type Objeto } from '../nucleo/objetos.ts';
-import { alternativas, type Alternativa } from '../nucleo/alternativas.ts';
+import type { Alternativa } from '../nucleo/alternativas.ts';
 import { afijosDe, buscarBase, conTirada, gradoDe, mejorTier, montar, type Afijo, type Base } from '../nucleo/catalogo.ts';
 import { dudasDe, estimar, habilidadPrincipal } from '../nucleo/dano.ts';
-import { evaluar, type Evaluacion } from '../nucleo/recomendar.ts';
+import { NIVELES, tierDe, type Calificada } from '../nucleo/tiers.ts';
 import type { FilaPieza } from '../nucleo/comparar.ts';
 import { Aviso, LineasGuia, Nombre, type Contexto } from './comunes.tsx';
-import { ARBOL, CATALOGO, DATOS, HABILIDADES, PRECIOS } from './datos.ts';
-import { PorQue } from './niveles.tsx';
+import { ARBOL, CATALOGO, DATOS, HABILIDADES } from './datos.ts';
+import { PorQue, Regla } from './niveles.tsx';
 import { FichaObjeto, Icono, iconoClave, iconoTexto, Letra, Mini } from './visual.tsx';
 
 const es = (n: number, d = 1) => redondear(n, d).toLocaleString('es', { useGrouping: 'always' } as Intl.NumberFormatOptions);
@@ -41,48 +41,47 @@ export function Diferencias({ p, r, o }: { p: Personaje; r: Ranura; o: Objeto })
 
 const TIPO: Record<Alternativa['tipo'], string> = { guia: 'La que pide la build', rara: 'Objeto raro', unica: 'Objeto único', basica: 'Base' };
 const FACIL = { 1: ['Fácil', 'bien'], 2: ['Media', 'medio'], 3: ['Difícil', 'mal'] } as const;
-interface Opcion { id: string; titulo: string; etiqueta: string; objeto: Objeto | null; alt: Alternativa | null; nota: Evaluacion | null }
+interface Opcion { id: string; titulo: string; etiqueta: string; objeto: Objeto; alt: Alternativa | null; x: Calificada | null }
 
 export function Pieza({ ctx, r, fila, cerrar, inicial = null }: { ctx: Contexto; r: Ranura; fila: FilaPieza | undefined; cerrar(): void; inicial?: string | null }) {
   const { p, img, etapa } = ctx, o = p.objetos[p.equipo[r] ?? ''] ?? null;
   const [ver, setVer] = useState<string | null>(inicial), [editar, setEditar] = useState<Objeto | 'actual' | null>(null), [fichaMia, setFichaMia] = useState(false);
-  const opciones = useMemo((): Opcion[] => {
-    const puesto = new Set(RANURAS.map(x => p.equipo[x])), alts = etapa ? alternativas(p, etapa, r, CATALOGO, PRECIOS) : [];
-    const mias = Object.values(p.objetos).filter(x => !puesto.has(x.id) && encaja(x, r)).map((x): Opcion => ({ id: x.id, titulo: x.nombre, etiqueta: 'Ya la tienes', objeto: x, alt: null, nota: evaluar(p, etapa, r, x, DATOS) }));
-    const de = (a: Alternativa): Opcion => ({ id: a.id, titulo: a.titulo, etiqueta: TIPO[a.tipo], objeto: a.objeto, alt: a, nota: a.objeto ? evaluar(p, etapa, r, a.objeto, DATOS) : null });
-    // La de la guía siempre arriba; el resto, de la que más ayuda a la que menos.
-    return [...alts.slice(0, 1).map(de), ...[...mias, ...alts.slice(1).map(de)].sort((a, b) => b.nota!.puntos - a.nota!.puntos)];
-  }, [p, etapa, r]);
-  const sel = opciones.find(x => x.id === ver) ?? null;
+  const t = useMemo(() => tierDe(p, etapa, r, DATOS), [p, etapa, r]);
+  const de = (x: Calificada): Opcion => ({ id: x.id, titulo: x.titulo, etiqueta: x.de === 'puesta' ? 'Lo que llevas' : x.de === 'tuya' ? 'Ya la tienes' : TIPO[x.alternativa!.tipo], objeto: x.objeto, alt: x.alternativa, x });
+  const grupos = [...NIVELES, null].map(n => ({ n, xs: t.opciones.filter(x => x.nivel === n).map(de) })).filter(g => g.xs.length), otra = t.futuro?.alternativa;
+  const futura: Opcion | null = otra?.objeto ? { id: otra.id, titulo: t.futuro!.titulo, etiqueta: `Más adelante, nivel ${t.futuro!.nivel}`, objeto: otra.objeto, alt: otra, x: null } : null;
+  const fila1 = (x: Opcion) => <Fila key={x.id} x={x} ctx={ctx} r={r} sel={ver === x.id} pulsar={() => setVer(ver === x.id ? null : x.id)}>{ver === x.id && <Detalle x={x} ctx={ctx} r={r} fila={fila} editar={setEditar} poner={poner} />}</Fila>;
   const poner = (x: Objeto) => { ctx.personaje(q => { const g = guardarObjeto(q, x), id = x.id && q.objetos[x.id] ? x.id : g.id; return { ...(x.id && q.objetos[x.id] ? q : g.p), equipo: conPieza(q.equipo, r, id) }; }, `${x.nombre} puesto en: ${NOMBRE_RANURA[r].toLowerCase()}.`); setEditar(null); setVer(null); };
   if (editar) return <Editor ctx={ctx} r={r} de={editar === 'actual' ? o : editar} poner={poner} cerrar={() => setEditar(null)} />;
   return <div class="pila pieza-sel"><div class="fila"><h2 class="hueco">{NOMBRE_RANURA[r]}</h2><button onClick={cerrar}>Ver estadísticas</button></div>
     <div class="puesta"><Mini o={o} ranura={r} img={img} t={52} /><div class="hueco"><span class="peq suave">Llevas puesto</span><br />{o ? <Nombre o={o} /> : 'Nada'}</div>{o && <button aria-expanded={fichaMia} onClick={() => setFichaMia(!fichaMia)}>{fichaMia ? 'Ocultar ficha' : 'Ver ficha'}</button>}<button class="fuerte" onClick={() => setEditar('actual')}>Cambiar pieza</button></div>
     {fichaMia && o && <FichaObjeto o={o} img={img} />}
-    {opciones.length > 0 && <><h3 class="grupo">Opciones para este hueco <span class="suave peq">pulsa una para ver qué ganas y qué pierdes</span></h3>
-      <div class="opciones">{opciones.map(x => <Fila key={x.id} x={x} ctx={ctx} r={r} sel={ver === x.id} pulsar={() => setVer(ver === x.id ? null : x.id)}>
-        {sel?.id === x.id && <Detalle x={x} ctx={ctx} r={r} fila={fila} editar={setEditar} poner={poner} />}</Fila>)}</div></>}
-    {!opciones.length && <p class="suave">{etapa ? 'La guía no pide nada para este hueco.' : 'Importa la build para ver opciones.'}</p>}
+    {t.mia?.nivel && <div class="mi-letra"><Letra n={t.mia.nivel} duda={t.mia.dudas.length > 0} t={40} /><span>{t.mia.nivel === 'BIS' ? 'Llevas el BIS de tu nivel para tu build.' : <>La tuya da el <b>{t.mia.pct} %</b> de lo que da el BIS de tu nivel{t.bis && <>: {t.bis.titulo}</>}.</>}</span></div>}
+    {grupos.length > 0 && <><h3 class="grupo">Tiers para este hueco, nivel {p.nivel} <span class="suave peq">pulsa uno para ver el cambio</span></h3>
+      {grupos.map(g => <div class="tier-g" key={g.n ?? 'x'}><Letra n={g.n} t={34} /><div class="opciones">{g.xs.map(fila1)}</div></div>)}</>}
+    {futura && <><h3 class="grupo guia">Más adelante</h3><div class="opciones">{fila1(futura)}</div></>}
+    {grupos.length > 0 ? <Regla /> : <p class="suave">{etapa ? 'La guía no pide nada para este hueco.' : 'Importa la build para ver opciones.'}</p>}
   </div>;
 }
 const encaja = (o: Objeto, r: Ranura) => { const x = r === 'w3' ? 'w1' : r === 'w4' ? 'w2' : r; return ranurasPara(o.clase).includes(x); };
 
 function Fila({ x, ctx, r, sel, pulsar, children }: { x: Opcion; ctx: Contexto; r: Ranura; sel: boolean; pulsar(): void; children?: preact.ComponentChildren }) {
-  const ds = useMemo(() => x.objeto ? diferencias(ctx.p, r, x.objeto) : [], [ctx.p, r, x]), f = x.alt && FACIL[x.alt.facilidad];
+  const ds = useMemo(() => x.x?.de === 'puesta' ? [] : diferencias(ctx.p, r, x.objeto), [ctx.p, r, x.id]), f = x.alt && FACIL[x.alt.facilidad];
   // Lo primero que interesa: daño, vida y resistencias.
   const peso = (d: Dif) => /^DPS/.test(d.que) ? 0 : d.que === ESTADISTICAS.hp.es ? 1 : /resistencia/i.test(d.que) ? 2 : 3;
   const resumen = [...ds].sort((a, b) => peso(a) - peso(b)).slice(0, 4);
-  return <article class={`opcion ${x.alt?.tipo === 'guia' ? 'de-guia' : ''}`}><button class="opcion-c" aria-expanded={sel} onClick={pulsar}>
-    {x.nota ? <Letra n={x.nota.nivel} duda={x.nota.incompleta} /> : <span />}<Mini o={x.objeto} ranura={r} img={ctx.img} t={46} />
+  return <article class={`opcion ${x.alt?.tipo === 'guia' ? 'de-guia' : ''} ${x.x?.de === 'puesta' ? 'puesta-op' : ''}`}><button class="opcion-c" aria-expanded={sel} onClick={pulsar}>
+    <Mini o={x.objeto} ranura={r} img={ctx.img} t={46} />
     <span class="opcion-t"><span class={`peq ${x.alt?.tipo === 'guia' ? 'guia' : x.alt ? 'suave' : 'bien'}`}>{x.etiqueta}</span><strong>{x.titulo}</strong>
-      <span class="opcion-d">{resumen.length ? resumen.map(d => <span key={d.que}><Delta d={d} /> {/^DPS/.test(d.que) ? 'DPS' : d.que.toLowerCase()}</span>) : <span class="suave">{x.objeto ? 'Sin cambios que sepa calcular' : 'No está en el catálogo'}</span>}</span></span>
-    <span class="opcion-f peq">{f && <span class={f[1]} data-info="Dificultad|Regla de la app: cuántas propiedades pide y lo altas que son. El juego no publica las probabilidades.">{f[0]}</span>}<span class="suave">{x.alt?.precio?.texto ?? (x.alt ? 'Precio desconocido' : 'Gratis')}</span></span></button>{children}</article>;
+      <span class="opcion-d">{resumen.length ? resumen.map(d => <span key={d.que}><Delta d={d} /> {/^DPS/.test(d.que) ? 'DPS' : d.que.toLowerCase()}</span>) : <span class="suave">{x.x?.de === 'puesta' ? 'Es tu pieza' : 'Sin cambios que sepa calcular'}</span>}</span>{x.x?.falta.length ? <span class="peq medio">Te falta {x.x.falta.join(' y ')}</span> : null}</span>
+    <span class="opcion-f peq">{x.x?.pct != null && <b class="num" data-info="Parte del BIS|Cuánto te da esta pieza frente a la mejor de tu nivel.">{x.x.pct} %</b>}{f && <span class={f[1]} data-info="Dificultad|Regla de la app: cuántas propiedades pide y lo altas que son. El juego no publica las probabilidades.">{f[0]}</span>}<span class="suave">{x.alt?.precio?.texto ?? (x.alt ? 'Precio desconocido' : '')}</span></span></button>{children}</article>;
 }
 function Detalle({ x, ctx, r, fila, editar, poner }: { x: Opcion; ctx: Contexto; r: Ranura; fila: FilaPieza | undefined; editar(o: Objeto): void; poner(o: Objeto): void }) {
   const a = x.alt, [copiado, setCopiado] = useState(false);
   return <div class="opcion-detalle">
     {a && <p>{a.porque}</p>}
-    {x.objeto && x.nota && <PorQue ctx={ctx} r={r} o={x.objeto} x={x.nota} />}
+    {x.x && x.x.dudas.length > 0 && <p class="peq medio">La letra no cuenta esto, porque no sé calcularlo: {x.x.dudas.join(' · ')}</p>}
+    {x.x?.de === 'puesta' ? <FichaObjeto o={x.objeto} img={ctx.img} /> : <PorQue ctx={ctx} r={r} o={x.objeto} />}
     {a && a.tiers.length > 0 && <div><h4 class="peq suave">Propiedades que buscas</h4>{a.tiers.map((t, i) => { const k = iconoTexto(t.texto); return <div class="tier" key={i}><Icono n={k} t={16} c={`c-${k}`} /><span>{t.texto}</span>{t.t && <span class="grado" data-info={`Grado ${t.t} de ${t.de}|El 1 es el mejor. Puede salir en objetos de nivel ${t.nivel} o más.`}>T{t.t}</span>}</div>; })}</div>}
     {a?.tipo === 'guia' && fila && fila.lineas.length > 0 && <details><summary>Lo tuyo frente a lo que pide la build</summary><div style="margin-top:10px"><LineasGuia f={fila} /></div>{fila.guia.notas.map(n => <p class="peq suave" key={n}>Nota del autor: {n}</p>)}</details>}
     {a && a.noCubre.length > 0 && <p class="peq suave">No tiene esto de la build: {a.noCubre.map(n => (fila?.lineas.find(l => l.texto === n)?.etiqueta ?? n).toLowerCase()).join(', ')}</p>}
@@ -91,7 +90,7 @@ function Detalle({ x, ctx, r, fila, editar, poner }: { x: Opcion; ctx: Contexto;
       <div><h4 class="peq suave"><Icono n="moneda" t={15} /> Mercado</h4>{a.precio ? <><p><b>{a.precio.texto}</b></p><p class="peq suave">{a.precio.anuncios} anuncios en {a.precio.fuente}, a {a.precio.fecha.slice(0, 10).split('-').reverse().join('/')}. Puede haber cambiado.</p></> : <p class="peq suave">{a.tipo === 'unica' || (a.tipo === 'guia' && fila?.guia.unico) ? 'No tengo precio de este único.' : 'Nadie publica precios fiables de objetos raros. Búscala con estos términos.'}</p>}
         <p class="peq">{a.buscar.join(' · ')}</p><div class="fila"><button onClick={() => { void navigator.clipboard.writeText(a.buscar[0] ?? ''); setCopiado(true); }}>{copiado ? 'Copiado' : 'Copiar nombre'}</button><button onClick={() => window.vigia.abrirEnlace('https://www.pathofexile.com/trade2')}>Abrir el mercado oficial</button></div></div></div>}
     {a && a.avisos.length > 0 && <p class="peq suave">{a.avisos.join(' ')}</p>}
-    {x.objeto && <div class="fila">{a ? <button class="fuerte" onClick={() => editar(x.objeto!)}>Ya la tengo: anotar sus cifras</button> : <button class="fuerte" onClick={() => poner(x.objeto!)}>Ya me la he puesto</button>}</div>}
+    {x.x?.de !== 'puesta' && <div class="fila">{a ? <button class="fuerte" onClick={() => editar(x.objeto!)}>Ya la tengo: anotar sus cifras</button> : <button class="fuerte" onClick={() => poner(x.objeto!)}>Ya me la he puesto</button>}</div>}
   </div>;
 }
 

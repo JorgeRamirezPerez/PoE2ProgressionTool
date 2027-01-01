@@ -8,13 +8,18 @@ import { abrirEstado, conEtapas, estadoInicial, etapaActual, importarPersonaje, 
 import { completar } from '../nucleo/personaje.ts';
 import { mejoras } from '../nucleo/mejoras.ts';
 import { leerObjeto, separarObjetos } from '../nucleo/objetos.ts';
-import { mejorHueco, type DatosDano } from '../nucleo/recomendar.ts';
+import { mejorHueco } from '../nucleo/tiers.ts';
+import type { Datos } from '../nucleo/recomendar.ts';
+import { leerPrecios } from '../nucleo/alternativas.ts';
+import catalogo from '../datos/catalogo.json';
+import precios from '../datos/precios.json';
 import arbol from '../datos/arbol.json';
 import habilidades from '../datos/habilidades.json';
 import { valorar } from '../nucleo/veredicto.ts';
 import type { Arranque, ArchivoAbierto, VistaPanel } from './contrato.ts';
 
-const DATOS = { arbol, habilidades } as unknown as DatosDano;
+const DATOS = { arbol, habilidades, catalogo, precios } as unknown as Datos;
+let preciosNuevos: Datos['precios'] = null;
 // Sin diccionarios, componentes ni ninguna otra descarga en segundo plano.
 for (const x of ['disable-component-update', 'disable-background-networking']) app.commandLine.appendSwitch(x);
 // La app solo abre archivos propios: ningún nombre de internet se resuelve.
@@ -59,6 +64,9 @@ async function cargarPerfil() {
       if (build) estado = conEtapas(estado, [leerBuild(texto, f)]); else { const q = importarPersonaje(texto); estado = { ...estado, personaje: conPersonaje ? completar(estado.personaje!, q) : q }; }
     } catch (e) { fallos.push(`${f}: ${(e as Error).message}`); }
   }
+  // Precios más nuevos que los incluidos, si alguien los deja en perfil/datos.
+  const suyos = await readFile(path.join(dir, 'datos', 'precios.json'), 'utf8').catch(() => null);
+  if (suyos) { const x = leerPrecios(suyos); if (!x) fallos.push('datos/precios.json: no es un archivo de precios.'); else if (!DATOS.precios || x.fecha > DATOS.precios.fecha) DATOS.precios = preciosNuevos = x; }
   for (const f of await lista(path.join(dir, 'imagenes'))) {
     const m = f.match(/^([\w-]{1,60})\.(webp|png|jpg)$/i), ruta = path.join(dir, 'imagenes', f);
     if (!m || (await stat(ruta)).size > 300_000) continue;
@@ -142,8 +150,8 @@ function moverPanel() {
 async function valorarCopiado() {
   const textos = separarObjetos((await clipboard.readText()).slice(0, 20_000));
   const o = leerObjeto(textos[0] ?? ''), p = estado.personaje;
-  const nota = p && o.clase && !o.sinIdentificar ? mejorHueco(p, etapaActual(estado), o, DATOS)?.nota : undefined;
-  veredicto = p ? { nombre: o.nombre || 'Sin objeto copiado', v: valorar(p, o), ...(nota ? { nota: { nivel: nota.nivel, frase: nota.frase } } : {}) }
+  const sitio = p && o.clase && !o.sinIdentificar ? mejorHueco(p, etapaActual(estado), o, DATOS) : null;
+  veredicto = p ? { nombre: o.nombre || 'Sin objeto copiado', v: valorar(p, o), ...(sitio?.x.nivel ? { nota: { nivel: sitio.x.nivel, frase: `Da el ${sitio.x.pct} % del BIS. ${sitio.mia?.pct != null ? `La tuya, el ${sitio.mia.pct} %.` : ''}` } } : {}) }
     : { nombre: o.nombre || 'Sin objeto copiado', v: { fallo: 'revisar', titulo: 'Falta tu personaje', razones: ['Impórtalo en la ventana de Vigía.'], cuidado: [], ranura: null, reemplaza: null, equipo: null, cambios: [], dps: null } };
   if (textos[0]) ventana?.webContents.send('objeto', textos[0]);
   temporal = true;
@@ -157,7 +165,7 @@ const deVentana = (e: { sender: Electron.WebContents }) => !!ventana && e.sender
 function atender<T>(canal: string, f: (...a: unknown[]) => Promise<T> | T) {
   ipcMain.handle(canal, (e: IpcMainInvokeEvent, ...a: unknown[]) => { if (!deVentana(e)) throw new Error('Origen no permitido.'); return f(...a); });
 }
-atender('arrancar', (): Arranque => ({ estado: JSON.stringify(estado), aviso: avisoCarga, version: app.getVersion(), teclasFallidas: fallidas, imagenes }));
+atender('arrancar', (): Arranque => ({ estado: JSON.stringify(estado), aviso: avisoCarga, version: app.getVersion(), teclasFallidas: fallidas, imagenes, precios: preciosNuevos }));
 atender('guardar', async (texto) => {
   let nuevo: Estado;
   try { nuevo = abrirEstado(String(texto)); } catch (e) { return { teclasFallidas: fallidas, error: (e as Error).message }; }
