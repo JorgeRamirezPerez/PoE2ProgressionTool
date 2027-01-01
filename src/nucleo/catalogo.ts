@@ -1,0 +1,79 @@
+// Base de datos de objetos: bases, afijos con sus grados, únicos y zonas. Se genera con «npm run catalogo».
+import { leerModificador, type Ambito, type Clave } from './modificadores.ts';
+import { ambitoDe, leerObjeto, type ClaseObjeto, type Objeto, type Propiedades } from './objetos.ts';
+
+export interface Fuente { nombre: string; url: string; licencia: string; aporta: string }
+export interface Base {
+  id: string; en: string; es: string | null; clase: ClaseObjeto; tipo: string; tipoEs: string | null;
+  nivel: number;              // el que pide para ponérsela
+  cae: number;                // nivel de zona desde el que puede caer
+  req: { s: number | null; d: number | null; i: number | null };
+  props: Propiedades; implicitos: string[]; implicitosEs: string[]; etiquetas: string[];
+  grupo: number;              // índice en `grupos`: qué afijos admite
+}
+export interface Tier { t: number; nivel: number; nombre: string | null; en: string; es: string | null; rangos: [number, number][]; claves: (Clave | null)[] }
+/** T1 es el mejor. Los grados son los de esa clase de pieza: un anillo llega a menos vida que un cinturón. */
+export interface Afijo { id: string; tipo: 'prefijo' | 'sufijo'; grupo: string; tiers: Tier[] }
+export interface Unico { en: string; es: string | null; base: string; nivel: number; lineas: string[]; lineasEs: (string | null)[]; origen: string | null; obtenible: boolean; variantes: boolean }
+export interface Zona { id: string; nombre: string; en: string; acto: number; nivel: number; punto: boolean }
+export interface Catalogo { version: string; fecha: string; fuentes: Fuente[]; bases: Base[]; afijos: Afijo[]; grupos: number[][]; unicos: Unico[]; zonas: Zona[] }
+
+const igual = (a: string | null | undefined, b: string) => !!a && a.toLowerCase() === b.toLowerCase();
+export const buscarBase = (c: Catalogo, nombre: string): Base | null => c.bases.find(b => igual(b.en, nombre) || igual(b.es, nombre)) ?? null;
+export const buscarUnico = (c: Catalogo, nombre: string): Unico | null => c.unicos.find(u => igual(u.en, nombre) || igual(u.es, nombre)) ?? null;
+/** Prefijos y sufijos que pueden salir en esa base. */
+export const afijosDe = (c: Catalogo, b: Base): Afijo[] => (c.grupos[b.grupo] ?? []).map(i => c.afijos[i]!);
+/** Mejor grado que puede salir en un objeto de ese nivel, o null si todavía no puede salir ninguno. */
+export const mejorTier = (a: Afijo, nivelObjeto: number): Tier | null => a.tiers.find(t => t.nivel <= nivelObjeto) ?? null;
+
+const RANGO = /\((-?[\d.]+)-(-?[\d.]+)\)/g;
+/** Pone números concretos a un texto con rangos. `tirada` va de 0 (mínimo) a 1 (máximo). */
+export function conTirada(texto: string, tirada = 0.5): string {
+  return texto.replace(RANGO, (_, a: string, b: string) => {
+    const x = Number(a), y = Number(b), d = /\.\d/.test(a + b) ? 10 : 1;
+    return String(Math.round((x + (y - x) * tirada) * d) / d);
+  }).replace(/\+-/g, '-');
+}
+/** Plantilla del texto, sin cifras ni rangos, para reconocer a qué afijo pertenece una línea. */
+const plantilla = (s: string) => s.replace(/[+-]?\d+(?:[.,]\d+)?(?:\([^)]*\))?|\([^)]*\)/g, '#').replace(/\+#/g, '#').replace(/# %/g, '#%').toLowerCase().trim();
+const cifras = (s: string) => [...s.replace(/(\d)\([^)]*\)/g, '$1').matchAll(/-?\d+(?:[.,]\d+)?/g)].map(m => Math.abs(Number(m[0].replace(',', '.'))));
+
+/** Grado de una línea copiada del juego en esa base. Null si no es un afijo normal o encajan varios. */
+export function gradoDe(c: Catalogo, b: Base, linea: string): { afijo: Afijo; tier: Tier } | null {
+  const k = plantilla(linea), n = cifras(linea), hallados: { afijo: Afijo; tier: Tier }[] = [];
+  for (const afijo of afijosDe(c, b)) for (const tier of afijo.tiers) {
+    if (plantilla(tier.en) !== k && (!tier.es || plantilla(tier.es) !== k)) continue;
+    if (tier.rangos.length === n.length && tier.rangos.every(([x, y], i) => n[i]! >= Math.min(Math.abs(x), Math.abs(y)) && n[i]! <= Math.max(Math.abs(x), Math.abs(y)))) hallados.push({ afijo, tier });
+  }
+  return hallados.length === 1 ? hallados[0]! : null;
+}
+
+export interface LineaPieza { texto: string; tipo?: 'prefijo' | 'sufijo'; t?: number }
+const TIPO_EN = { prefijo: 'Prefix', sufijo: 'Suffix' };
+/**
+ * Monta una pieza con la ficha que enseñaría el juego y la pasa por el mismo lector que las copiadas,
+ * así sus cifras salen de un único sitio. Calidad 0 % y sin runas.
+ */
+export function montar(b: Base, rareza: 'Normal' | 'Magic' | 'Rare' | 'Unique', nombre: string, lineas: LineaPieza[], id = '', nivel = b.nivel): Objeto {
+  const ambito: Ambito = ambitoDe(b.clase), t: Partial<Record<Clave, number>> = {};
+  for (const l of lineas.flatMap(x => x.texto.split('\n'))) for (const [k, n] of Object.entries(leerModificador(l, ambito).locales)) t[k as Clave] = (t[k as Clave] ?? 0) + n;
+  const p = b.props, f = (lo: number, n: number) => Math.round(lo * (1 + n / 100)), ficha: string[] = [];
+  if (p.phys) ficha.push(`Physical Damage: ${f(p.phys[0] + (t.wlo ?? 0), t.ipd ?? 0)}-${f(p.phys[1] + (t.whi ?? 0), t.ipd ?? 0)}`);
+  const ele = [...(p.ele ?? []).map(x => x.join('-')), ...(ambito === 'arma' ? lineas.flatMap(l => l.texto.split('\n')).flatMap(l => { const m = l.match(/^Adds ([\d.]+) to ([\d.]+) (?:Fire|Cold|Lightning|Chaos) Damage$/); return m ? [`${m[1]}-${m[2]}`] : []; }) : [])];
+  if (ele.length) ficha.push(`Elemental Damage: ${ele.join(', ')}`);
+  if (p.crit) ficha.push(`Critical Hit Chance: ${(p.crit * (1 + (t.wcr ?? 0) / 100)).toFixed(2)}%`);
+  if (p.aps) ficha.push(`Attacks per Second: ${(p.aps * (1 + (t.was ?? 0) / 100)).toFixed(2)}`);
+  const ar = f((p.ar ?? 0) + (t.lar ?? 0), t.def ?? 0), ev = f((p.ev ?? 0) + (t.lev ?? 0), t.def ?? 0), es = f((p.es ?? 0) + (t.les ?? 0), t.def ?? 0);
+  if (ar) ficha.push(`Armour: ${ar}`);
+  if (ev) ficha.push(`Evasion Rating: ${ev}`);
+  if (es) ficha.push(`Energy Shield: ${es}`);
+  const pide = [nivel > 1 ? `Level ${nivel}` : '', b.req.s ? `${b.req.s} Str` : '', b.req.d ? `${b.req.d} Dex` : '', b.req.i ? `${b.req.i} Int` : ''].filter(Boolean);
+  const secciones = [
+    [`Item Class: ${b.tipo}`, `Rarity: ${rareza}`, nombre, ...(rareza === 'Rare' || rareza === 'Unique' ? [b.en] : [])], ficha, pide.length ? [`Requires: ${pide.join(', ')}`] : [],
+    b.implicitos.filter(Boolean).map(l => `${conTirada(l)} (implicit)`),
+    lineas.flatMap(l => l.tipo ? [`{ ${TIPO_EN[l.tipo]} Modifier "" (Tier: ${l.t}) }`, ...l.texto.split('\n')] : l.texto.split('\n')),
+  ];
+  const o = leerObjeto(secciones.filter(s => s.length).map(s => s.join('\n')).join('\n--------\n'), id);
+  o.base = b.en;
+  return o;
+}

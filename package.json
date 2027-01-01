@@ -9,6 +9,9 @@
   "main": "dist/main.cjs",
   "scripts": {
     "arbol": "node scripts/arbol.mjs",
+    "catalogo": "node scripts/catalogo.mjs",
+    "precios": "node scripts/precios.mjs",
+    "datos": "node scripts/datos.mjs",
     "build": "node scripts/build.mjs",
     "start": "npm run build && electron .",
     "tipos": "tsc --noEmit",

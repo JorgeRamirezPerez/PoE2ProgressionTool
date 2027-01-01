@@ -33,9 +33,9 @@ const CLASES: [RegExp, ClaseObjeto][] = [
   [/anillo|\brings?\b/i, 'ring'], [/amulet/i, 'amulet'], [/daga|dagger/i, 'dagger'], [/casco|helmet/i, 'helm'],
   [/guante|glove/i, 'gloves'], [/botas|boots/i, 'boots'], [/cintur|belt/i, 'belt'], [/frasco|flask/i, 'flask'],
   [/vial|charm/i, 'charm'], [/joya|jewel/i, 'jewel'], [/gema|\bgems?\b/i, 'gem'],
-  [/escudo|shield|foco|\bfoci\b|focus|carcaj|quiver|buckler|broquel/i, 'offhand'],
+  [/escudo|shield|targe|foco|\bfoci\b|focus|carcaj|quiver|buckler|broquel/i, 'offhand'],
   [/armadura|pechera|body armour/i, 'body'],
-  [/bast|stave|staff|espada|sword|hacha|\baxes?\b|maza|mace|lanza|spear|arco|\bbows?\b|ballesta|crossbow|cetro|sceptre|varita|wand|garra|claw|mayal|flail/i, 'weapon'],
+  [/bast|bácul|stave|staff|espada|sword|hacha|\baxes?\b|maza|mace|lanza|spear|arco|\bbows?\b|ballesta|crossbow|cetro|sceptre|varita|wand|garra|claw|mayal|mangual|flail|trampa|\btraps?\b|talism/i, 'weapon'],
 ];
 const RAREZAS: Record<string, Rareza> = {
   normal: 'normal', mágico: 'magic', magico: 'magic', magic: 'magic', raro: 'rare', rare: 'rare', único: 'unique', unico: 'unique', unique: 'unique',

@@ -1,0 +1,199 @@
+// Opciones por ranura para acercarse a la build: la de la guía y otras más fáciles de conseguir.
+import { ATRIBUTO, calcular, conPieza, type Personaje, type Ranura } from './personaje.ts';
+import { leerModificador, type Clave, type Valores } from './modificadores.ts';
+import { ambitoDe, cifrasComparables, esArma, type Objeto } from './objetos.ts';
+import { afijosDe, buscarBase, buscarUnico, conTirada, montar, type Afijo, type Base, type Catalogo, type LineaPieza, type Tier, type Unico } from './catalogo.ts';
+import { REGLAS } from './reglas.ts';
+import type { Etapa, PiezaGuia } from './build.ts';
+
+export interface TierElegido { texto: string; t: number | null; de: number | null; rango: string | null; nivel: number | null }
+export interface Donde { texto: string; zonas: { nombre: string; acto: number; nivel: number }[]; fuente: string }
+export interface Precio { texto: string; fecha: string; fuente: string }
+export interface Alternativa {
+  id: string; tipo: 'guia' | 'rara' | 'unica' | 'basica'; titulo: string;
+  objeto: Objeto | null;      // null si la pieza de la guía no está en el catálogo
+  tiers: TierElegido[];
+  /** 1 fácil, 2 media, 3 difícil. Regla de la app según cuántos afijos pide y su grado: el juego no publica las probabilidades. */
+  facilidad: 1 | 2 | 3;
+  porque: string;
+  noCubre: string[];          // lo que pide la guía y esta pieza no tiene
+  avisos: string[];
+  buscar: string[];           // términos en inglés para el mercado del juego
+  donde: Donde | null; precio: Precio | null;
+}
+/** Precios de únicos y divisas con su fecha. Los objetos raros no tienen ninguna fuente fiable. */
+export interface Precios { fecha: string; fuente: string; valores: Record<string, string> }
+
+const RES = ['f', 'c', 'l'] as const;
+const clavesDe = (v: Valores) => Object.keys(v) as Clave[];
+const mismas = (a: (Clave | null)[], b: Clave[]) => a.length === b.length && b.every(k => a.includes(k));
+
+/** Afijo de esa base que da justo lo que pide una línea de la guía. */
+const afijoPara = (c: Catalogo, b: Base, claves: Clave[]): Afijo | null => claves.length ? afijosDe(c, b).find(a => mismas(a.tiers[0]!.claves, claves)) ?? null : null;
+const daImplicito = (b: Base, claves: Clave[]) => b.implicitos.some(l => { const m = leerModificador(l.replace(/\(([\d.]+)-[\d.]+\)/g, '$1'), ambitoDe(b.clase)); return claves.length > 0 && claves.every(k => m.stats[k] || m.locales[k]); });
+/** Junta dos líneas de la guía cuando en esa base salen de un único afijo, como evasión y escudo fijos en una pechera. */
+function deseosDe(c: Catalogo, b: Base, guia: PiezaGuia): { textos: string[]; valores: Valores; claves: Clave[] }[] {
+  const ls = guia.lineas.map(l => ({ textos: [l.texto], valores: l.valores, claves: clavesDe(l.valores) })), out: typeof ls = [];
+  const usadas = new Set<number>();
+  ls.forEach((l, i) => {
+    if (usadas.has(i)) return;
+    if (l.claves.length && !afijoPara(c, b, l.claves)) {
+      const j = ls.findIndex((m, j) => j > i && !usadas.has(j) && m.claves.length > 0 && !afijoPara(c, b, m.claves) && afijoPara(c, b, [...l.claves, ...m.claves]));
+      if (j > 0) { usadas.add(j); out.push({ textos: [...l.textos, ...ls[j]!.textos], valores: { ...l.valores, ...ls[j]!.valores }, claves: [...l.claves, ...ls[j]!.claves] }); return; }
+    }
+    out.push(l);
+  });
+  return out;
+}
+const texto = (t: Tier) => t.es ?? t.en;
+const elegido = (a: Afijo, t: Tier): TierElegido => ({ texto: texto(t).replace(/\n/g, ' · '), t: t.t, de: a.tiers.length, rango: t.rangos.map(([x, y]) => x === y ? `${x}` : `${x}-${y}`).join(' a '), nivel: t.nivel });
+
+const NOTA_ZONA = 'No hay una zona exclusiva: cuanto más nivel tenga la zona, más nivel puede traer el objeto.';
+function dondeCae(c: Catalogo, p: Personaje, nivel: number): Donde {
+  const fuente = `Niveles del juego ${c.version} (RePoE)`;
+  const acto = p.acto ?? 99;
+  const zonas = c.zonas.filter(z => z.nivel >= nivel && z.nivel <= Math.max(p.nivel + 2, nivel) && z.acto <= acto).sort((a, b) => b.nivel - a.nivel || a.nombre.localeCompare(b.nombre)).slice(0, 4).map(({ nombre, acto, nivel }) => ({ nombre, acto, nivel }));
+  if (zonas.length) return { texto: `Puede caer en zonas de nivel ${nivel} o más. ${NOTA_ZONA}`, zonas, fuente };
+  return { texto: nivel > Math.max(...c.zonas.map(z => z.nivel)) ? `Solo en mapas de nivel ${nivel} o más. ${NOTA_ZONA}` : `Pide zonas de nivel ${nivel} o más, que aún no has alcanzado. ${NOTA_ZONA}`, zonas: [], fuente };
+}
+
+interface Contexto { p: Personaje; ranura: Ranura; c: Catalogo; guia: PiezaGuia; actual: Objeto | null; faltan: (typeof RES[number])[]; precios: Precios | null }
+
+/** ¿Puede ponérsela ya? Cuenta los atributos que pierde al quitarse la pieza actual. */
+function puede(x: Contexto, o: Objeto): boolean {
+  return (o.req.lvl ?? 0) <= x.p.nivel && !atributosQueFaltan(x, o).length;
+}
+function atributosQueFaltan(x: Contexto, o: Objeto): string[] {
+  const q = { ...x.p, objetos: { ...x.p.objetos, [o.id]: o } }, t = calcular(q, conPieza(x.p.equipo, x.ranura, o.id));
+  return (['s', 'd', 'i'] as const).flatMap(k => o.req[k] != null && t[k] < o.req[k]! ? [`${Math.ceil(o.req[k]! - t[k])} de ${ATRIBUTO[k]}`] : []);
+}
+/** Cuánto se acerca a la guía, de 0 a 1 por línea, más vida y las resistencias que faltan. */
+function valor(x: Contexto, o: Objeto): number {
+  const v = cifrasComparables(o);
+  let n = 0;
+  for (const l of x.guia.lineas) { const ks = clavesDe(l.valores); if (ks.length) n += Math.max(0, Math.min(1, Math.min(...ks.map(k => (v[k] ?? 0) / l.valores[k]!)))); }
+  if (!esArma(o.clase)) { n += x.faltan.reduce((a, k) => a + (v[k] ?? 0) / 40, 0); if (!x.guia.lineas.some(l => l.valores.hp)) n += (v.hp ?? 0) / 150; }
+  return n;
+}
+const mejora = (x: Contexto, o: Objeto) => !x.actual || (esArma(o.clase) && o.pdps != null && x.actual.pdps != null ? o.pdps > x.actual.pdps : valor(x, o) > valor(x, x.actual) + 0.05);
+
+const noCubre = (x: Contexto, o: Objeto) => x.guia.lineas.filter(l => { const v = cifrasComparables(o), ks = clavesDe(l.valores); return !ks.length || ks.some(k => !v[k]); }).map(l => l.texto);
+
+/** La mejor base que puede llevar ya: la de la guía si le sirve; si no, la más alta de su mismo tipo. */
+function baseUsable(x: Contexto, guia: Base, conResistencia: boolean): Base | null {
+  const vale = (b: Base) => puede(x, montar(b, 'Normal', b.en, [], 'prueba'));
+  const defensa = (b: Base) => b.etiquetas.find(e => /^(str|dex|int)(_(dex|int))*_armour$/.test(e));
+  if (conResistencia && x.faltan.length && ['ring', 'amulet'].includes(guia.clase)) {
+    const b = x.faltan.map(k => x.c.bases.find(b => b.clase === guia.clase && daImplicito(b, [k]) && vale(b))).find(Boolean);
+    if (b) return b;
+  }
+  if (vale(guia)) return guia;
+  const otras = x.c.bases.filter(b => b.tipo === guia.tipo && !b.etiquetas.includes('runeforged') && !/^Rune(forged|mastered) /.test(b.en) && vale(b)).sort((a, b) => b.nivel - a.nivel);
+  return otras.find(b => defensa(b) === defensa(guia)) ?? otras[0] ?? null;
+}
+
+interface Receta { id: string; titulo: string; facilidad: 1 | 2 | 3; bajar: number; max: number; porTipo: number; resistencia: boolean; porque: string }
+const RECETAS: Receta[] = [
+  { id: 'facil', titulo: 'Para empezar', facilidad: 1, bajar: 2, max: 2, porTipo: 1, resistencia: true, porque: 'Solo busca dos propiedades y sin exigir buen grado. Puede ser una pieza mágica.' },
+  { id: 'media', titulo: 'Paso intermedio', facilidad: 2, bajar: 1, max: 4, porTipo: 3, resistencia: true, porque: 'Lo más útil de la guía, un grado por debajo del mejor que puede salirte a tu nivel.' },
+  { id: 'cerca', titulo: 'Casi la de la guía', facilidad: 3, bajar: 0, max: 6, porTipo: 3, resistencia: false, porque: 'Todo lo que pide la guía con el mejor grado que puede salir a tu nivel.' },
+];
+
+function rara(x: Contexto, guia: Base, r: Receta): Alternativa | null {
+  const base = baseUsable(x, guia, r.resistencia);
+  if (!base) return null;
+  const arma = esArma(base.clase);
+  const deseos: Clave[][] = deseosDe(x.c, base, x.guia).map(d => d.claves).filter(k => k.length);
+  if (!arma) {
+    // Lo que la build casi no menciona pero hace falta: vida y las resistencias más bajas.
+    const extra: Clave[][] = [['hp'], ...x.faltan.map((k): Clave[] => [k])];
+    for (const [i, e] of extra.entries()) if (!deseos.some(d => mismas(d, e))) deseos.splice(Math.min(deseos.length, 1 + 2 * i), 0, e);
+    deseos.sort((a, b) => Number(b.includes('hp')) - Number(a.includes('hp')));
+  }
+  const usados: { a: Afijo; t: Tier }[] = [], cuenta = { prefijo: 0, sufijo: 0 }, grupos = new Set<string>();
+  for (const k of deseos) {
+    const a = afijoPara(x.c, base, k);
+    if (!a || usados.length >= r.max || cuenta[a.tipo] >= r.porTipo || grupos.has(a.grupo)) continue;
+    const posibles = a.tiers.filter(t => t.nivel <= x.p.nivel);
+    const t = posibles[Math.min(r.bajar, posibles.length - 1)];
+    if (!t) continue;
+    usados.push({ a, t }); cuenta[a.tipo]++; grupos.add(a.grupo);
+  }
+  if (!usados.length) return null;
+  const lineas: LineaPieza[] = usados.map(({ a, t }) => ({ texto: conTirada(t.en), tipo: a.tipo, t: t.t }));
+  const magica = usados.length <= 2 && cuenta.prefijo <= 1 && cuenta.sufijo <= 1;
+  const objeto = montar(base, magica ? 'Magic' : 'Rare', base.es ?? base.en, lineas, `alt-${x.ranura}-${r.id}`);
+  if (!puede(x, objeto) || !mejora(x, objeto)) return null;
+  return {
+    id: objeto.id, tipo: 'rara', titulo: `${r.titulo}: ${base.es ?? base.en}`, objeto, tiers: usados.map(({ a, t }) => elegido(a, t)), facilidad: r.facilidad, porque: r.porque, noCubre: noCubre(x, objeto),
+    avisos: ['Cifras con una tirada media de cada rango, sin calidad ni runas.'], buscar: [base.en, ...usados.map(({ t }) => t.en.split('\n')[0]!.replace(/\([^)]*\)|\d+(\.\d+)?/g, '#').replace(/^\+/, ''))],
+    donde: dondeCae(x.c, x.p, Math.max(base.cae, ...usados.map(u => u.t.nivel))), precio: null,
+  };
+}
+
+function unica(x: Contexto, u: Unico): Alternativa | null {
+  const b = buscarBase(x.c, u.base);
+  if (!b) return null;
+  const o = montar(b, 'Unique', u.en, u.lineas.map(l => ({ texto: conTirada(l) })), `alt-${x.ranura}-${u.en}`, u.nivel);
+  if (!puede(x, o) || !mejora(x, o)) return null;
+  return {
+    id: o.id, tipo: 'unica', titulo: u.es ?? u.en, objeto: o, tiers: u.lineas.map((l, i) => ({ texto: u.lineasEs[i] ?? l, t: null, de: null, rango: null, nivel: null })), facilidad: u.origen ? 3 : 2,
+    porque: 'Objeto único que puedes llevar ya y que cubre parte de lo que pide la guía.', noCubre: noCubre(x, o),
+    avisos: ['Cifras con una tirada media. Sus efectos especiales no entran en la comparación.', ...(u.variantes ? ['Este único tiene varias versiones; se muestra la primera.'] : [])],
+    buscar: [u.en], donde: u.origen ? { texto: u.origen, zonas: [], fuente: `Path of Building (${x.c.version})` } : null, precio: precioDe(x, u.en),
+  };
+}
+const precioDe = (x: Contexto, en: string): Precio | null => x.precios && Object.hasOwn(x.precios.valores, en) ? { texto: x.precios.valores[en]!, fecha: x.precios.fecha, fuente: x.precios.fuente } : null;
+
+function deLaGuia(x: Contexto): Alternativa {
+  const u = x.guia.unico ? buscarUnico(x.c, x.guia.unico) : null, b = buscarBase(x.c, u?.base ?? x.guia.base), id = `alt-${x.ranura}-guia`;
+  const avisos: string[] = [], tiers: TierElegido[] = [];
+  let objeto: Objeto | null = null, nivel = b?.cae ?? 1;
+  if (b && u) { objeto = montar(b, 'Unique', u.en, u.lineas.map(l => ({ texto: conTirada(l) })), id, u.nivel); u.lineas.forEach((l, i) => tiers.push({ texto: u.lineasEs[i] ?? l, t: null, de: null, rango: null, nivel: null })); }
+  else if (b) {
+    const suyas = x.guia.lineas.filter(l => !daImplicito(b, clavesDe(l.valores)) || afijoPara(x.c, b, clavesDe(l.valores)));
+    objeto = montar(b, suyas.length ? 'Rare' : 'Normal', b.es ?? b.en, suyas.map(l => ({ texto: l.texto })), id);
+    for (const l of deseosDe(x.c, b, x.guia)) {
+      const ks = l.claves, a = afijoPara(x.c, b, ks);
+      // El grado más bajo que ya llega a la cifra de la guía.
+      const t = a && [...a.tiers].reverse().find(t => t.rangos[0] && Math.max(...t.rangos[0]) >= Math.abs(l.valores[ks[0]!]!));
+      if (a && t) { tiers.push(elegido(a, t)); nivel = Math.max(nivel, t.nivel); continue; }
+      for (const texto of l.textos) tiers.push({ texto, t: null, de: null, rango: null, nivel: null });
+      if (a) avisos.push(`«${l.textos.join(' · ')}» pasa de lo que da un solo afijo en esta base: el mejor grado es ${texto(a.tiers[0]!).replace(/\n/g, ' · ')}.`);
+    }
+  } else avisos.push('Esta pieza no está en el catálogo.');
+  if (x.guia.nivelMin > x.p.nivel || (objeto?.req.lvl ?? 0) > x.p.nivel) avisos.push(`Aún no puedes llevarla: pide nivel ${Math.max(x.guia.nivelMin, objeto?.req.lvl ?? 0)}.`);
+  if (objeto) {
+    const f = atributosQueFaltan(x, objeto);
+    if (f.length) avisos.push(`Te falta ${f.join(' y ')} para poder llevarla.`);
+  }
+  const nombre = u ? u.es ?? u.en : b?.es ?? x.guia.unico ?? x.guia.base;
+  return { id, tipo: 'guia', titulo: nombre, objeto, tiers, facilidad: x.guia.lineas.length > 1 || u ? 3 : 1, porque: 'Es la que recomienda la build. Sus cifras son un ideal, no un mínimo.', noCubre: [], avisos, buscar: [u?.en ?? x.guia.base],
+    donde: u ? (u.origen ? { texto: u.origen, zonas: [], fuente: `Path of Building (${x.c.version})` } : null) : b ? dondeCae(x.c, x.p, nivel) : null, precio: u ? precioDe(x, u.en) : null };
+}
+
+/** La de la guía siempre primero; después, de la más fácil de conseguir a la más difícil. Solo salen las que mejoran lo que llevas. */
+export function alternativas(p: Personaje, etapa: Etapa, ranura: Ranura, c: Catalogo, precios: Precios | null = null): Alternativa[] {
+  const guia = etapa.equipo[ranura];
+  if (!guia) return [];
+  const t = calcular(p), actual = p.objetos[p.equipo[ranura] ?? ''] ?? null;
+  const x: Contexto = { p, ranura, c, guia, actual, precios, faltan: RES.filter(k => t[k] < REGLAS.resistenciaObjetivo).sort((a, b) => t[a] - t[b]) };
+  const out = [deLaGuia(x)], base = buscarBase(c, guia.unico ? buscarUnico(c, guia.unico)?.base ?? guia.base : guia.base);
+  if (!base) return out;
+  const otras: Alternativa[] = [];
+  if (base.clase === 'flask' || base.clase === 'charm') {
+    const b = baseUsable(x, base, false);
+    if (b && b !== base) { const o = montar(b, 'Normal', b.es ?? b.en, [], `alt-${ranura}-basica`); otras.push({ id: o.id, tipo: 'basica', titulo: b.es ?? b.en, objeto: o, tiers: [], facilidad: 1, porque: 'La más alta de su tipo que puedes llevar ya.', noCubre: [], avisos: [], buscar: [b.en], donde: dondeCae(c, p, b.cae), precio: null }); }
+    return [...out, ...otras];
+  }
+  for (const r of RECETAS) { const a = rara(x, base, r); if (a) otras.push(a); }
+  const unicos = c.unicos.filter(u => u.obtenible && u.nivel <= p.nivel && u.en !== actual?.nombre && u.en !== guia.unico && buscarBase(c, u.base)?.tipo === base.tipo)
+    .map(u => unica(x, u)).filter(a => a !== null).sort((a, b) => valor(x, b.objeto!) - valor(x, a.objeto!)).slice(0, 2);
+  otras.push(...unicos);
+  const b = baseUsable(x, base, false);
+  if (b && b.nivel > (buscarBase(c, actual?.base ?? '')?.nivel ?? 0)) {
+    const o = montar(b, 'Normal', b.es ?? b.en, [], `alt-${ranura}-basica`);
+    otras.push({ id: o.id, tipo: 'basica', titulo: `Base para fabricar: ${b.es ?? b.en}`, objeto: o, tiers: [], facilidad: 1, porque: 'Blanca y barata. Por sí sola no mejora lo que llevas: sirve para ponerle afijos tú.', noCubre: noCubre(x, o), avisos: [], buscar: [b.en], donde: dondeCae(c, p, b.cae), precio: null });
+  }
+  return [...out, ...otras.sort((a, b) => a.facilidad - b.facilidad)];
+}

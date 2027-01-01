@@ -3,6 +3,9 @@ dist/
 salida/
 # Se genera con «npm run arbol» a partir de la exportación oficial de GGG.
 src/datos/arbol.json
+# Se generan con «npm run catalogo» y «npm run precios»: datos del juego y de terceros.
+src/datos/catalogo.json
+src/datos/precios.json
 # Datos personales, capturas y archivos de la guía: nunca en el repositorio.
 privado/
 capturas/

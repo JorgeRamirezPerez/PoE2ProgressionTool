@@ -1,0 +1,24 @@
+# Datos del juego
+
+`npm run datos` genera lo que falte en `src/datos/`. Nada de esto se sube al repositorio: el código de las fuentes es MIT, pero los datos son de Grinding Gear Games.
+
+| Archivo | Contenido | Fuente | Versión |
+|---|---|---|---|
+| `catalogo.json` | Bases, prefijos, sufijos, rangos, grados, zonas y textos en español | [repoe-fork/poe2](https://github.com/repoe-fork/poe2) (MIT) | 1.0.1, commit fijo y SHA-256 |
+| `catalogo.json` | Objetos únicos, su origen y el daño elemental de las bases | [Path of Building PoE2](https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2) (MIT) | 1.0.1, commit fijo y SHA-256 |
+| `precios.json` | Precio de objetos únicos en una fecha | [API de economía de poe.ninja](https://poe.ninja/docs/api) | Se guarda la hora de la descarga |
+
+Para pasar a otro parche, cambia los commits, las sumas y la versión en `scripts/catalogo.mjs`.
+
+## Qué no se sabe
+
+- **Precio de objetos raros.** No hay ninguna fuente publicada. La API oficial de GGG solo cubre el intercambio de divisas, y sus normas prohíben usar las direcciones internas del mercado. poeprices.info, el estimador que usaban otras herramientas, ya no existe.
+- **Probabilidad de cada afijo.** En la fuente todos los pesos valen 1. La dificultad de las alternativas es una regla de la app: cuántos afijos pide la pieza y de qué grado.
+- **Dónde cae cada único.** Solo consta para los que suelta un jefe concreto. En el resto la app dice «desconocido».
+
+## Cómo se calculan las alternativas
+
+- Se usan los afijos que admite la base y que pueden salir a tu nivel, con la tirada media, sin calidad ni runas.
+- Se añaden vida y las resistencias elementales que tengas por debajo del objetivo, porque la guía casi no las menciona.
+- Solo aparecen piezas que puedes llevar ya y que mejoran algo. La base blanca para fabricar es la excepción, y lo dice.
+- El nivel de zona es orientativo: el objeto puede traer un afijo cuando su nivel de objeto llega al del afijo.

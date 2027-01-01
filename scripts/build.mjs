@@ -1,12 +1,11 @@
 import { build } from 'esbuild';
 import { execFileSync } from 'node:child_process';
-import { existsSync } from 'node:fs';
 import { cp, mkdir, rm } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 
 const raiz = fileURLToPath(new URL('..', import.meta.url));
 process.chdir(raiz);
-if (!existsSync('src/datos/arbol.json')) execFileSync(process.execPath, ['scripts/arbol.mjs'], { stdio: 'inherit' });
+execFileSync(process.execPath, ['scripts/datos.mjs'], { stdio: 'inherit' });
 await rm('dist', { recursive: true, force: true });
 await mkdir('dist');
 const comun = { bundle: true, minify: true, logLevel: 'warning', legalComments: 'none' };
