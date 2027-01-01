@@ -8,6 +8,7 @@
 | `catalogo.json` | Objetos únicos, su origen y el daño elemental de las bases | [Path of Building PoE2](https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2) (MIT) | 1.0.1, commit fijo y SHA-256 |
 | `habilidades.json` | Multiplicador de daño, velocidad y reglas con dos armas de los ataques de daga | [Path of Building PoE2](https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2) (MIT) | 1.0.1, commit fijo y SHA-256 |
 | `precios.json` | Precio de objetos únicos en una fecha | [API de economía de poe.ninja](https://poe.ninja/docs/api) | Se guarda la hora de la descarga |
+| `recomendados.json` | Piezas que recomiendan guías públicas para esta build, resumidas a mano | Cada pieza lleva su enlace | Fecha de consulta y de publicación. Este sí está en el repositorio |
 
 Para pasar a otro parche, cambia los commits, las sumas y la versión en `scripts/catalogo.mjs`.
 
@@ -16,6 +17,8 @@ Para pasar a otro parche, cambia los commits, las sumas y la versión en `script
 - **Precio de objetos raros.** No hay ninguna fuente publicada. La API oficial de GGG solo cubre el intercambio de divisas, y sus normas prohíben usar las direcciones internas del mercado. poeprices.info, el estimador que usaban otras herramientas, ya no existe.
 - **Probabilidad de cada afijo.** En la fuente todos los pesos valen 1. La dificultad de las alternativas es una regla de la app: cuántos afijos pide la pieza y de qué grado.
 - **Dónde cae cada único.** Solo consta para los que suelta un jefe concreto. En el resto la app dice «desconocido».
+
+- **Qué llevan otros jugadores.** poe.ninja lo enseña en su web, pero [no permite](https://poe.ninja/docs/api) que otras aplicaciones lean sus builds. Tampoco se copian guías de forma automática: las condiciones de Mobalytics lo prohíben.
 
 ## Cómo se calculan las alternativas
 

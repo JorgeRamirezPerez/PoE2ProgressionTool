@@ -1,10 +1,15 @@
 // Descarga una vez los precios de objetos únicos y guarda la fecha. La app no se conecta: lee este archivo.
 // Uso: npm run precios                (liga actual)
 //      npm run precios -- "Standard"
+//      npm run precios -- --a ruta/precios.json   (por ejemplo, perfil/datos/precios.json)
 // Fuente: API pública de economía de poe.ninja (https://poe.ninja/docs/api). Se actualiza cada hora; no la llames en bucle.
 // No incluye objetos raros: nadie publica un precio fiable para ellos.
-import { writeFile } from 'node:fs/promises';
+import { mkdir, rename, writeFile } from 'node:fs/promises';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
+const args = process.argv.slice(2), i = args.indexOf('--a');
+const destino = i >= 0 ? path.resolve(args.splice(i, 2)[1] ?? '') : fileURLToPath(new URL('../src/datos/precios.json', import.meta.url));
 const API = 'https://poe.ninja/poe2/api/economy';
 const TIPOS = ['UniqueWeapons', 'UniqueArmours', 'UniqueAccessories', 'UniqueFlasks', 'UniqueCharms', 'UniqueJewels'];
 const MIN_ANUNCIOS = 5; // el mismo mínimo que usa src/nucleo/mercado.ts
@@ -14,7 +19,7 @@ async function pedir(ruta) {
   return r.json();
 }
 const ligas = await pedir('/leagues');
-const liga = process.argv[2] ? ligas.find(l => l.id === process.argv[2] || l.name === process.argv[2]) : ligas[0];
+const liga = args[0] ? ligas.find(l => l.id === args[0] || l.name === args[0]) : ligas[0];
 if (!liga) throw new Error(`No existe esa liga. Hay: ${ligas.map(l => l.name).join(', ')}`);
 const q = `league=${encodeURIComponent(liga.id)}`;
 const { core } = await pedir(`/exchange/current/overview?${q}&type=Currency`);
@@ -32,5 +37,8 @@ for (const t of TIPOS) for (const l of (await pedir(`/stash/current/item/overvie
   const exaltados = l.primaryValue * aExaltados;
   valores[`${l.name}|${l.baseType}`] = { texto: texto(exaltados), exaltados: Number(exaltados.toPrecision(3)), anuncios: l.listingCount };
 }
-await writeFile(new URL('../src/datos/precios.json', import.meta.url), JSON.stringify({ fecha: new Date().toISOString(), fuente: `poe.ninja, liga ${liga.name}`, divinoEnExaltados: porDivino, valores }));
+// Primero aparte: si algo falla, queda el archivo anterior entero.
+await mkdir(path.dirname(destino), { recursive: true });
+await writeFile(`${destino}.nuevo`, JSON.stringify({ fecha: new Date().toISOString(), fuente: `poe.ninja, liga ${liga.name}`, divinoEnExaltados: porDivino, valores }));
+await rename(`${destino}.nuevo`, destino);
 console.log(`Precios de ${Object.keys(valores).length} únicos en ${liga.name}. ${pocos} sin precio por tener menos de ${MIN_ANUNCIOS} anuncios.`);
