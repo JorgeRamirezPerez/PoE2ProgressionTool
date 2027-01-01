@@ -1,0 +1,69 @@
+// Abre la app de verdad, importa un personaje, recorre las pantallas y comprueba que se guarda.
+// Uso: npm run humo [-- carpeta-de-capturas [personaje.json carpeta-de-builds]]
+import { _electron } from 'playwright-core';
+import assert from 'node:assert/strict';
+import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { execFileSync } from 'node:child_process';
+import os from 'node:os';
+import path from 'node:path';
+import { BUILD, ejemplo, TEXTOS } from '../tests/ejemplo.ts';
+
+const [capturas, personaje, builds] = process.argv.slice(2);
+const datos = await mkdtemp(path.join(os.tmpdir(), 'vigia-'));
+const propio = path.join(datos, 'ejemplo.json'), laBuild = path.join(datos, 'prueba.build');
+await writeFile(propio, JSON.stringify(ejemplo())); await writeFile(laBuild, BUILD);
+const archivos = personaje ? [personaje, ...(await readdir(builds)).map(f => path.join(builds, f))] : [propio, laBuild];
+if (capturas) await mkdir(capturas, { recursive: true });
+const errores = [];
+async function abrir() {
+  const app = await _electron.launch({ args: [...(process.platform === 'linux' ? ['--no-sandbox'] : []), '.'], env: { ...process.env, NODE_OPTIONS: '', VIGIA_DATOS: datos } });
+  const esperar = async t => { for (let i = 0; i < 100; i++) { const w = app.windows().find(x => x.url().endsWith(t)); if (w) return w; await new Promise(r => setTimeout(r, 100)); } throw new Error(`No se abrió ${t}`); };
+  const w = await esperar('index.html'), panel = await esperar('panel.html');
+  for (const x of [w, panel]) { x.setDefaultTimeout(8000); x.on('pageerror', e => errores.push(e.message)); x.on('console', m => m.type() === 'error' && errores.push(m.text())); }
+  return { app, w, panel };
+}
+const foto = async (x, n) => { if (capturas) await x.screenshot({ path: path.join(capturas, n + '.png') }); };
+let { app, w, panel } = await abrir();
+try {
+  await foto(w, '0-inicio');
+  await app.evaluate(({ dialog }, f) => { dialog.showOpenDialog = async () => ({ canceled: false, filePaths: f }); }, archivos);
+  await w.getByRole('button', { name: 'Importar archivos' }).click();
+  await w.getByText('Tus tres mejoras más importantes').waitFor();
+  assert.equal(await w.locator('.mejora').count(), 3);
+  await w.locator('.mejora').first().click();
+  await foto(w, '1-equipo');
+  await w.getByRole('button', { name: 'Gemas y habilidades' }).click(); await foto(w, '2-gemas');
+  await w.getByRole('button', { name: 'Árbol', exact: true }).click(); await w.waitForTimeout(400); await foto(w, '3-arbol');
+  if (personaje) {
+    await w.getByRole('button', { name: /Marcar las de la guía/ }).click(); await w.waitForTimeout(300); await foto(w, '3b-arbol-marcado');
+  }
+  await w.getByRole('button', { name: 'Probar un objeto' }).click();
+  await w.locator('textarea').fill(TEXTOS.mejorAnillo); await w.getByRole('button', { name: 'Ver si me sirve' }).click();
+  await w.locator('.fallo').waitFor(); await foto(w, '4-probar');
+  await w.getByRole('button', { name: 'Ya me lo he puesto' }).click(); await w.getByText('Ya lo llevas puesto').waitFor();
+  await w.getByRole('button', { name: 'Mis números' }).click(); await foto(w, '5-numeros');
+  await w.getByRole('button', { name: 'Ajustes' }).click(); await foto(w, '6-ajustes');
+  // Tecla global: solo se puede pulsar de verdad donde haya xdotool.
+  let hayTecla = process.platform === 'linux'; try { execFileSync('which', ['xdotool']); } catch { hayTecla = false; }
+  if (hayTecla) {
+    await app.evaluate(({ clipboard }, t) => clipboard.writeText(t), TEXTOS.otroAnillo);
+    const foco = () => app.evaluate(({ BrowserWindow }) => BrowserWindow.getFocusedWindow()?.getTitle() ?? null), antes = await foco();
+    execFileSync('xdotool', ['key', 'F6']);
+    await panel.getByText('Lazo de prueba').waitFor(); await foto(panel, '7-panel-veredicto');
+    assert.equal(await foco(), antes, 'el panel no debe cambiar el foco');
+    execFileSync('xdotool', ['key', 'F7']); await w.waitForTimeout(300);
+    const visible = () => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().find(x => x.getTitle() === 'Vigía: panel').isVisible());
+    assert.equal(await visible(), false); execFileSync('xdotool', ['key', 'F7']); await w.waitForTimeout(300); assert.equal(await visible(), true);
+    await foto(panel, '8-panel-accion');
+    console.log('Teclas F6 y F7 comprobadas.');
+  }
+  await w.waitForTimeout(500);
+  const guardado = JSON.parse(await readFile(path.join(datos, 'vigia.json'), 'utf8'));
+  assert.ok(Object.values(guardado.personaje.objetos).some(o => o.nombre === 'Anillo de topacio'));
+  await app.close();
+  ({ app, w, panel } = await abrir());
+  await w.getByText('Tus tres mejoras más importantes').waitFor(); // los cambios siguen tras reiniciar
+  if (capturas) for (const [a, h] of [[1366, 768], [960, 700]]) { await app.evaluate(({ BrowserWindow }, t) => BrowserWindow.getAllWindows().find(x => x.getTitle() === 'Vigía').setContentSize(t[0], t[1]), [a, h]); await w.waitForTimeout(300); await foto(w, `9-equipo-${a}`); }
+  assert.deepEqual(errores, []);
+  console.log('Prueba de humo correcta.');
+} finally { await app.close().catch(() => {}); await rm(datos, { recursive: true, force: true }); }

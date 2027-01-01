@@ -1,0 +1,169 @@
+// Proceso principal: ventana, panel sobre el juego, teclas y archivo de datos.
+// Normas de GGG: se lee el portapapeles una vez por pulsación y no se envía nada al juego.
+import { app, BrowserWindow, clipboard, dialog, globalShortcut, ipcMain, Menu, screen, shell, type IpcMainInvokeEvent } from 'electron';
+import { copyFile, mkdir, open, readFile, rename, stat } from 'node:fs/promises';
+import path from 'node:path';
+import { abrirEstado, estadoInicial, etapaActual, type Estado } from '../nucleo/estado.ts';
+import { mejoras } from '../nucleo/mejoras.ts';
+import { leerObjeto, separarObjetos } from '../nucleo/objetos.ts';
+import { valorar } from '../nucleo/veredicto.ts';
+import type { Arranque, ArchivoAbierto, VistaPanel } from './contrato.ts';
+
+// Sin diccionarios, componentes ni ninguna otra descarga en segundo plano.
+for (const x of ['disable-component-update', 'disable-background-networking']) app.commandLine.appendSwitch(x);
+if (process.env.VIGIA_DATOS) app.setPath('userData', process.env.VIGIA_DATOS);
+const archivo = () => path.join(app.getPath('userData'), 'vigia.json');
+const aqui = (f: string) => path.join(import.meta.dirname ?? __dirname, f);
+let ventana: BrowserWindow | null = null, panel: BrowserWindow | null = null;
+let estado: Estado = estadoInicial();
+let movible = false, temporal = false, veredicto: VistaPanel['veredicto'] = null, reloj: NodeJS.Timeout | undefined;
+
+// ---------- Datos ----------
+let avisoCarga: string | null = null;
+async function cargar() {
+  for (const [f, respaldo] of [[archivo(), false], [archivo() + '.bak', true]] as const) {
+    let texto: string;
+    try { texto = await readFile(f, 'utf8'); } catch { continue; }
+    try {
+      estado = abrirEstado(texto);
+      if (respaldo) avisoCarga = 'Tus datos no se podían leer y se ha usado la copia anterior.';
+      return;
+    } catch (e) {
+      // Nunca se pisa un archivo que no se entiende: queda apartado.
+      await copyFile(f, `${f}.ilegible-${Date.now()}`).catch(() => {});
+      avisoCarga = `No se pudieron leer tus datos: ${(e as Error).message} El archivo original queda guardado junto al nuevo.`;
+    }
+  }
+}
+let cola: Promise<unknown> = Promise.resolve();
+function escribir(texto: string): Promise<void> {
+  const tarea = cola.then(async () => {
+    const f = archivo(), tmp = f + '.tmp';
+    await mkdir(path.dirname(f), { recursive: true });
+    const h = await open(tmp, 'w');
+    try { await h.writeFile(texto); await h.sync(); } finally { await h.close(); }
+    await copyFile(f, f + '.bak').catch(() => {});
+    await rename(tmp, f);
+  });
+  cola = tarea.catch(() => {});
+  return tarea;
+}
+
+// ---------- Ventanas ----------
+const WEB = { contextIsolation: true, sandbox: true, nodeIntegration: false, webviewTag: false, spellcheck: false } as const;
+function proteger(w: BrowserWindow) {
+  w.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+  w.webContents.on('will-navigate', e => e.preventDefault());
+}
+function crearVentana() {
+  ventana = new BrowserWindow({ width: 1360, height: 860, minWidth: 940, minHeight: 600, backgroundColor: '#14120f', title: 'Vigía', show: false, webPreferences: { ...WEB, preload: aqui('preload.cjs') } });
+  proteger(ventana);
+  ventana.once('ready-to-show', () => ventana?.show());
+  ventana.on('closed', () => { ventana = null; app.quit(); });
+  void ventana.loadFile(aqui('index.html'));
+}
+const TAM = { width: 380, height: 300 };
+function crearPanel() {
+  const zona = screen.getPrimaryDisplay().workArea, p = estado.ajustes.panelPos;
+  const cabe = p && screen.getAllDisplays().some(d => p.x >= d.bounds.x - 50 && p.x < d.bounds.x + d.bounds.width - 50 && p.y >= d.bounds.y - 10 && p.y < d.bounds.y + d.bounds.height - 50);
+  const pos = cabe ? p : { x: zona.x + zona.width - TAM.width - 16, y: zona.y + 120 };
+  panel = new BrowserWindow({ ...TAM, ...pos, transparent: true, frame: false, resizable: false, maximizable: false, minimizable: false, fullscreenable: false, skipTaskbar: true, hasShadow: false,
+    focusable: false, show: false, title: 'Vigía: panel', webPreferences: { ...WEB, preload: aqui('preload-panel.cjs'), backgroundThrottling: false } });
+  proteger(panel);
+  panel.setAlwaysOnTop(true, 'screen-saver');
+  panel.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
+  panel.setIgnoreMouseEvents(true);
+  panel.on('moved', () => { const [x, y] = panel!.getPosition(); estado.ajustes.panelPos = { x: x!, y: y! }; avisarPanel(); });
+  panel.on('closed', () => { panel = null; });
+  void panel.loadFile(aqui('panel.html'));
+}
+const avisarPanel = () => ventana?.webContents.send('panel', estado.ajustes.panelVisible, estado.ajustes.panelPos);
+function pintar() {
+  if (!panel) return;
+  const p = estado.personaje, m = p ? mejoras(p, etapaActual(estado), estado.ajustes.reglas)[0] : undefined;
+  const v: VistaPanel = { accion: m ? { titulo: m.titulo, corto: m.corto, cuanto: m.cuanto.slice(0, 3) } : null, veredicto, movible, opacidad: estado.ajustes.opacidad, teclas: estado.ajustes.teclas };
+  panel.webContents.send('pintar', v);
+  const ver = estado.ajustes.panelVisible || temporal || movible;
+  // showInactive: aparece sin quitar el foco al juego.
+  if (ver && !panel.isVisible()) panel.showInactive(); else if (!ver && panel.isVisible()) panel.hide();
+  if (ver) panel.moveTop();
+}
+
+// ---------- Teclas ----------
+let fallidas: string[] = [];
+const NOMBRES = { valorar: 'Valorar objeto', panel: 'Mostrar u ocultar el panel', mover: 'Mover el panel' } as const;
+function registrarTeclas() {
+  globalShortcut.unregisterAll();
+  fallidas = [];
+  const acciones = { valorar: () => void valorarCopiado(), panel: () => verPanel(!estado.ajustes.panelVisible), mover: moverPanel };
+  for (const k of ['valorar', 'panel', 'mover'] as const) {
+    let ok = false;
+    try { ok = globalShortcut.register(estado.ajustes.teclas[k], acciones[k]); } catch { /* combinación no válida */ }
+    if (!ok) fallidas.push(`${NOMBRES[k]} (${estado.ajustes.teclas[k]})`);
+  }
+}
+function verPanel(visible: boolean) { estado.ajustes.panelVisible = visible; if (!visible) { temporal = false; veredicto = null; } avisarPanel(); pintar(); }
+function moverPanel() {
+  movible = !movible;
+  panel?.setIgnoreMouseEvents(!movible);
+  pintar();
+}
+async function valorarCopiado() {
+  const textos = separarObjetos((await clipboard.readText()).slice(0, 20_000));
+  const o = leerObjeto(textos[0] ?? ''), p = estado.personaje;
+  veredicto = p ? { nombre: o.nombre || 'Sin objeto copiado', v: valorar(p, o) }
+    : { nombre: o.nombre || 'Sin objeto copiado', v: { fallo: 'revisar', titulo: 'Falta tu personaje', razones: ['Impórtalo en la ventana de Vigía.'], cuidado: [], ranura: null, reemplaza: null, equipo: null, cambios: [], dps: null } };
+  if (textos[0]) ventana?.webContents.send('objeto', textos[0]);
+  temporal = true;
+  clearTimeout(reloj);
+  reloj = setTimeout(() => { veredicto = null; temporal = false; pintar(); }, estado.ajustes.segundos * 1000);
+  pintar();
+}
+
+// ---------- Mensajes de la ventana ----------
+const deVentana = (e: { sender: Electron.WebContents }) => !!ventana && e.sender === ventana.webContents;
+function atender<T>(canal: string, f: (...a: unknown[]) => Promise<T> | T) {
+  ipcMain.handle(canal, (e: IpcMainInvokeEvent, ...a: unknown[]) => { if (!deVentana(e)) throw new Error('Origen no permitido.'); return f(...a); });
+}
+atender('arrancar', (): Arranque => ({ estado: JSON.stringify(estado), aviso: avisoCarga, version: app.getVersion(), teclasFallidas: fallidas }));
+atender('guardar', async (texto) => {
+  let nuevo: Estado;
+  try { nuevo = abrirEstado(String(texto)); } catch (e) { return { teclasFallidas: fallidas, error: (e as Error).message }; }
+  const cambian = JSON.stringify(nuevo.ajustes.teclas) !== JSON.stringify(estado.ajustes.teclas);
+  estado = nuevo;
+  if (cambian) registrarTeclas();
+  pintar();
+  try { await escribir(JSON.stringify(estado)); } catch (e) { return { teclasFallidas: fallidas, error: `No se pudo guardar en el disco: ${(e as Error).message}` }; }
+  return { teclasFallidas: fallidas, error: null };
+});
+atender('abrir', async (): Promise<ArchivoAbierto[]> => {
+  const r = await dialog.showOpenDialog(ventana!, { title: 'Elige tu personaje y tus archivos .build', properties: ['openFile', 'multiSelections'], filters: [{ name: 'Personaje o build', extensions: ['json', 'build'] }, { name: 'Todos', extensions: ['*'] }] });
+  return Promise.all(r.filePaths.slice(0, 50).map(async f => ({ nombre: path.basename(f), texto: (await stat(f)).size > 20_000_000 ? '' : await readFile(f, 'utf8') })));
+});
+atender('exportar', async (nombre, texto) => {
+  const r = await dialog.showSaveDialog(ventana!, { defaultPath: path.join(app.getPath('documents'), String(nombre).replace(/[^\p{L}\p{N}._ -]/gu, '')), filters: [{ name: 'Personaje de Vigía', extensions: ['json'] }] });
+  if (!r.filePath) return null;
+  const h = await open(r.filePath, 'w');
+  try { await h.writeFile(String(texto)); } finally { await h.close(); }
+  return r.filePath;
+});
+atender('portapapeles', async () => (await clipboard.readText()).slice(0, 20_000));
+ipcMain.on('enlace', (e, url) => { if (deVentana(e) && /^https:\/\//i.test(String(url))) void shell.openExternal(String(url)); });
+ipcMain.on('ver-panel', (e, v) => { if (deVentana(e)) verPanel(v === true); });
+ipcMain.on('panel-listo', e => { if (panel && e.sender === panel.webContents) pintar(); });
+
+if (!app.requestSingleInstanceLock()) app.quit();
+else {
+  app.on('second-instance', () => { if (ventana?.isMinimized()) ventana.restore(); ventana?.focus(); });
+  void app.whenReady().then(async () => {
+    Menu.setApplicationMenu(null);
+    await cargar();
+    registrarTeclas();
+    crearVentana();
+    crearPanel();
+  });
+  app.on('will-quit', () => globalShortcut.unregisterAll());
+  let cerrando = false;
+  app.on('before-quit', e => { if (!cerrando) { e.preventDefault(); cerrando = true; void cola.finally(() => { panel?.destroy(); app.quit(); }); } });
+  app.on('window-all-closed', () => app.quit());
+}

@@ -1,0 +1,33 @@
+name: Comprobar
+on:
+  push: { branches: [main] }
+  pull_request:
+permissions: { contents: read }
+concurrency: { group: "${{ github.workflow }}-${{ github.ref }}", cancel-in-progress: true }
+jobs:
+  pruebas:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npm run arbol
+      - run: npm run tipos
+      - run: npm test
+      - run: sudo apt-get update && sudo apt-get install -y xdotool xvfb
+      - run: npm run build && xvfb-run -a npm run humo
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npm run build
+      - run: npm run humo
+      - run: npm run windows
+      - uses: actions/upload-artifact@v4
+        with: { name: Vigia-Windows, path: salida/*.exe, retention-days: 30 }

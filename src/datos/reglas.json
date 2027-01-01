@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "revisado": "2027-01-01",
+  "resistenciaObjetivo": 75,
+  "resistenciaPrimerPaso": 30,
+  "nota": "El primer paso de 30 % es una regla de la app, no del juego. El 75 % es el máximo normal.",
+  "penalizacion": {
+    "fuente": "https://conquestcapped.com/guides/path-of-exile-2/resistances/",
+    "fecha": "2026-12-13",
+    "porActo": { "1": 0, "2": -10, "3": -20, "4": -30, "5": -40, "6": -50 },
+    "mapas": -60
+  },
+  "espiritu": {
+    "fuente": "https://conquestcapped.com/guides/path-of-exile-2/spirit/",
+    "fecha": "2026-12-13",
+    "coste": { "Herald of Blood": 30, "Grim Bargain": 60, "Blasphemy": 60, "Ghost Dance": 30, "Herald of Plague": 30 }
+  },
+  "orden": ["bloqueo", "supervivencia", "habilidades", "armas", "detalles"]
+}

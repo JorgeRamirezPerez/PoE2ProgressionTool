@@ -1,0 +1,52 @@
+{
+  "name": "vigia-poe2",
+  "productName": "Vigia",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Compara tu personaje de Path of Exile 2 con la build que sigues y explica qué mejorar. Herramienta no oficial.",
+  "author": "Vigía",
+  "type": "module",
+  "main": "dist/main.cjs",
+  "scripts": {
+    "arbol": "node scripts/arbol.mjs",
+    "build": "node scripts/build.mjs",
+    "start": "npm run build && electron .",
+    "tipos": "tsc --noEmit",
+    "test": "node --test --test-reporter=spec \"tests/*.test.ts\"",
+    "humo": "node scripts/humo.mjs",
+    "windows": "npm run build && electron-builder --win portable --publish never",
+    "windows:zip": "npm run build && electron-builder --win zip --publish never"
+  },
+  "engines": {
+    "node": ">=22.18"
+  },
+  "build": {
+    "appId": "io.github.jorgeramirezperez.vigia",
+    "files": [
+      "dist/**/*",
+      "package.json"
+    ],
+    "directories": {
+      "output": "salida"
+    },
+    "electronLanguages": [
+      "es",
+      "en-US"
+    ],
+    "win": {
+      "signAndEditExecutable": false
+    },
+    "portable": {
+      "artifactName": "Vigia-${version}-portable.exe"
+    }
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "electron": "^45.8.3",
+    "electron-builder": "^26.18.0",
+    "esbuild": "^0.28.2",
+    "playwright-core": "^1.66.1",
+    "preact": "^11.3.0",
+    "typescript": "^7.1.2"
+  }
+}
