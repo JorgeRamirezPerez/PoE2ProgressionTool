@@ -69,7 +69,20 @@ try {
     for (const quiere of [false, true]) {
       await pulsar('F7');
       for (let i = 0; i < 30 && await visible() !== quiere; i++) await w.waitForTimeout(100);
-      await w.waitForTimeout(500); assert.equal(await visible(), quiere, `F7; registrada: ${await app.evaluate(({ globalShortcut }) => ['F6', 'F7', 'F8'].map(k => k + globalShortcut.isRegistered(k)).join(' '))}; repetida: ${await (async () => { await pulsar('F7'); await w.waitForTimeout(500); return visible(); })()}; panel: ${await app.evaluate(() => globalThis.eventos.join(', '))}; avisos: ${await w.locator('.aviso').allInnerTexts()}`);
+      await w.waitForTimeout(500);
+      if (await visible() !== quiere) {
+        const eventos = await app.evaluate(() => globalThis.eventos.join(', '));
+        const registradas = await app.evaluate(({ globalShortcut }) => ['F6', 'F7', 'F8'].map(k => k + globalShortcut.isRegistered(k)).join(' '));
+        if (process.platform === 'linux') {
+          // Diagnóstico temporal: qué teclas llegan después de la primera.
+          await app.evaluate(({ globalShortcut }) => { globalThis.llegan = []; for (const k of ['F9', 'F7', 'F6']) { globalShortcut.unregister(k); globalShortcut.register(k, () => globalThis.llegan.push(k)); } });
+          for (const k of ['F9', 'F7', 'F6', 'F7']) { await pulsar(k); await w.waitForTimeout(600); console.log('DIAG', k, await app.evaluate(() => globalThis.llegan.join(' '))); }
+          for (const o of [['getmouselocation'], ['getwindowfocus'], ['key', 'F7']]) try { console.log('DIAG', o.join(' '), execFileSync('xdotool', o).toString().trim()); } catch (e) { console.log('DIAG', o[0], e.message); }
+          await w.waitForTimeout(600); console.log('DIAG fin', await app.evaluate(() => globalThis.llegan.join(' ')));
+          console.log('DIAG', execFileSync('sh', ['-c', 'xset q | head -12; xmodmap -pm; xmodmap -pke | grep -E " F(6|7|8|9)( |$)"']).toString());
+        }
+        assert.fail(`F7 no dejó el panel ${quiere ? 'visible' : 'oculto'}; registradas: ${registradas}; panel: ${eventos || 'sin cambios'}; avisos: ${await w.locator('.aviso').allInnerTexts()}`);
+      }
     }
     await foto(panel, '8-panel-accion');
     console.log('Teclas F6 y F7 comprobadas.');
