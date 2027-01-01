@@ -34,6 +34,8 @@ try {
   await w.getByRole('button', { name: /^Casco/ }).hover(); await w.locator('.globo-app .objeto').waitFor(); await foto(w, '1b-ficha');
   await w.getByRole('button', { name: /^Casco/ }).click(); await w.locator('.pieza-sel .objeto').waitFor(); await w.mouse.move(5, 5); await foto(w, '1c-pieza');
   await w.locator('.mejora').first().click(); await w.locator('.ficha').waitFor(); await foto(w, '1d-mejoras');
+  // En una ventana estrecha el menú solo enseña iconos, pero cada botón conserva su nombre.
+  await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().find(x => x.getTitle() === 'Vigía').setContentSize(1000, 720)); await w.waitForTimeout(300);
   await w.getByRole('button', { name: 'Gemas y habilidades' }).click(); await foto(w, '2-gemas');
   await w.getByRole('button', { name: 'Árbol', exact: true }).click(); await w.waitForTimeout(400); await foto(w, '3-arbol');
   if (personaje) {

@@ -109,10 +109,10 @@ function App() {
       : <div class="app">
         <aside class="riel">
           <div class="marca-app"><Icono n="precision" t={26} /><b>Vigía</b></div>
-          <nav>{PANTALLAS.map(([id, n, que]) => <button key={id} aria-current={pantalla === id ? 'page' : undefined} data-info={`${n}|${que}`} onClick={() => setPantalla(id)}><Icono n={id} t={22} /><span>{n}</span></button>)}</nav>
+          <nav>{PANTALLAS.map(([id, n, que]) => <button key={id} aria-label={n} aria-current={pantalla === id ? 'page' : undefined} data-info={`${n}|${que}`} onClick={() => setPantalla(id)}><Icono n={id} t={22} /><span>{n}</span></button>)}</nav>
           <span class="hueco" />
-          <button class="importar" onClick={importar} data-info="Importar|Añade tu personaje (.json) o las etapas de la guía (.build)."><Icono n="bolsa" t={18} /><span>Importar</span></button>
-          <label class="marca peq" data-info={`Panel sobre el juego|Muestra u oculta el recuadro que ves mientras juegas. También con ${estado.ajustes.teclas.panel}.`}><input type="checkbox" checked={estado.ajustes.panelVisible} onChange={e => window.vigia.panel(e.currentTarget.checked)} /> <span>Panel sobre el juego</span></label>
+          <button class="importar" aria-label="Importar" onClick={importar} data-info="Importar|Añade tu personaje (.json) o las etapas de la guía (.build)."><Icono n="bolsa" t={18} /><span>Importar</span></button>
+          <label class="marca peq" data-info={`Panel sobre el juego|Muestra u oculta el recuadro que ves mientras juegas. También con ${estado.ajustes.teclas.panel}.`}><input type="checkbox" aria-label="Panel sobre el juego" checked={estado.ajustes.panelVisible} onChange={e => window.vigia.panel(e.currentTarget.checked)} /> <span>Panel sobre el juego</span></label>
         </aside>
         <main class="cuerpo" ref={cuerpo}><div class="ancho">
           {pantalla === 'personaje' && <header class="quien"><h1>{ctx.p.nombre}</h1><span class="suave">{ctx.p.ascendencia || ctx.p.clase} de nivel {ctx.p.nivel}{ctx.p.acto ? `, acto ${ctx.p.acto}` : ''}</span><span class="hueco" />{ctx.etapa && <button class="guia" data-info="Tu build|La etapa de la guía que corresponde a tu nivel." onClick={() => setPantalla('mejoras')}><Icono n="guia" t={18} /> {ctx.etapa.nombre}</button>}</header>}
