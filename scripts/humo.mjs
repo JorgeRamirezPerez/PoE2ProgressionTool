@@ -55,10 +55,11 @@ try {
     // Un guardado de la ventana en camino no debe volver a mostrar el panel.
     await w.getByRole('button', { name: 'Ajustes', exact: true }).click();
     await w.getByRole('button', { name: 'Subir Detalles' }).click();
+    await app.evaluate(({ BrowserWindow }) => { globalThis.eventos = []; const t = Date.now(), x = BrowserWindow.getAllWindows().find(v => v.getTitle() === 'Vigía: panel'); for (const e of ['show', 'hide']) x.on(e, () => globalThis.eventos.push(`${e} ${Date.now() - t} ms`)); });
     for (const quiere of [false, true]) {
       execFileSync('xdotool', ['key', 'F7']);
       for (let i = 0; i < 30 && await visible() !== quiere; i++) await w.waitForTimeout(100);
-      await w.waitForTimeout(500); assert.equal(await visible(), quiere, 'F7');
+      await w.waitForTimeout(500); assert.equal(await visible(), quiere, `F7; panel: ${await app.evaluate(() => globalThis.eventos.join(', '))}; avisos: ${await w.locator('.aviso').allInnerTexts()}`);
     }
     await foto(panel, '8-panel-accion');
     console.log('Teclas F6 y F7 comprobadas.');
