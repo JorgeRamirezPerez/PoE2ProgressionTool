@@ -51,9 +51,14 @@ try {
     execFileSync('xdotool', ['key', 'F6']);
     await panel.getByText('Lazo de prueba').waitFor(); await foto(panel, '7-panel-veredicto');
     assert.equal(await foco(), antes, 'el panel no debe cambiar el foco');
-    execFileSync('xdotool', ['key', 'F7']); await w.waitForTimeout(300);
     const visible = () => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().find(x => x.getTitle() === 'Vigía: panel').isVisible());
-    assert.equal(await visible(), false); execFileSync('xdotool', ['key', 'F7']); await w.waitForTimeout(300); assert.equal(await visible(), true);
+    // Un guardado de la ventana en camino no debe volver a mostrar el panel.
+    await w.getByRole('button', { name: 'Subir Detalles' }).click();
+    for (const quiere of [false, true]) {
+      execFileSync('xdotool', ['key', 'F7']);
+      for (let i = 0; i < 30 && await visible() !== quiere; i++) await w.waitForTimeout(100);
+      await w.waitForTimeout(500); assert.equal(await visible(), quiere, 'F7');
+    }
     await foto(panel, '8-panel-accion');
     console.log('Teclas F6 y F7 comprobadas.');
   }

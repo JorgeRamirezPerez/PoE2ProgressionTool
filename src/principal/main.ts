@@ -130,6 +130,9 @@ atender('guardar', async (texto) => {
   let nuevo: Estado;
   try { nuevo = abrirEstado(String(texto)); } catch (e) { return { teclasFallidas: fallidas, error: (e as Error).message }; }
   const cambian = JSON.stringify(nuevo.ajustes.teclas) !== JSON.stringify(estado.ajustes.teclas);
+  // El panel lo gobierna este proceso: un guardado en camino no puede volver a mostrarlo ni moverlo.
+  nuevo.ajustes.panelVisible = estado.ajustes.panelVisible;
+  nuevo.ajustes.panelPos = estado.ajustes.panelPos;
   estado = nuevo;
   if (cambian) registrarTeclas();
   pintar();

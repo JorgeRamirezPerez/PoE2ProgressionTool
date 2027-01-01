@@ -107,7 +107,7 @@ function App() {
           {pantalla === 'ajustes' && <Legal />}
         </div></main>
       </div>}
-    {tostada && <div class="tostada" role="status"><span>{tostada.texto}</span>{tostada.volver && <button onClick={() => { setEstado(tostada.volver); setTostada(null); }}>Deshacer</button>}</div>}
+    {tostada && <div class="tostada" role="status"><span>{tostada.texto}</span>{tostada.volver && <button onClick={() => { const v = tostada.volver!, a = estado.ajustes; setEstado({ ...v, ajustes: { ...v.ajustes, panelVisible: a.panelVisible, panelPos: a.panelPos } }); setTostada(null); }}>Deshacer</button>}</div>}
   </>;
 }
 const Legal = () => <p class="suave peq">Herramienta no oficial. This product isn't affiliated with or endorsed by Grinding Gear Games in any way.</p>;
