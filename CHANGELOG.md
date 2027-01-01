@@ -4,7 +4,22 @@ Formato de [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y [versio
 
 ## [Sin publicar]
 
-- Diseño nuevo de las pantallas, en curso.
+- Editor de piezas, daño detallado y alijo con el diseño nuevo, en curso.
+
+## 0.6.0 - 2027-01-02
+
+### Añadido
+
+- Diseño nuevo de «Mi personaje», con vista sencilla y avanzada.
+- Los pasos de cada hueco: lo que ya tienes, qué llevar mientras tanto y el BIS.
+- Lista de tiers con filtros para farmear, comprar o ver tu alijo.
+- Tabla que compara tu pieza con cada paso.
+- Próximo nivel en que cambia el BIS.
+
+### Cambiado
+
+- El BIS se busca entre las bases y los afijos posibles a tu nivel. Conserva lo que pide la guía y llena los huecos libres con lo que más suma.
+- El menú pasa arriba. Letras y colores nuevos.
 
 ## 0.5.1 - 2027-01-02
 

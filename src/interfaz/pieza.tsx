@@ -1,17 +1,17 @@
 // Una ranura abierta: lo que llevas, opciones para cambiarlo con lo que ganas y pierdes, y el editor de la pieza.
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
-import { cambios, conPieza, guardarObjeto, NOMBRE_RANURA, ranurasPara, requisitos, ATRIBUTO, type Equipo, type Personaje, type Ranura } from '../nucleo/personaje.ts';
+import { cambios, conPieza, NOMBRE_RANURA, ranurasPara, requisitos, ATRIBUTO, type Equipo, type Personaje, type Ranura } from '../nucleo/personaje.ts';
 import { ESTADISTICAS, redondear } from '../nucleo/modificadores.ts';
 import { leerObjeto, separarObjetos, type Objeto } from '../nucleo/objetos.ts';
 import type { Alternativa } from '../nucleo/alternativas.ts';
 import { afijosDe, buscarBase, conTirada, gradoDe, mejorTier, montar, type Afijo, type Base } from '../nucleo/catalogo.ts';
 import { dudasDe, estimar, habilidadPrincipal } from '../nucleo/dano.ts';
-import { NIVELES, tierDe, type Calificada } from '../nucleo/tiers.ts';
+import type { Calificada } from '../nucleo/tiers.ts';
 import type { FilaPieza } from '../nucleo/comparar.ts';
-import { Aviso, LineasGuia, Nombre, type Contexto } from './comunes.tsx';
-import { ARBOL, CATALOGO, DATOS, HABILIDADES } from './datos.ts';
-import { PorQue, Regla } from './niveles.tsx';
-import { FichaObjeto, Icono, iconoClave, iconoTexto, Letra, Mini } from './visual.tsx';
+import { Aviso, LineasGuia, type Contexto } from './comunes.tsx';
+import { ARBOL, CATALOGO, HABILIDADES } from './datos.ts';
+import { PorQue } from './niveles.tsx';
+import { FichaObjeto, Icono, iconoClave, iconoTexto } from './visual.tsx';
 
 const es = (n: number, d = 1) => redondear(n, d).toLocaleString('es', { useGrouping: 'always' } as Intl.NumberFormatOptions);
 const signo = (n: number) => `${n > 0 ? '+' : '−'}${es(Math.abs(n))}`;
@@ -20,8 +20,8 @@ function probando(p: Personaje, r: Ranura, o: Objeto): { q: Personaje; equipo: E
   const id = o.id || '__nuevo';
   return { q: { ...p, objetos: { ...p.objetos, [id]: { ...o, id } } }, equipo: conPieza(p.equipo, r, id) };
 }
-interface Dif { que: string; icono: string; antes: number; despues: number; u: string }
-function diferencias(p: Personaje, r: Ranura, o: Objeto): Dif[] {
+export interface Dif { que: string; icono: string; antes: number; despues: number; u: string }
+export function diferencias(p: Personaje, r: Ranura, o: Objeto): Dif[] {
   const { q, equipo } = probando(p, r, o), out: Dif[] = [], h = habilidadPrincipal(p);
   const a = h ? estimar(p, p.equipo, h, ARBOL, HABILIDADES) : null, b = h ? estimar(q, equipo, h, ARBOL, HABILIDADES) : null;
   const dudas = [o, p.objetos[p.equipo[r] ?? '']].some(x => x && dudasDe(x).length);
@@ -29,7 +29,7 @@ function diferencias(p: Personaje, r: Ranura, o: Objeto): Dif[] {
   for (const c of cambios(q, p.equipo, equipo)) out.push({ que: ESTADISTICAS[c.clave].es, icono: iconoClave(c.clave), antes: c.antes, despues: c.despues, u: ESTADISTICAS[c.clave].u });
   return out;
 }
-const Delta = ({ d }: { d: Dif }) => <b class={`delta ${d.despues > d.antes ? 'bien' : 'mal'}`}>{signo(d.despues - d.antes)}{d.u === '%' ? ' %' : d.u}</b>;
+export const Delta = ({ d }: { d: Dif }) => <b class={`delta ${d.despues > d.antes ? 'bien' : 'mal'}`}>{signo(d.despues - d.antes)}{d.u === '%' ? ' %' : d.u}</b>;
 export function Diferencias({ p, r, o }: { p: Personaje; r: Ranura; o: Objeto }) {
   const ds = useMemo(() => diferencias(p, r, o), [p, r, o]), dudas = dudasDe(o), { q, equipo } = probando(p, r, o), rotos = requisitos(q, equipo).filter(x => x.grave);
   const gana = ds.filter(d => d.despues > d.antes), pierde = ds.filter(d => d.despues < d.antes);
@@ -39,44 +39,13 @@ export function Diferencias({ p, r, o }: { p: Personaje; r: Ranura; o: Objeto })
     {rotos.map(x => <Aviso mal key={x.objeto.id + x.atributo}>{x.objeto.nombre} pide {x.pide} de {ATRIBUTO[x.atributo]} y tendrías {x.tienes}.</Aviso>)}</div>;
 }
 
-const TIPO: Record<Alternativa['tipo'], string> = { guia: 'La que pide la build', rara: 'Objeto raro', unica: 'Objeto único', basica: 'Base' };
-const FACIL = { 1: ['Fácil', 'bien'], 2: ['Media', 'medio'], 3: ['Difícil', 'mal'] } as const;
-interface Opcion { id: string; titulo: string; etiqueta: string; objeto: Objeto; alt: Alternativa | null; x: Calificada | null }
+export const TIPO: Record<Alternativa['tipo'], string> = { guia: 'La que pide la build', rara: 'Objeto raro', unica: 'Objeto único', basica: 'Base' };
+export const FACIL = { 1: ['Fácil', 'bien'], 2: ['Media', 'medio'], 3: ['Difícil', 'mal'] } as const;
+export interface Opcion { id: string; titulo: string; etiqueta: string; objeto: Objeto; alt: Alternativa | null; x: Calificada | null }
 
-export function Pieza({ ctx, r, fila, cerrar, inicial = null }: { ctx: Contexto; r: Ranura; fila: FilaPieza | undefined; cerrar(): void; inicial?: string | null }) {
-  const { p, img, etapa } = ctx, o = p.objetos[p.equipo[r] ?? ''] ?? null;
-  const [ver, setVer] = useState<string | null>(inicial), [editar, setEditar] = useState<Objeto | 'actual' | null>(null), [fichaMia, setFichaMia] = useState(false);
-  const t = useMemo(() => tierDe(p, etapa, r, DATOS), [p, etapa, r, DATOS.precios, DATOS.recomendados]);
-  const de = (x: Calificada): Opcion => ({ id: x.id, titulo: x.titulo, etiqueta: x.de === 'puesta' ? 'Lo que llevas' : x.de === 'tuya' ? 'Ya la tienes' : TIPO[x.alternativa!.tipo], objeto: x.objeto, alt: x.alternativa, x });
-  const grupos = [...NIVELES, null].map(n => ({ n, xs: t.opciones.filter(x => x.nivel === n).map(de) })).filter(g => g.xs.length);
-  const futuras = t.futuro.map(({ nivel, titulo, alternativa: a }): Opcion => ({ id: a.id, titulo, etiqueta: nivel == null ? 'Ideal de la guía: pide más de lo que da un afijo' : nivel > p.nivel ? `Desde el nivel ${nivel}` : 'Más adelante', objeto: a.objeto!, alt: a, x: null }));
-  const fila1 = (x: Opcion) => <Fila key={x.id} x={x} ctx={ctx} r={r} sel={ver === x.id} pulsar={() => setVer(ver === x.id ? null : x.id)}>{ver === x.id && <Detalle x={x} ctx={ctx} r={r} fila={fila} editar={setEditar} poner={poner} />}</Fila>;
-  const poner = (x: Objeto) => { ctx.personaje(q => { const g = guardarObjeto(q, x), id = x.id && q.objetos[x.id] ? x.id : g.id; return { ...(x.id && q.objetos[x.id] ? q : g.p), equipo: conPieza(q.equipo, r, id) }; }, `${x.nombre} puesto en: ${NOMBRE_RANURA[r].toLowerCase()}.`); setEditar(null); setVer(null); };
-  if (editar) return <Editor ctx={ctx} r={r} de={editar === 'actual' ? o : editar} poner={poner} cerrar={() => setEditar(null)} />;
-  return <div class="pila pieza-sel"><div class="fila"><h2 class="hueco">{NOMBRE_RANURA[r]}</h2><button onClick={cerrar}>Ver estadísticas</button></div>
-    <div class="puesta"><Mini o={o} ranura={r} img={img} t={52} /><div class="hueco"><span class="peq suave">Llevas puesto</span><br />{o ? <Nombre o={o} /> : 'Nada'}</div>{o && <button aria-expanded={fichaMia} onClick={() => setFichaMia(!fichaMia)}>{fichaMia ? 'Ocultar ficha' : 'Ver ficha'}</button>}<button class="fuerte" onClick={() => setEditar('actual')}>Cambiar pieza</button></div>
-    {fichaMia && o && <FichaObjeto o={o} img={img} />}
-    {t.mia?.nivel && <div class="mi-letra"><Letra n={t.mia.nivel} duda={t.mia.dudas.length > 0} t={40} /><span>{t.mia.nivel === 'BIS' ? 'Llevas el BIS de tu nivel para tu build.' : <>La tuya da el <b>{t.mia.pct} %</b> de lo que da el BIS de tu nivel{t.bis && <>: {t.bis.titulo}</>}.</>}</span></div>}
-    {grupos.length > 0 && <><h3 class="grupo">Tiers para este hueco, nivel {p.nivel} <span class="suave peq">pulsa uno para ver el cambio</span></h3>
-      {grupos.map(g => <div class="tier-g" key={g.n ?? 'x'}><Letra n={g.n} t={34} /><div class="opciones">{g.xs.map(fila1)}</div></div>)}</>}
-    {futuras.length > 0 && <><h3 class="grupo guia">Más adelante</h3><div class="opciones">{futuras.map(fila1)}</div></>}
-    {grupos.length > 0 ? <Regla /> : <p class="suave">{etapa ? 'La guía no pide nada para este hueco.' : 'Importa la build para ver opciones.'}</p>}
-  </div>;
-}
 const encaja = (o: Objeto, r: Ranura) => { const x = r === 'w3' ? 'w1' : r === 'w4' ? 'w2' : r; return ranurasPara(o.clase).includes(x); };
 
-function Fila({ x, ctx, r, sel, pulsar, children }: { x: Opcion; ctx: Contexto; r: Ranura; sel: boolean; pulsar(): void; children?: preact.ComponentChildren }) {
-  const ds = useMemo(() => x.x?.de === 'puesta' ? [] : diferencias(ctx.p, r, x.objeto), [ctx.p, r, x.id]), f = x.alt && FACIL[x.alt.facilidad];
-  // Lo primero que interesa: daño, vida y resistencias.
-  const peso = (d: Dif) => /^DPS/.test(d.que) ? 0 : d.que === ESTADISTICAS.hp.es ? 1 : /resistencia/i.test(d.que) ? 2 : 3;
-  const resumen = [...ds].sort((a, b) => peso(a) - peso(b)).slice(0, 4);
-  return <article class={`opcion ${x.alt?.tipo === 'guia' ? 'de-guia' : ''} ${x.x?.de === 'puesta' ? 'puesta-op' : ''}`}><button class="opcion-c" aria-expanded={sel} onClick={pulsar}>
-    <Mini o={x.objeto} ranura={r} img={ctx.img} t={46} />
-    <span class="opcion-t"><span class={`peq ${x.alt?.tipo === 'guia' ? 'guia' : x.alt ? 'suave' : 'bien'}`}>{x.etiqueta}{x.alt?.recomendada && <span class="guia"> · Recomendada</span>}</span><strong>{x.titulo}</strong>
-      <span class="opcion-d">{resumen.length ? resumen.map(d => <span key={d.que}><Delta d={d} /> {/^DPS/.test(d.que) ? 'DPS' : d.que.toLowerCase()}</span>) : <span class="suave">{x.x?.de === 'puesta' ? 'Es tu pieza' : 'Sin cambios que sepa calcular'}</span>}</span>{x.x?.falta.length ? <span class="peq medio">Te falta {x.x.falta.join(' y ')}</span> : null}</span>
-    <span class="opcion-f peq">{x.x?.pct != null && <b class="num" data-info="Parte del BIS|Cuánto te da esta pieza frente a la mejor de tu nivel.">{x.x.pct} %</b>}{f && <span class={f[1]} data-info="Dificultad|Regla de la app: cuántas propiedades pide y lo altas que son. El juego no publica las probabilidades.">{f[0]}</span>}<span class="suave">{x.alt?.precio?.texto ?? (x.alt ? 'Precio desconocido' : '')}</span></span></button>{children}</article>;
-}
-function Detalle({ x, ctx, r, fila, editar, poner }: { x: Opcion; ctx: Contexto; r: Ranura; fila: FilaPieza | undefined; editar(o: Objeto): void; poner(o: Objeto): void }) {
+export function Detalle({ x, ctx, r, fila, editar, poner }: { x: Opcion; ctx: Contexto; r: Ranura; fila: FilaPieza | undefined; editar(o: Objeto): void; poner(o: Objeto): void }) {
   const a = x.alt, [copiado, setCopiado] = useState(false);
   return <div class="opcion-detalle">
     {a && <p>{a.porque}</p>}
@@ -101,7 +70,7 @@ const RAREZA = [['Normal', 'Normal'], ['Magic', 'Mágico'], ['Rare', 'Raro'], ['
 type Rareza = typeof RAREZA[number][0];
 const sinRango = (s: string) => s.replace(/(\d)\([^)]*\)/g, '$1');
 const visible = (a: Afijo) => (a.tiers[0]!.es ?? a.tiers[0]!.en).replace(/\n/g, ' · ').replace(/\([^)]*\)|\d+(?:[.,]\d+)?/g, '#');
-function Editor({ ctx, r, de, poner, cerrar }: { ctx: Contexto; r: Ranura; de: Objeto | null; poner(o: Objeto): void; cerrar(): void }) {
+export function Editor({ ctx, r, de, poner, cerrar }: { ctx: Contexto; r: Ranura; de: Objeto | null; poner(o: Objeto): void; cerrar(): void }) {
   const [modo, setModo] = useState<'pegar' | 'mano'>(de && !ctx.p.objetos[de.id] ? 'mano' : 'pegar'), [texto, setTexto] = useState('');
   const pegado = useMemo(() => texto.trim() ? leerObjeto(separarObjetos(texto)[0] ?? texto) : null, [texto]);
   const caja = useRef<HTMLDivElement>(null);

@@ -78,6 +78,6 @@ Las decisiones están en [docs/decisiones.md](docs/decisiones.md) y los cambios 
 
 **Nunca subas** capturas, personajes reales ni archivos `.build`: `.gitignore` ya los excluye. Guárdalos en `privado/`.
 
-Los iconos son de Lorc, Delapouite y otros autores de [game-icons.net](https://game-icons.net), con licencia [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). La letra Cinzel usa la [OFL](src/interfaz/fuentes/OFL.txt).
+Los iconos son de Lorc, Delapouite y otros autores de [game-icons.net](https://game-icons.net), con licencia [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). Las letras Marcellus SC y Source Sans 3 usan la [OFL](src/interfaz/fuentes/OFL.txt).
 
 Aún no se ha elegido licencia, así que de momento se reservan todos los derechos.

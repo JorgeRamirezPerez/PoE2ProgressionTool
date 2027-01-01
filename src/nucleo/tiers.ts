@@ -144,6 +144,19 @@ export function tierDe(p: Personaje, e: Etapa | null, r: Ranura, d: Datos, usada
   const mientras = mejoran.sort((a, b) => Number(a.dudas.length > 0) - Number(b.dudas.length > 0) || facil(a) - facil(b) || suma(b) - suma(a))[0] ?? null;
   return { ranura: r, bis, mia, opciones: xs, mientras, futuro: ref.futuro };
 }
+export interface Paso { que: 'alijo' | 'mientras' | 'bis'; x: Calificada }
+/** El camino de un hueco: lo mejor que ya tienes, algo asequible que lo supere y el BIS. Solo salen los pasos que mejoran al anterior. */
+export function pasos(t: TierHueco): Paso[] {
+  const sirve = (x: Calificada) => x !== t.bis && !x.falta.length && !x.rompe.length && x.pct != null, out: Paso[] = [], f = (x: Calificada) => x.alternativa!.facilidad;
+  let de = t.mia?.pct ?? 0;
+  const tuya = t.opciones.filter(x => x.de === 'tuya' && sirve(x) && x.pct! >= de + 5).sort((a, b) => b.pct! - a.pct!)[0];
+  if (tuya) { out.push({ que: 'alijo', x: tuya }); de = tuya.pct!; }
+  // A igual dificultad, la mejor. Una difícil no vale como paso: para eso está el BIS.
+  const otra = t.opciones.filter(x => x.de === 'catalogo' && sirve(x) && x.pct! >= de + 5 && f(x) < 3).sort((a, b) => Number(a.dudas.length > 0) - Number(b.dudas.length > 0) || f(a) - f(b) || b.pct! - a.pct!)[0];
+  if (otra) out.push({ que: 'mientras', x: otra });
+  if (t.bis && t.bis !== t.mia) out.push({ que: 'bis', x: t.bis });
+  return out;
+}
 /** Todos los huecos que pide la guía o que llevas ocupados, sin repetir el set II si usa las mismas armas. */
 export function tiers(p: Personaje, e: Etapa | null, d: Datos): TierHueco[] {
   return RANURAS.filter(r => (e?.equipo[r] || p.equipo[r]) && !((r === 'w3' || r === 'w4') && (!p.equipo[r] || p.equipo[r] === p.equipo[r === 'w3' ? 'w1' : 'w2']))).reduce<TierHueco[]>((out, r) => [...out, tierDe(p, e, r, d, out.flatMap(t => t.mientras?.de === 'tuya' ? [t.mientras.id] : []))], []);

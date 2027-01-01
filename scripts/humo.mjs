@@ -29,17 +29,18 @@ try {
   await app.evaluate(({ dialog }, f) => { dialog.showOpenDialog = async () => ({ canceled: false, filePaths: f }); }, archivos);
   await w.getByRole('button', { name: 'Importar archivos' }).click();
   await w.getByText('Cómo está tu equipo').waitFor();
-  assert.ok(await w.locator('.fila-tier').count() > 2); assert.ok(await w.locator('.mejora').count() > 0);
+  assert.ok(await w.locator('.equipo-l button').count() > 2); assert.ok(await w.locator('.mejora').count() > 0);
   await foto(w, '1-personaje');
-  // Del nivel al motivo, y del resumen a la tabla completa.
-  await w.locator('.fila-tier .pieza-tier:not(.mia)').first().click(); await w.locator('.motivo').first().waitFor(); assert.equal(await w.locator('.tabla-est').count(), 0);
-  await w.getByRole('button', { name: /Ver el detalle completo/ }).click(); await w.locator('.tabla-est').waitFor(); await foto(w, '1a-detalle'); await w.getByRole('button', { name: 'Ver estadísticas' }).click();
-  await w.getByRole('button', { name: 'Ver todas las estadísticas' }).click(); await w.getByText('Tus habilidades').waitFor(); await w.getByRole('button', { name: 'Ver solo lo principal' }).click();
-  await w.getByRole('button', { name: /^Casco/ }).hover(); await w.locator('.globo-app .objeto').waitFor(); await foto(w, '1b-ficha');
-  await w.getByRole('button', { name: /^Casco/ }).click(); await w.getByRole('button', { name: 'Ver ficha' }).click(); await w.locator('.pieza-sel .objeto').waitFor(); await w.mouse.move(5, 5); await foto(w, '1c-pieza');
-  // Una ranura abierta: la guía primero, lo que cambia al elegir y la pieza escrita a mano.
-  await w.getByRole('button', { name: /^Anillo derecho/ }).click(); assert.ok(await w.locator('.opcion').count() > 1); assert.equal(await w.locator('.tier-g .letra').first().textContent(), 'BIS'); assert.equal(await w.locator('.puesta-op').count(), 1);
-  await w.locator('.opcion-c').first().click(); await w.locator('.opcion-detalle .motivo').first().waitFor(); await foto(w, '1e-opciones');
+  await w.getByRole('button', { name: /^Casco/ }).last().hover(); await w.locator('.globo-app .objeto').waitFor(); await foto(w, '1b-ficha');
+  await w.getByRole('button', { name: /^Casco/ }).last().click(); await w.getByRole('button', { name: 'Ver ficha' }).click(); await w.locator('.tarjeta .objeto').waitFor(); await w.mouse.move(5, 5); await foto(w, '1c-pieza');
+  // Los tiers de un hueco: el BIS primero, la tuya dentro y, al pulsar una, qué cambia y por qué.
+  await w.getByRole('button', { name: /^Anillo derecho/ }).last().click(); assert.ok(await w.locator('.carta').count() > 1); assert.equal(await w.locator('.tier-l').first().textContent(), 'BIS'); assert.equal(await w.locator('.carta.puesta-op').count(), 1);
+  await w.getByRole('button', { name: 'En mi alijo' }).click(); await w.getByRole('button', { name: 'Todos', exact: true }).click();
+  await w.locator('.carta').first().click(); await w.locator('.detalle-t .motivo').first().waitFor(); assert.equal(await w.locator('.tabla-est').count(), 0);
+  await w.getByRole('button', { name: /Ver el detalle completo/ }).click(); await w.locator('.tabla-est').waitFor(); await foto(w, '1a-detalle');
+  // La vista avanzada compara la tuya con cada paso.
+  await w.getByRole('button', { name: 'Avanzada' }).click(); await w.locator('.compara tbody tr').first().waitFor(); assert.ok(await w.locator('.compara thead th').count() > 2); await w.locator('.encaja .motivo').first().waitFor(); await foto(w, '1e-avanzada');
+  await w.getByRole('button', { name: 'Sencilla' }).click();
   await w.getByRole('button', { name: 'Cambiar pieza' }).click(); await w.getByRole('tab', { name: 'Escribirla a mano' }).click();
   await w.getByLabel('Base', { exact: true }).fill('Topaz Ring'); await w.getByLabel('Rareza').selectOption('Rare'); await w.getByLabel('Añadir prefijo').selectOption({ label: '+# a la vida máxima' });
   await w.locator('.pieza-sel .dif', { hasText: 'Vida' }).waitFor(); await foto(w, '1f-editor'); await w.getByRole('button', { name: 'Volver' }).click();

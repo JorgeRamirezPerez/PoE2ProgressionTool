@@ -32,6 +32,8 @@ En Linux la misma prueba pasa en Ubuntu 24.04 y falla en la imagen Ubuntu 26.04 
 - La letra puntúa la pieza, no el cambio. En la 0.4 era al revés y una S junto a un anillo parecía decir que el anillo era bueno.
 - Valor de una pieza: % de daño, más % de aguante, más hasta 10 por parecerse a la guía, todo frente al hueco vacío. En armas, frente a una daga sin daño propio.
 - El BIS es la pieza de más valor que se puede llevar ya. Las demás se miden en % del BIS: S desde 85, A desde 65, B desde 45, C desde 25.
+- El BIS raro se busca probando: conserva los afijos que pide la guía y llena los libres con los que más suman. En joyas también prueba otras bases. No recorre todas las mezclas: parte de los mejores sueltos y los cambia uno a uno.
+- El daño elemental suelto no entra en esa búsqueda. Sube la cifra del golpe, pero no el veneno, que no se calcula, y llevaría a piezas que no son de la build.
 - Un raro cuenta con una tirada media de los grados que pueden salir a ese nivel. Si la guía pide más de lo que da un afijo, se enseña como ideal y sin letra.
 - El aguante es la vida y el escudo divididos entre la parte media que se recibe de fuego, hielo y rayo, con tope de 75 %.
 - La dificultad y el precio se enseñan aparte y no cambian la letra.

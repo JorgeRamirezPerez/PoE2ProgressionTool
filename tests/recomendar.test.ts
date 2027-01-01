@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { aguante, evaluar, tabla, type Datos } from '../src/nucleo/recomendar.ts';
-import { bisDe, cambiosBis, CORTES, letraDe, mejorHueco, tierDe, tiers } from '../src/nucleo/tiers.ts';
+import { bisDe, cambiosBis, CORTES, letraDe, mejorHueco, pasos, tierDe, tiers } from '../src/nucleo/tiers.ts';
 import { leerPrecios, leerRecomendados } from '../src/nucleo/alternativas.ts';
 import { abrirEstado, estadoInicial } from '../src/nucleo/estado.ts';
 import { calcular, guardarObjeto, medir, quitarObjeto } from '../src/nucleo/personaje.ts';
@@ -108,3 +108,10 @@ test('los efectos que no se saben medir se enseñan, al ganarlos y al perderlos'
   const q = p(); assert.match(ver(anillo('Un efecto raro que la app no conoce'), q).ganas.join(), /efecto raro/); assert.match(ver(anillo('+10 a la vida máxima'), q).pierdes.join(), /algo especial/);
 });
 test('el daño elemental propio del arma no cuenta como duda', () => assert.deepEqual(dudasDe(ejemplo().objetos.der!), []));
+test('el camino de un hueco va de lo que ya tienes al BIS, siempre a mejor', () => {
+  for (const r of ['ring1', 'amulet', 'gloves', 'w1'] as const) {
+    const t = tierDe(p(), etapa, r, D), xs = pasos(t); let de = t.mia?.pct ?? 0;
+    assert.equal(xs.at(-1)!.que, 'bis'); assert.ok(xs.filter(x => x.que !== 'bis').every(x => !x.x.rompe.length && x.x.alternativa?.facilidad !== 3));
+    for (const x of xs) { assert.ok(x.x.pct! > de, r); de = x.x.pct!; }
+  }
+});
