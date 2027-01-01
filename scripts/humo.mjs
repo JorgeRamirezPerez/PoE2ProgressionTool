@@ -43,12 +43,20 @@ try {
   await w.getByRole('button', { name: 'Ya me lo he puesto' }).click(); await w.getByText('Ya lo llevas puesto').waitFor();
   await w.getByRole('button', { name: 'Mis números' }).click(); await foto(w, '5-numeros');
   await w.getByRole('button', { name: 'Ajustes' }).click(); await foto(w, '6-ajustes');
-  // Tecla global: solo se puede pulsar de verdad donde haya xdotool.
-  let hayTecla = process.platform === 'linux'; try { execFileSync('which', ['xdotool']); } catch { hayTecla = false; }
+  // Teclas globales pulsadas de verdad: en Windows con la API del sistema y en Linux con xdotool.
+  let hayTecla = process.platform === 'win32';
+  if (process.platform === 'linux') try { execFileSync('which', ['xdotool']); hayTecla = true; } catch { /* sin xdotool */ }
+  const pulsar = async t => {
+    if (process.platform === 'win32') {
+      const k = 0x6f + Number(t.slice(1));
+      const ps = `Add-Type -Name K -Namespace V -MemberDefinition '[DllImport("user32.dll")] public static extern void keybd_event(byte k, byte s, int f, int e);'; [V.K]::keybd_event(${k},0,0,0); Start-Sleep -Milliseconds 80; [V.K]::keybd_event(${k},0,2,0)`;
+      execFileSync('powershell', ['-NoProfile', '-EncodedCommand', Buffer.from(ps, 'utf16le').toString('base64')], { stdio: 'ignore' });
+    } else { execFileSync('xdotool', ['keydown', t]); await w.waitForTimeout(80); execFileSync('xdotool', ['keyup', t]); }
+  };
   if (hayTecla) {
     await app.evaluate(({ clipboard }, t) => clipboard.writeText(t), TEXTOS.otroAnillo);
     const foco = () => app.evaluate(({ BrowserWindow }) => BrowserWindow.getFocusedWindow()?.getTitle() ?? null), antes = await foco();
-    execFileSync('xdotool', ['key', 'F6']);
+    await pulsar('F6');
     await panel.getByText('Lazo de prueba').waitFor(); await foto(panel, '7-panel-veredicto');
     assert.equal(await foco(), antes, 'el panel no debe cambiar el foco');
     const visible = () => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().find(x => x.getTitle() === 'Vigía: panel').isVisible());
@@ -57,7 +65,7 @@ try {
     await w.getByRole('button', { name: 'Subir Detalles' }).click();
     await app.evaluate(({ BrowserWindow }) => { globalThis.eventos = []; const t = Date.now(), x = BrowserWindow.getAllWindows().find(v => v.getTitle() === 'Vigía: panel'); for (const e of ['show', 'hide']) x.on(e, () => globalThis.eventos.push(`${e} ${Date.now() - t} ms`)); });
     for (const quiere of [false, true]) {
-      execFileSync('xdotool', ['key', 'F7']);
+      await pulsar('F7');
       for (let i = 0; i < 30 && await visible() !== quiere; i++) await w.waitForTimeout(100);
       await w.waitForTimeout(500); assert.equal(await visible(), quiere, `F7; panel: ${await app.evaluate(() => globalThis.eventos.join(', '))}; avisos: ${await w.locator('.aviso').allInnerTexts()}`);
     }
