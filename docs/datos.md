@@ -12,6 +12,10 @@
 
 Para pasar a otro parche, cambia los commits, las sumas y la versión en `scripts/catalogo.mjs`.
 
+## Actualización diaria
+
+`.github/workflows/precios.yml`, en `main`, se ejecuta cada día a las 6:17 UTC y guarda `precios.json` en la rama [`datos`](https://github.com/JorgeRamirezPerez/PoE2ProgressionTool/tree/datos). Esa rama lleva también `recomendados.json`, que se revisa a mano. Si la descarga falla, queda el archivo del día anterior con su fecha. `precios.mjs` es copia de `scripts/precios.mjs`: si cambias uno, cambia el otro.
+
 ## Qué no se sabe
 
 - **Precio de objetos raros.** No hay ninguna fuente publicada. La API oficial de GGG solo cubre el intercambio de divisas, y sus normas prohíben usar las direcciones internas del mercado. poeprices.info, el estimador que usaban otras herramientas, ya no existe.
