@@ -8,7 +8,7 @@ import { COLOR_FALLO, ICONO_FALLO } from './colores.ts';
 import { ElValor } from './valor.tsx';
 import { Icono, iconoClave, Letra, Tecla } from './visual.tsx';
 
-declare global { interface Window { vigiaPanel: PuentePanel } }
+declare global { interface Window { poetaPanel: PuentePanel } }
 const QUE = new URLSearchParams(location.search).get('que');
 const n = (x: number) => String(redondear(x)).replace('.', ',');
 
@@ -27,14 +27,14 @@ const Mercado = ({ m, tecla }: { m: EnMercado; tecla: string }) => <>
 
 function Panel() {
   const [v, setV] = useState<VistaPanel | null>(null), caja = useRef<HTMLDivElement>(null);
-  useEffect(() => { window.vigiaPanel.alPintar(setV); window.vigiaPanel.listo(); }, []);
+  useEffect(() => { window.poetaPanel.alPintar(setV); window.poetaPanel.listo(); }, []);
   // La ventana mide lo que su contenido: lo que sobra taparía el juego y lo que falta no se vería.
-  useLayoutEffect(() => { const c = caja.current; if (!c) return; const o = new ResizeObserver(() => window.vigiaPanel.alto(c.offsetHeight + 12)); o.observe(c); return () => o.disconnect(); }, [v !== null]);
+  useLayoutEffect(() => { const c = caja.current; if (!c) return; const o = new ResizeObserver(() => window.poetaPanel.alto(c.offsetHeight + 12)); o.observe(c); return () => o.disconnect(); }, [v !== null]);
   if (!v) return null;
-  const objeto = QUE === 'objeto', x = objeto ? v.aviso ? { nombre: v.aviso.titulo, hora: v.aviso.hora } : v.mercado ?? v.leido : null, coge = (f: 'coge' | 'mueve' | 'suelta') => { if (v.movible) window.vigiaPanel.arrastrar(f); };
+  const objeto = QUE === 'objeto', x = objeto ? v.aviso ? { nombre: v.aviso.titulo, hora: v.aviso.hora } : v.mercado ?? v.leido : null, coge = (f: 'coge' | 'mueve' | 'suelta') => { if (v.movible) window.poetaPanel.arrastrar(f); };
   return <div ref={caja} class={`sobre ${v.movible ? 'mover' : ''}`} style={{ opacity: v.movible ? 1 : v.opacidad }}
     onPointerDown={e => { if ((e.target as Element).closest('button')) return; e.currentTarget.setPointerCapture(e.pointerId); coge('coge'); }} onPointerMove={e => { if (e.buttons & 1) coge('mueve'); }} onPointerUp={() => coge('suelta')}>
-    {v.movible && <div class="mover-a"><b>Arrástrame</b><button onClick={() => window.vigiaPanel.dejar()}>Dejar aquí</button></div>}
+    {v.movible && <div class="mover-a"><b>Arrástrame</b><button onClick={() => window.poetaPanel.dejar()}>Dejar aquí</button></div>}
     <div class="sobre-t"><span class="naranja peq"><Icono n={objeto ? v.aviso ? 'alijo' : v.mercado ? 'moneda' : 'probar' : 'mejoras'} t={16} /> {objeto ? v.aviso ? 'Alijo' : v.mercado ? 'Mercado' : '¿Me sirve?' : 'Lo siguiente'}</span>{x && <span class="suave peq">{x.hora}</span>}</div>
     {objeto ? <>{x && <strong class={v.aviso?.bien ? 'bien' : ''}>{x.nombre}</strong>}
       {v.aviso ? <div>{v.aviso.texto}</div> : v.mercado ? <Mercado m={v.mercado} tecla={v.teclas.web} /> : v.leido ? <>{v.leido.base && !v.leido.nombre.includes(v.leido.base) && <div class="suave peq">{v.leido.base}</div>}<Objeto r={v.leido} /></>

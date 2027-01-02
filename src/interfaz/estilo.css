@@ -294,7 +294,6 @@ kbd { font: 600 14px/1 var(--titulo); color: var(--naranja); background: var(--p
 /* Opciones por hueco */
 .opcion-detalle { display: grid; gap: 14px; padding: 4px 14px 16px; border-top: 1px solid var(--borde); padding-top: 14px; }
 .delta { font-variant-numeric: lining-nums tabular-nums; white-space: nowrap; }
-.difs { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
 .dif { display: grid; grid-template-columns: 20px minmax(0, 1fr) auto; gap: 8px; align-items: center; padding: 4px 0; border-top: 1px solid var(--borde); }
 h4 { margin: 0 0 5px; font-weight: 600; }
 .tier { display: grid; grid-template-columns: 20px minmax(0, 1fr) auto; gap: 8px; padding: 3px 0; align-items: center; }
@@ -312,7 +311,7 @@ h4 { margin: 0 0 5px; font-weight: 600; }
 .gema-img { border-radius: 50%; display: block; }
 .dano-cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 28px; }
 @media (max-width: 1150px) {
-  .dano-cols, .conseguir, .difs { grid-template-columns: 1fr; }
+  .dano-cols, .conseguir { grid-template-columns: 1fr; }
 }
 
 /* Tiers */
@@ -590,9 +589,6 @@ section > .proximo { border: 1px solid var(--borde2); background: rgba(90, 66, 3
 .cosa-i .letra { position: absolute; right: 0; top: 0; font-family: inherit; font-weight: 700; border-radius: 0; }
 .donde-a { background: var(--capa2); padding: 9px 13px; }
 .elegido .enlace { justify-self: center; color: var(--suave); }
-.pasos-a { list-style: none; padding: 0; margin: 0; display: grid; gap: 12px; counter-reset: paso; }
-.pasos-a li { counter-increment: paso; padding-left: 32px; position: relative; }
-.pasos-a li::before { content: counter(paso); position: absolute; left: 0; color: var(--naranja); font-weight: 700; font-size: 20px; line-height: 1.2; }
 @media (max-width: 1120px) {
   .alijo-z { grid-template-columns: minmax(0, 1fr) 290px; gap: 18px; }
   .cosas { grid-template-columns: repeat(auto-fill, minmax(125px, 1fr)); }

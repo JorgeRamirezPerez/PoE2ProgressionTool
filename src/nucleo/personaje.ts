@@ -30,7 +30,7 @@ interface Habilidad { nombre: string; nivel: number | null; soportes: string[] }
 export interface FichaGema { espiritu?: number; s?: number; d?: number; i?: number }
 interface Medicion { fecha: string; habilidad: string; dps: number | null; panel: Panel; calculado: Panel; nota: string; equipo?: Equipo; pasivas?: Personaje['pasivas'] }
 export interface Personaje {
-  formato: 'vigia-personaje'; v: 1;
+  formato: 'poeta-personaje'; v: 1;
   nombre: string; nivel: number; clase: string; ascendencia: string; acto: number | null;
   panel: Panel;                 // lo que marca el juego…
   equipoPanel: Equipo;          // …con estas piezas puestas
@@ -49,7 +49,7 @@ export interface Personaje {
 
 export function personajeVacio(): Personaje {
   const panel = Object.fromEntries(CLAVES_PANEL.map(k => [k, 0])) as Panel;
-  return { formato: 'vigia-personaje', v: 1, nombre: 'Mi personaje', nivel: 1, clase: 'Shadow', ascendencia: '', acto: null, panel, equipoPanel: {}, equipo: {},
+  return { formato: 'poeta-personaje', v: 1, nombre: 'Mi personaje', nivel: 1, clase: 'Shadow', ascendencia: '', acto: null, panel, equipoPanel: {}, equipo: {},
     original: { panel: { ...panel }, equipo: {} }, objetos: {}, habilidades: [], gemas: {}, pasivas: {}, puntosLibres: 0, mediciones: [], avisos: [] };
 }
 
@@ -205,7 +205,7 @@ export function importarPersonaje(json: string): Personaje {
   if (json.length > 20_000_000) throw new Error('El archivo es demasiado grande.');
   let raiz: Dic;
   try { raiz = dic(JSON.parse(json.replace(/^\uFEFF/, ''))); } catch { throw new Error('El archivo no es un JSON válido.'); }
-  if (raiz.formato === 'vigia-personaje') return leerPropio(raiz);
+  if (raiz.formato === 'poeta-personaje' || raiz.formato === 'vigia-personaje') return leerPropio(raiz);
   if (raiz.app === 'grollono-vigia') return leerPrototipo(raiz);
   throw new Error(`No es un personaje de ${MARCA} ni una copia del prototipo.`);
 }

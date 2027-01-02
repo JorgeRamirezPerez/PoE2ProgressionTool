@@ -297,16 +297,3 @@ export function alternativas(p: Personaje, etapa: Etapa, ranura: Ranura, c: Cata
   }
   return marcar([...out, ...otras.sort((a, b) => a.facilidad - b.facilidad)]);
 }
-
-/** Niveles en los que puede cambiar la mejor pieza de un hueco: se abre una base, un grado de afijo o una recomendada. */
-export function nivelesDeCambio(etapas: Etapa[], ranura: Ranura, c: Catalogo, desde: number, hasta = 100): number[] {
-  const out = new Set<number>();
-  for (const e of etapas) {
-    const b = buscarBase(c, e.equipo[ranura]?.base ?? '');
-    out.add(e.desde);
-    if (!b) continue;
-    for (const y of c.bases) if (y.tipo === b.tipo) out.add(y.nivel);
-    for (const a of afijosDe(c, b)) if (a.tiers[0]!.claves.some(k => k && e.equipo[ranura]!.lineas.some(l => l.valores[k]) || k === 'hp' || k === 'f' || k === 'c' || k === 'l')) for (const t of a.tiers) out.add(t.nivel);
-  }
-  return [...out].filter(n => n > desde && n <= hasta).sort((a, b) => a - b);
-}

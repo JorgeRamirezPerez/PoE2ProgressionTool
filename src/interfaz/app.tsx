@@ -62,10 +62,10 @@ function App() {
   const ponerDatos = (d: DatosDelDia) => { DATOS.precios = d.precios; DATOS.recomendados = d.recomendados; setDatos(d); };
 
   useEffect(() => {
-    window.vigia.alCambiarDatos(ponerDatos);
-    window.vigia.alCambiarJuego(setEnJuego);
+    window.poeta.alCambiarDatos(ponerDatos);
+    window.poeta.alCambiarJuego(setEnJuego);
     alLlegarImagen(() => setLlegadas(n => n + 1));
-    void window.vigia.arrancar().then(a => {
+    void window.poeta.arrancar().then(a => {
       const e = conNombres(a.estado ? abrirEstado(a.estado) : estadoInicial());
       imagenesDe.current = e.ajustes.permisos.imagenes;
       ponerDatos(a.datos); setEnJuego(a.enJuego);
@@ -73,9 +73,9 @@ function App() {
       actual.current = e; setEstado(e); setPuedeCopiar(a.puedeCopiar); setTeclas(a.teclasFallidas); setVersion(a.version); setImagenes(a.imagenes);
       if (a.aviso) setAviso([a.aviso]);
     });
-    window.vigia.alLeerObjeto((t, con: Lectura) => con === 'guardar' ? guardarEnAlijo(t, true) : abrirObjeto(t, con === 'valorar'));
-    window.vigia.alCambiarPanel(paneles => cambiar(e => ({ ...e, ajustes: { ...e.ajustes, paneles } })));
-    window.vigia.alCambiarVersion(() => setVieja(true));
+    window.poeta.alLeerObjeto((t, con: Lectura) => con === 'guardar' ? guardarEnAlijo(t, true) : abrirObjeto(t, con === 'valorar'));
+    window.poeta.alCambiarPanel(paneles => cambiar(e => ({ ...e, ajustes: { ...e.ajustes, paneles } })));
+    window.poeta.alCambiarVersion(() => setVieja(true));
     const pegar = (ev: ClipboardEvent) => {
       if (ev.target instanceof HTMLInputElement || ev.target instanceof HTMLTextAreaElement) return;
       const t = ev.clipboardData?.getData('text/plain');
@@ -93,7 +93,7 @@ function App() {
     if (!estado) return;
     const s = JSON.stringify(estado);
     if (s === guardado.current) return;
-    const r = setTimeout(() => { guardado.current = s; void window.vigia.guardar(estado).then(x => {
+    const r = setTimeout(() => { guardado.current = s; void window.poeta.guardar(estado).then(x => {
       // El proceso principal ya conoce el permiso nuevo: lo que negó antes se vuelve a pedir.
       if (imagenesDe.current !== estado.ajustes.permisos.imagenes) { imagenesDe.current = estado.ajustes.permisos.imagenes; olvidarImagenes(); setLlegadas(n => n + 1); }
       setTeclas(x.teclasFallidas); if (x.error) setAviso([x.error]); }); }, 200);
@@ -153,7 +153,7 @@ function App() {
   async function importar() {
     const errores: string[] = [], etapas: Etapa[] = [];
     let p: Estado['personaje'] = null;
-    for (const a of await window.vigia.abrirArchivos()) {
+    for (const a of await window.poeta.abrirArchivos()) {
       try {
         if (!a.texto) throw new Error('Está vacío o es demasiado grande.');
         if (/\.build$/i.test(a.nombre)) etapas.push(leerBuild(a.texto, a.nombre)); else p = nombrarTodo(CATALOGO, importarPersonaje(a.texto));
@@ -205,13 +205,13 @@ function App() {
         <header class="barra-app">
           <div class="marca-app"><img src="piezas/emblema-diablo.webp" alt="" /><b>{MARCA}</b></div>
           <nav>{PANTALLAS.map(([id, n, que, corto]) => <button key={id} aria-label={n} aria-current={pantalla === id ? 'page' : undefined} data-info={`${n}|${que}`} onClick={() => setPantalla(id)}>{corto ?? n}</button>)}</nav>
-          <label class="marca peq" data-info={`Panel sobre el juego|Muestra u oculta lo siguiente que te conviene mientras juegas. También con ${estado.ajustes.teclas.siguiente}.|El del objeto sale con ${estado.ajustes.teclas.valorar} o ${estado.ajustes.teclas.mercado}, y todo se quita con ${estado.ajustes.teclas.quitar}.`}><input type="checkbox" aria-label="Panel sobre el juego" checked={estado.ajustes.paneles.siguiente.visible} onChange={e => window.vigia.panel('siguiente', e.currentTarget.checked)} /> <span>Panel</span></label>
+          <label class="marca peq" data-info={`Panel sobre el juego|Muestra u oculta lo siguiente que te conviene mientras juegas. También con ${estado.ajustes.teclas.siguiente}.|El del objeto sale con ${estado.ajustes.teclas.valorar} o ${estado.ajustes.teclas.mercado}, y todo se quita con ${estado.ajustes.teclas.quitar}.`}><input type="checkbox" aria-label="Panel sobre el juego" checked={estado.ajustes.paneles.siguiente.visible} onChange={e => window.poeta.panel('siguiente', e.currentTarget.checked)} /> <span>Panel</span></label>
           {ctx && <Pasos ctx={ctx} />}
           <button class="importar fuerte" aria-label="Importar" onClick={importar} data-info="Importar|Añade tu personaje (.json) o las etapas de la guía (.build).">Importar</button>
         </header>
         <main class="cuerpo" ref={cuerpo}><div class={`ancho p-${pantalla}`}>
           {TITULADAS.includes(pantalla) && <Cabecera sobre={`${ctx.p.nombre}, nivel ${ctx.p.nivel}`} t={PANTALLAS.find(x => x[0] === pantalla)![1]}><div class="lema"><p>{PANTALLAS.find(x => x[0] === pantalla)![2]}</p>{['mejoras', 'gemas', 'arbol'].includes(pantalla) && <SelectorEtapa ctx={ctx} />}</div></Cabecera>}
-          {vieja && <Aviso mal><div class="fila"><div class="hueco"><b>Hay una versión nueva instalada</b><p>Hasta que reinicies puedes ver imágenes rotas.</p></div><button class="fuerte" onClick={() => window.vigia.reiniciar()}>Reiniciar {MARCA}</button></div></Aviso>}
+          {vieja && <Aviso mal><div class="fila"><div class="hueco"><b>Hay una versión nueva instalada</b><p>Hasta que reinicies puedes ver imágenes rotas.</p></div><button class="fuerte" onClick={() => window.poeta.reiniciar()}>Reiniciar {MARCA}</button></div></Aviso>}
           {avisos}
           {estado.avisosBis.length > 0 && <Aviso><div class="fila"><div class="hueco"><b>Ha cambiado el BIS de tu nivel</b>{estado.avisosBis.map(c => <p key={c.ranura}>{NOMBRE_RANURA[c.ranura]}: {c.soloGrados ? `${c.ahora}, que ya puede salir mejor.` : `antes ${c.antes}; ahora ${c.ahora}.`}</p>)}</div><button onClick={() => cambiar(e => ({ ...e, avisosBis: [] }))}>Entendido</button></div></Aviso>}
           {teclas.length > 0 && <Aviso mal>Otro programa ya usa estas teclas: {teclas.join(', ')}. <button class="enlace" onClick={() => setPantalla('ajustes')}>Elegir otras</button></Aviso>}

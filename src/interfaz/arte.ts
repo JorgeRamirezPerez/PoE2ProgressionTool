@@ -14,7 +14,7 @@ export function imagenDe(arte: string | null | undefined): string | null {
   if (ya !== undefined) return ya;
   llegadas.set(arte, null);
   // Si falla la descarga, se vuelve a pedir un par de veces cuando haga falta enseñarla.
-  void window.vigia.imagen(arte).then(x => { if (!x) { const n = (fallos.get(arte) ?? 0) + 1; fallos.set(arte, n); if (n < 3) setTimeout(() => { if (llegadas.get(arte) === null) llegadas.delete(arte); }, 20_000); return; } llegadas.set(arte, x); clearTimeout(reloj); reloj = setTimeout(() => avisar?.(), 60); });
+  void window.poeta.imagen(arte).then(x => { if (!x) { const n = (fallos.get(arte) ?? 0) + 1; fallos.set(arte, n); if (n < 3) setTimeout(() => { if (llegadas.get(arte) === null) llegadas.delete(arte); }, 20_000); return; } llegadas.set(arte, x); clearTimeout(reloj); reloj = setTimeout(() => avisar?.(), 60); });
   return null;
 }
 const llano = (s: string) => s.toLowerCase();

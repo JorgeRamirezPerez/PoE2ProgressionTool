@@ -21,8 +21,8 @@ export function Filtro({ ctx }: { ctx: Contexto }) {
   const permitido = ctx.estado.ajustes.permisos.filtro === true;
   const sello = JSON.stringify([permitido, f.resaltar, f.atenuar, f.ocultar, f.aceptados, plan]);
   // El proceso principal guarda los cambios 200 ms después; se le pregunta cuando ya los tiene.
-  useEffect(() => { if (!permitido) { setHay(null); return; } let vivo = true; const r = setTimeout(() => void window.vigia.verFiltro().then(x => { if (vivo) setHay(x); }), 500); return () => { vivo = false; clearTimeout(r); }; }, [sello]);
-  const hacer = async () => { setOcupado(true); const x = await window.vigia.hacerFiltro(); setHay(x); setHecho(!x.error); setOcupado(false); };
+  useEffect(() => { if (!permitido) { setHay(null); return; } let vivo = true; const r = setTimeout(() => void window.poeta.verFiltro().then(x => { if (vivo) setHay(x); }), 500); return () => { vivo = false; clearTimeout(r); }; }, [sello]);
+  const hacer = async () => { setOcupado(true); const x = await window.poeta.hacerFiltro(); setHay(x); setHecho(!x.error); setOcupado(false); };
   const suyas = unir([...plan.armas.map(t => TIPO[t] ?? t), ...plan.armadura.map(a => TIPO[a.clase]!)]);
   const MODOS: ['resaltar' | 'atenuar' | 'ocultar', string, string][] = [
     ['resaltar', 'Resaltar lo que puede servirte', suyas ? `Piezas raras de tu build: ${suyas}, desde el nivel ${plan.desde}.` : 'Importa tu build para saber qué resaltar.'],

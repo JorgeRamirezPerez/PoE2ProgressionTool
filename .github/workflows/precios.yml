@@ -1,4 +1,4 @@
-# Descarga una vez al día los precios de objetos únicos y los guarda en la rama «datos», que es la que lee Vigía.
+# Descarga una vez al día los precios de objetos únicos y los guarda en la rama «datos», que es la que lee POETA.
 # GitHub solo ejecuta las tareas programadas que están en main; el programa y los datos viven en «datos».
 name: Precios diarios
 on:

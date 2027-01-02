@@ -9,7 +9,7 @@ import type { Historial } from './historial.ts';
 import type { EnJuego, Puente } from '../principal/contrato.ts';
 import { Barra, Icono, iconoClave, iconoTexto, Tecla, type Imagen } from './visual.tsx';
 
-declare global { interface Window { vigia: Puente } }
+declare global { interface Window { poeta: Puente } }
 export type Pantalla = 'personaje' | 'dano' | 'mejoras' | 'gemas' | 'arbol' | 'probar' | 'alijo' | 'buscar' | 'filtro' | 'numeros' | 'ajustes';
 export interface Contexto {
   estado: Estado; p: Personaje; etapa: Etapa | null; img: Imagen;

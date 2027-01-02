@@ -4,6 +4,16 @@ Formato de [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y [versio
 
 ## [Sin publicar]
 
+## 0.14.1 - 2027-01-02
+
+### Cambiado
+
+- Todo se llama POETA: la carpeta de datos pasa de `Vigia` a `POETA` la primera vez que se abre, con lo que hubiera dentro. Los archivos antiguos se siguen pudiendo abrir.
+
+### Eliminado
+
+- Cálculos del prototipo que ninguna pantalla usaba (precio medio de una lista pegada, beneficio por hora y niveles de cambio) y estilos sin uso.
+
 ## 0.14.0 - 2027-01-02
 
 ### Añadido

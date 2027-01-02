@@ -21,4 +21,4 @@ const puente: Puente = {
   alLeerObjeto: f => { ipcRenderer.on('objeto', (_e, t: string, con: Lectura) => f(t, con)); },
   alCambiarPanel: f => { ipcRenderer.on('panel', (_e, p: Paneles) => f(p)); },
 };
-contextBridge.exposeInMainWorld('vigia', puente);
+contextBridge.exposeInMainWorld('poeta', puente);

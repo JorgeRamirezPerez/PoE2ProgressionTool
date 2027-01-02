@@ -10,7 +10,7 @@ import path from 'node:path';
 import { BUILD, ejemplo, NEVERSINK, TEXTOS } from '../tests/ejemplo.ts';
 
 const [capturas, personaje, builds] = process.argv.slice(2);
-const datos = await mkdtemp(path.join(os.tmpdir(), 'vigia-'));
+const datos = await mkdtemp(path.join(os.tmpdir(), 'poeta-'));
 const propio = path.join(datos, 'ejemplo.json'), laBuild = path.join(datos, 'prueba.build');
 await writeFile(propio, JSON.stringify(ejemplo())); await writeFile(laBuild, BUILD);
 const archivos = personaje ? [personaje, ...(await readdir(builds)).map(f => path.join(builds, f))] : [propio, laBuild];
@@ -18,7 +18,7 @@ if (capturas) await mkdir(capturas, { recursive: true });
 const filtros = path.join(datos, 'juego'); await mkdir(path.join(filtros, 'OnlineFilters'), { recursive: true }); await writeFile(path.join(filtros, 'OnlineFilters', 'abc'), NEVERSINK);
 const errores = [];
 async function abrir(extra = {}) {
-  const app = await _electron.launch({ args: [...(process.platform === 'linux' ? ['--no-sandbox'] : []), '.'], env: { ...process.env, NODE_OPTIONS: '', VIGIA_DATOS: datos, VIGIA_JUEGO: path.join(datos, 'programas'), VIGIA_CARPETA_POE2: filtros, VIGIA_SIN_DESCARGAS: '1', VIGIA_PERFIL: path.join(datos, 'sin-perfil'), ...extra } });
+  const app = await _electron.launch({ args: [...(process.platform === 'linux' ? ['--no-sandbox'] : []), '.'], env: { ...process.env, NODE_OPTIONS: '', POETA_DATOS: datos, POETA_JUEGO: path.join(datos, 'programas'), POETA_CARPETA_POE2: filtros, POETA_SIN_DESCARGAS: '1', POETA_PERFIL: path.join(datos, 'sin-perfil'), ...extra } });
   const esperar = async t => { for (let i = 0; i < 100; i++) { const w = app.windows().find(x => x.url().endsWith(t)); if (w) return w; await new Promise(r => setTimeout(r, 100)); } throw new Error(`No se abrió ${t}`); };
   const w = await esperar('index.html'), panel = await esperar('panel.html?que=objeto'), siguiente = await esperar('panel.html?que=siguiente');
   for (const x of [w, panel, siguiente]) { x.setDefaultTimeout(8000); x.on('pageerror', e => errores.push(e.message)); x.on('console', m => m.type() === 'error' && errores.push(m.text())); }
@@ -32,7 +32,7 @@ let { app, w, panel, siguiente } = await abrir();
 try {
   // Sin aceptar nada, la app no lee lo copiado. Luego se permite en el panel y ya no se vuelve a preguntar.
   await w.getByRole('heading', { name: /Tú decides a qué accede/ }).waitFor(); await foto(w, '0-permisos');
-  assert.equal(await w.locator('.permiso input:checked').count(), 0); assert.equal(await w.evaluate(() => window.vigia.leerPortapapeles()), null);
+  assert.equal(await w.locator('.permiso input:checked').count(), 0); assert.equal(await w.evaluate(() => window.poeta.leerPortapapeles()), null);
   // El primer arranque en una máquina recién creada puede tardar en pintar.
   await w.getByRole('button', { name: 'Permitir todo' }).click({ timeout: 40000 }); await w.getByRole('button', { name: 'Importar archivos' }).waitFor();
   await foto(w, '0-inicio');
@@ -101,7 +101,7 @@ try {
   await w.getByRole('button', { name: 'Ajustes' }).click(); await w.getByText(/^Leyendo .*LatestClient\.txt/).waitFor(); await foto(w, '6-ajustes');
   // El registro del juego: la zona y el nivel se siguen; sin permiso, se dejan de leer al momento.
   await w.getByRole('button', { name: 'Mi personaje' }).click(); await w.getByText('Última zona: El final del viaje, nivel 47').waitFor();
-  const suyo = JSON.parse(await readFile(path.join(datos, 'vigia.json'), 'utf8')).personaje, sube = async n => appendFile(registro, linea(`: ${suyo.nombre} (Monje) es ahora nivel ${n}`));
+  const suyo = JSON.parse(await readFile(path.join(datos, 'poeta.json'), 'utf8')).personaje, sube = async n => appendFile(registro, linea(`: ${suyo.nombre} (Monje) es ahora nivel ${n}`));
   await sube(suyo.nivel + 1); await w.getByText(`Has subido al nivel ${suyo.nivel + 1}.`).waitFor();
   await w.getByRole('button', { name: 'Ajustes' }).click(); await w.getByLabel('Seguir tu nivel y tu zona').uncheck(); await w.waitForTimeout(600); await sube(suyo.nivel + 2); await w.waitForTimeout(2500);
   await w.getByRole('button', { name: 'Mi personaje' }).click(); assert.equal(await w.getByText(/Última zona/).count(), 0); assert.equal(await w.getByText(`nivel ${suyo.nivel + 2}`).count(), 0);
@@ -178,7 +178,7 @@ try {
     console.log('Teclas de F5 a F10 comprobadas.');
   }
   await w.waitForTimeout(500);
-  const guardado = JSON.parse(await readFile(path.join(datos, 'vigia.json'), 'utf8'));
+  const guardado = JSON.parse(await readFile(path.join(datos, 'poeta.json'), 'utf8'));
   assert.ok(Object.values(guardado.personaje.objetos).some(o => o.base === 'Topaz Ring'));
   await app.close();
   ({ app, w, panel, siguiente } = await abrir());
@@ -186,25 +186,26 @@ try {
   if (capturas) for (const [a, h] of [[1366, 768], [960, 700]]) { await app.evaluate(({ BrowserWindow }, t) => BrowserWindow.getAllWindows().find(x => x.getTitle() === 'POETA').setContentSize(t[0], t[1]), [a, h]); await w.waitForTimeout(300); await foto(w, `9-equipo-${a}`); }
   await app.close();
   // Si cambian el programa con la app abierta, avisa.
-  const programa = path.join(datos, 'programa'); await writeFile(programa, '1'); ({ app, w, panel, siguiente } = await abrir({ VIGIA_PROGRAMA: programa })); await w.getByText('Hay una versión nueva instalada').waitFor({ state: 'detached' });
+  const programa = path.join(datos, 'programa'); await writeFile(programa, '1'); ({ app, w, panel, siguiente } = await abrir({ POETA_PROGRAMA: programa })); await w.getByText('Hay una versión nueva instalada').waitFor({ state: 'detached' });
   await w.waitForTimeout(4500); await writeFile(programa, '2'); await w.getByText('Hay una versión nueva instalada').waitFor(); await app.close();
   // Con una carpeta «perfil», la primera vez se abre con el personaje y la build puestos.
   const perfil = path.join(datos, 'perfil'); await mkdir(path.join(perfil, 'imagenes'), { recursive: true });
   await writeFile(path.join(perfil, 'personaje.json'), JSON.stringify(ejemplo())); await writeFile(path.join(perfil, 'prueba.build'), BUILD);
   await writeFile(path.join(perfil, 'imagenes', 'casco.png'), Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64'));
-  ({ app, w, panel, siguiente } = await abrir({ VIGIA_DATOS: path.join(datos, 'nuevo'), VIGIA_PERFIL: perfil }));
+  ({ app, w, panel, siguiente } = await abrir({ POETA_DATOS: path.join(datos, 'nuevo'), POETA_PERFIL: perfil }));
   await w.getByRole('button', { name: 'Seguir sin permitir nada' }).click();
   await w.getByText('Tu equipo').waitFor();
   assert.equal(await w.getByRole('heading', { level: 1 }).textContent(), 'Ejemplo');
   assert.equal(await w.locator('.hueco-obj img[src^="data:"]').count(), 1);
   await app.close();
-  // Quien viene de una versión con el nombre anterior encuentra lo suyo: la carpeta de datos no cambia. En Windows esa carpeta es la real, así que solo se prueba en Linux.
+  // Quien viene de una versión con el nombre anterior encuentra lo suyo, y la carpeta pasa a llamarse POETA. En Windows esa carpeta es la real, así que solo se prueba en Linux.
   if (process.platform === 'linux') {
     const casa = path.join(datos, 'casa'); await mkdir(path.join(casa, 'Vigia'), { recursive: true });
-    await writeFile(path.join(casa, 'Vigia', 'vigia.json'), JSON.stringify({ ...guardado, personaje: { ...guardado.personaje, nombre: 'Veterano' } }));
-    ({ app, w, panel, siguiente } = await abrir({ VIGIA_DATOS: undefined, XDG_CONFIG_HOME: casa }));
+    await writeFile(path.join(casa, 'Vigia', 'vigia.json'), JSON.stringify({ ...guardado, formato: 'vigia-estado', personaje: { ...guardado.personaje, nombre: 'Veterano' } }));
+    ({ app, w, panel, siguiente } = await abrir({ POETA_DATOS: undefined, XDG_CONFIG_HOME: casa }));
     await w.getByRole('heading', { level: 1, name: 'Veterano' }).waitFor();
-    assert.equal(await app.evaluate(({ app: a }) => a.getPath('userData')), path.join(casa, 'Vigia'));
+    assert.equal(await app.evaluate(({ app: a }) => a.getPath('userData')), path.join(casa, 'POETA'));
+    assert.deepEqual(await readdir(casa), ['POETA']);
   }
   assert.deepEqual(errores, []);
   console.log('Prueba de humo correcta.');

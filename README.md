@@ -49,7 +49,7 @@ perfil/
 - Con permiso, lee `LatestClient.txt`, el registro que escribe el juego. Solo se queda con el nivel de tu personaje y la zona; descarta el chat.
 - Con permiso, lee los filtros de objetos de la carpeta del juego y escribe ahí `POETA.filter`, solo cuando pulsas el botón y nunca encima de un archivo que no haya creado ella.
 - El buscador usa el catálogo que lleva la app. El mercado oficial se abre en tu navegador con la búsqueda hecha: la app no lo consulta ni usa tu cuenta.
-- Tus datos se guardan en `%APPDATA%\Vigia\vigia.json`, con una copia anterior al lado.
+- Tus datos se guardan en `%APPDATA%\POETA\poeta.json`, con una copia anterior al lado.
 
 ## Desarrollo
 

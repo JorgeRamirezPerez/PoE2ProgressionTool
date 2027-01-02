@@ -48,7 +48,7 @@ export function Detalle({ x, ctx, r, fila, editar, poner }: { x: Opcion; ctx: Co
   const a = x.alt, [copiado, setCopiado] = useState(false);
   return <div class="opcion-detalle">
     {a && <p>{a.porque}</p>}
-    {a?.recomendada && <p><Icono n="guia" t={16} c="guia" /> <b>Recomendada por {a.recomendada.fuente}.</b> {a.recomendada.porque} <button class="enlace" onClick={() => window.vigia.abrirEnlace(a.recomendada!.url)}>Ver la fuente</button> <span class="suave peq">Consultada el {a.recomendada.fecha.slice(0, 10).split('-').reverse().join('/')}.</span></p>}
+    {a?.recomendada && <p><Icono n="guia" t={16} c="guia" /> <b>Recomendada por {a.recomendada.fuente}.</b> {a.recomendada.porque} <button class="enlace" onClick={() => window.poeta.abrirEnlace(a.recomendada!.url)}>Ver la fuente</button> <span class="suave peq">Consultada el {a.recomendada.fecha.slice(0, 10).split('-').reverse().join('/')}.</span></p>}
     {x.x && x.x.dudas.length > 0 && <p class="peq medio">La letra no cuenta esto, porque no sé calcularlo: {x.x.dudas.join(' · ')}</p>}
     {x.x?.de === 'puesta' ? <FichaObjeto o={x.objeto} img={ctx.img} /> : <PorQue ctx={ctx} r={r} o={x.objeto} />}
     {a && a.tiers.length > 0 && <div><h4 class="peq suave">Propiedades que buscas</h4>{a.tiers.map((t, i) => { const k = iconoTexto(t.texto); return <div class="tier" key={i}><Icono n={k} t={16} c={`c-${k}`} /><span>{t.texto}</span>{t.t && <span class="grado" data-info={`Grado ${t.t} de ${t.de}|El 1 es el mejor. Puede salir en objetos de nivel ${t.nivel} o más.`}>T{t.t}</span>}</div>; })}</div>}

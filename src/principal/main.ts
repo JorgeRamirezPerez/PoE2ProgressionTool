@@ -1,6 +1,6 @@
 // Proceso principal: ventana, panel sobre el juego, teclas y archivo de datos.
 // Normas de GGG: cada pulsación hace como mucho una copia en el juego y una lectura del portapapeles.
-import { CARPETA_DATOS, MARCA } from '../marca.ts';
+import { ARCHIVO_DATOS, MARCA } from '../marca.ts';
 import { app, BrowserWindow, clipboard, dialog, globalShortcut, ipcMain, Menu, screen, shell, type IpcMainInvokeEvent } from 'electron';
 import { copyFile, mkdir, open, readdir, readFile, rename, stat } from 'node:fs/promises';
 // El fs de Electron mira dentro del .asar; este ve el archivo tal cual.
@@ -20,6 +20,7 @@ import { actualizar, leerGuardados, usar } from './diarios.ts';
 import { buscarNeverSink, escribirFiltro, leerMio } from './filtros.ts';
 import { hacerFiltro, montarFiltro, planDe, reglas } from '../nucleo/filtro.ts';
 import { almacen } from './imagenes.ts';
+import { carpetaDeDatos } from './carpeta.ts';
 import { copiarDelJuego, puedeCopiar } from './copiar.ts';
 import { buscarRegistro, esRegistro, seguir } from './registro.ts';
 import type { Permiso } from '../nucleo/permisos.ts';
@@ -40,8 +41,8 @@ for (const x of ['disable-component-update', 'disable-background-networking']) a
 // Los datos del día y las imágenes los baja este proceso aparte, en diarios.ts e imagenes.ts.
 app.commandLine.appendSwitch('host-resolver-rules', 'MAP * ~NOTFOUND');
 app.commandLine.appendSwitch('no-proxy-server');
-app.setPath('userData', process.env.VIGIA_DATOS ?? path.join(app.getPath('appData'), CARPETA_DATOS));
-const archivo = () => path.join(app.getPath('userData'), 'vigia.json');
+app.setPath('userData', process.env.POETA_DATOS ?? carpetaDeDatos(app.getPath('appData')));
+const archivo = () => path.join(app.getPath('userData'), ARCHIVO_DATOS);
 const aqui = (f: string) => path.join(import.meta.dirname ?? __dirname, f);
 let ventana: BrowserWindow | null = null;
 let estado: Estado = estadoInicial();
@@ -69,7 +70,7 @@ async function cargar() {
 // Solo rellena lo que falte; nunca pisa lo que el jugador ya tiene guardado.
 const imagenes: Record<string, string> = {};
 async function cargarPerfil() {
-  const dir = process.env.VIGIA_PERFIL ?? path.join(process.env.PORTABLE_EXECUTABLE_DIR ?? path.dirname(app.getPath('exe')), 'perfil');
+  const dir = process.env.POETA_PERFIL ?? path.join(process.env.PORTABLE_EXECUTABLE_DIR ?? path.dirname(app.getPath('exe')), 'perfil');
   const lista = async (d: string) => (await readdir(d).catch((): string[] => [])).sort().slice(0, 300);
   const fallos: string[] = [], conPersonaje = !!estado.personaje, conBuild = estado.etapas.length > 0;
   for (const f of await lista(dir)) {
@@ -94,7 +95,7 @@ const copiaSola = () => puede('portapapeles') && puede('copiar') && puedeCopiar(
 const puede = (p: Permiso) => estado.ajustes.permisos[p] === true;
 const dirDatos = () => path.join(app.getPath('userData'), 'datos');
 async function datosDelDia() {
-  if (!puede('precios') || process.env.VIGIA_SIN_DESCARGAS) return;
+  if (!puede('precios') || process.env.POETA_SIN_DESCARGAS) return;
   falloDatos = (await actualizar(DATOS, dirDatos())).fallo;
   ventana?.webContents.send('datos', delDia());
 }
@@ -107,7 +108,7 @@ async function seguirJuego() {
   if (clave === siguiendo) return;
   siguiendo = clave; parar?.(); parar = null; avisarJuego(SIN_JUEGO);
   if (!clave) return;
-  const raices = process.env.VIGIA_JUEGO ? [process.env.VIGIA_JUEGO] : [process.env['ProgramFiles(x86)'], process.env.ProgramFiles].filter(x => x !== undefined);
+  const raices = process.env.POETA_JUEGO ? [process.env.POETA_JUEGO] : [process.env['ProgramFiles(x86)'], process.env.ProgramFiles].filter(x => x !== undefined);
   const archivo = estado.ajustes.registro ?? await buscarRegistro(raices);
   // Mientras se buscaba ha podido cambiar el permiso o el personaje.
   if (clave !== siguiendo) return;
@@ -310,9 +311,9 @@ atender('imagen', arte => {
   const c = DATOS.catalogo;
   artes ??= new Set([...c.bases.map(b => b.arte), ...c.unicos.map(u => u.arte), ...Object.values(c.gemas), ...(c.runas ?? []).map(r => r.arte)].filter(x => x !== null));
   pedirImagen ??= almacen(path.join(dirDatos(), 'imagenes'), x => artes!.has(x));
-  return puede('imagenes') ? pedirImagen(String(arte), !process.env.VIGIA_SIN_DESCARGAS) : null;
+  return puede('imagenes') ? pedirImagen(String(arte), !process.env.POETA_SIN_DESCARGAS) : null;
 });
-const dirJuego = () => process.env.VIGIA_CARPETA_POE2 ?? path.join(app.getPath('documents'), 'My Games', 'Path of Exile 2');
+const dirJuego = () => process.env.POETA_CARPETA_POE2 ?? path.join(app.getPath('documents'), 'My Games', 'Path of Exile 2');
 /** Escribe solo cuando el jugador pulsa el botón. */
 async function filtro(escribir: boolean): Promise<EstadoDelFiltro> {
   const p = estado.personaje, r: EstadoDelFiltro = { origen: null, estado: 'falta', error: null };
@@ -354,8 +355,8 @@ ipcMain.on('panel-arrastrar', (e, fase) => {
 
 /** Si alguien cambia el programa con la app abierta, lo que lee después sale mezclado: se avisa para reiniciar. */
 function vigilarVersion() {
-  const f = process.env.VIGIA_PROGRAMA ?? app.getAppPath();
-  if (!process.env.VIGIA_PROGRAMA && !f.endsWith('.asar')) return;
+  const f = process.env.POETA_PROGRAMA ?? app.getAppPath();
+  if (!process.env.POETA_PROGRAMA && !f.endsWith('.asar')) return;
   const nacio = process.getCreationTime() ?? Date.now();
   let primera: number | null = null;
   const mirar = () => originalStat(f, (error, x) => {

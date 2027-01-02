@@ -18,7 +18,7 @@ test('solo se usa un archivo válido y más nuevo', () => {
   assert.equal(d.precios!.fecha, '2027-01-02T00:00:00Z');
 });
 test('baja solo las dos direcciones, guarda la copia buena y aguanta un fallo', async () => {
-  const dir = await mkdtemp(path.join(os.tmpdir(), 'vigia-diarios-')), d = nada(), pedidas: [string, RequestInit][] = [];
+  const dir = await mkdtemp(path.join(os.tmpdir(), 'poeta-diarios-')), d = nada(), pedidas: [string, RequestInit][] = [];
   try {
     const pedir = (async (u: string, o: RequestInit) => { pedidas.push([u, o]); return u === DIARIOS.precios ? new Response(precios('2027-01-01T00:00:00Z')) : new Response('no', { status: 404 }); }) as unknown as typeof fetch;
     assert.deepEqual(await actualizar(d, dir, pedir), { cambia: true, fallo: true });
