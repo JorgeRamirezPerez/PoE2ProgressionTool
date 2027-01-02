@@ -41,6 +41,8 @@ export interface Personaje {
   gemas: Record<string, FichaGema>;      // datos que el jugador lee en la ficha de la gema
   pasivas: Record<string, 0 | 1 | 2>;    // 0 común, 1 y 2 set de armas
   puntosLibres: number;
+  /** Huella de las pasivas del perfil ya puestas: así solo se ponen una vez y lo que cambies después se respeta. */
+  pasivasPerfil?: string;
   mediciones: Medicion[];
   avisos: string[];
 }
@@ -196,13 +198,19 @@ function pasivasDe(x: unknown): Personaje['pasivas'] {
   for (const [k, v] of Object.entries(dic(x))) if (v === 0 || v === 1 || v === 2) r[k] = v;
   return r;
 }
-/** Añade lo que el perfil sabe y el jugador aún no tiene apuntado: pasivas, si no hay ninguna, y mediciones de otras habilidades. */
+const huellaDe = (x: Personaje['pasivas']) => Object.entries(x).map(([k, s]) => `${k}:${s}`).sort().join(',');
+/** Añade lo que el perfil sabe: sus pasivas, una vez por cada perfil nuevo; los soportes sin apuntar y las mediciones de otras habilidades. */
 export function completar(p: Personaje, perfil: Personaje): Personaje {
   if (p.nombre !== perfil.nombre) return p;
   const medidas = new Set(p.mediciones.filter(m => m.dps != null).map(m => m.habilidad.toLowerCase()));
-  const nuevas = perfil.mediciones.filter(m => m.dps != null && !medidas.has(m.habilidad.toLowerCase())), sinPasivas = !Object.keys(p.pasivas).length && Object.keys(perfil.pasivas).length > 0;
-  if (!nuevas.length && !sinPasivas) return p;
-  return { ...p, mediciones: [...nuevas, ...p.mediciones], pasivas: sinPasivas ? perfil.pasivas : p.pasivas };
+  const nuevas = perfil.mediciones.filter(m => m.dps != null && !medidas.has(m.habilidad.toLowerCase()));
+  const huella = huellaDe(perfil.pasivas), ponerPasivas = huella !== '' && p.pasivasPerfil !== huella;
+  const soportesDe = (n: string) => perfil.habilidades.find(h => h.nombre.toLowerCase() === n.toLowerCase())?.soportes ?? [];
+  const faltan = p.habilidades.some(h => !h.soportes.length && soportesDe(h.nombre).length);
+  if (!nuevas.length && !ponerPasivas && !faltan) return p;
+  return { ...p, mediciones: [...nuevas, ...p.mediciones], habilidades: p.habilidades.map(h => h.soportes.length ? h : { ...h, soportes: soportesDe(h.nombre) }),
+    // La primera vez se suman a las que marcó a mano; después manda el perfil más nuevo.
+    ...(ponerPasivas && { pasivas: p.pasivasPerfil ? { ...perfil.pasivas } : { ...p.pasivas, ...perfil.pasivas }, pasivasPerfil: huella }) };
 }
 function leerPropio(r: Dic): Personaje {
   if (r.v !== 1) throw new Error(`Este archivo es de una versión más nueva de ${MARCA}.`);
@@ -214,6 +222,7 @@ function leerPropio(r: Dic): Personaje {
   p.habilidades = (Array.isArray(r.habilidades) ? r.habilidades : []).map(dic).filter(h => txt(h.nombre)).map(h => ({ nombre: txt(h.nombre), nivel: typeof h.nivel === 'number' ? h.nivel : null, soportes: Array.isArray(h.soportes) ? h.soportes.map(s => txt(s)).filter(Boolean) : [] }));
   for (const [k, v] of Object.entries(dic(r.gemas))) { const g = dic(v), f: FichaGema = {}; for (const c of ['espiritu', 's', 'd', 'i'] as const) if (typeof g[c] === 'number') f[c] = g[c]; p.gemas[k] = f; }
   p.pasivas = pasivasDe(r.pasivas);
+  if (typeof r.pasivasPerfil === 'string') p.pasivasPerfil = r.pasivasPerfil;
   p.mediciones = (Array.isArray(r.mediciones) ? r.mediciones : []).map(dic).map(m => ({ fecha: txt(m.fecha), habilidad: txt(m.habilidad), dps: typeof m.dps === 'number' ? m.dps : null, panel: panelDe(m.panel), calculado: panelDe(m.calculado), nota: txt(m.nota), ...(m.equipo ? { equipo: equipoDe(m.equipo, p.objetos) } : {}), ...(m.pasivas ? { pasivas: pasivasDe(m.pasivas) } : {}) }));
   p.avisos = Array.isArray(r.avisos) ? r.avisos.map(a => txt(a)).filter(Boolean) : [];
   return p;

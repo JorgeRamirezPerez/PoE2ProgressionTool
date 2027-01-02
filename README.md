@@ -25,11 +25,12 @@ Todavía no lee capturas. No hay precios de objetos raros porque ninguna fuente 
 1. Abre `POETA.exe`. Windows puede avisar de que el programa no está firmado.
 2. Pulsa **Importar archivos** y elige tu personaje (`.json`) y los `.build` de la guía, todos a la vez.
 3. Pon el juego en ventana sin bordes.
-4. Cursor sobre un objeto, cópialo con Ctrl+C y pulsa **F6**. **F7** muestra u oculta el panel y **F8** permite moverlo. Se cambian en Ajustes.
+4. Cursor sobre un objeto, cópialo con Ctrl+Alt+C y pulsa **F6** para saber si te mejora o **F9** para buscarlo en el mercado. Hay que pulsarla después de cada copia, porque la app no vigila lo que copias.
+5. **F7** muestra u oculta el objeto, **F10** lo siguiente que te conviene y **F8** deja mover los dos paneles. Se cambian en Ajustes.
 
 ## Abrirla con un perfil ya cargado
 
-Crea una carpeta `perfil` junto a `POETA.exe`. Solo se usa para lo que falte: nunca pisa lo que ya tengas guardado.
+Crea una carpeta `perfil` junto a `POETA.exe`. Solo se usa para lo que falte y no pisa lo que ya tengas guardado, salvo las pasivas: las de un `personaje.json` nuevo se ponen una vez.
 
 ```
 perfil/

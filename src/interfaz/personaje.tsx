@@ -3,7 +3,7 @@ import { abrirAlternativa } from './mercado.ts';
 import { Fragment } from 'preact';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { calcular, inventada, NOMBRE_RANURA, type Ranura } from '../nucleo/personaje.ts';
-import { ESTADISTICAS, redondear } from '../nucleo/modificadores.ts';
+import { redondear, nombreCifra } from '../nucleo/modificadores.ts';
 import type { Objeto } from '../nucleo/objetos.ts';
 import { compararEquipo, type FilaPieza } from '../nucleo/comparar.ts';
 import { explicar, type Explicacion } from '../nucleo/explicar.ts';
@@ -146,10 +146,10 @@ function QueSube({ ctx }: { ctx: Contexto }) {
 function Resumen({ ctx, r, x, n = 2, sueltas = 0 }: { ctx: Contexto; r: Ranura; x: Opcion; n?: number; sueltas?: number }) {
   const { p, etapa } = ctx, v = useMemo(() => { const e = evaluar(p, etapa, r, x.objeto, DATOS); return { e, ds: diferencias(p, r, x.objeto).filter(d => !/^DPS/.test(d.que)) }; }, [p, etapa, r, x.objeto]);
   if (x.x?.de === 'puesta') return <span class="cambia"><span class="suave">Con ella se comparan las demás</span></span>;
-  const peso = (q: string) => q === ESTADISTICAS.hp.es ? 0 : /resistencia/i.test(q) ? 1 : 2, partes = [v.e.dano, v.e.aguante].filter(Boolean).length;
+  const peso = (q: string) => q === nombreCifra('hp') ? 0 : /resistencia/i.test(q) ? 1 : 2, partes = [v.e.dano, v.e.aguante].filter(Boolean).length;
   const otras = [...v.ds].sort((a, b) => peso(a.que) - peso(b.que)).slice(0, sueltas || Math.max(0, n - partes));
   return <span class="cambia">{v.e.dano ? <span><b class={v.e.dano > 0 ? 'bien' : 'mal'}>{signo(v.e.dano)} %</b> daño</span> : null}{v.e.aguante ? <span><b class={v.e.aguante > 0 ? 'bien' : 'mal'}>{signo(v.e.aguante)} %</b> aguante</span> : null}
-    {otras.map(d => <span key={d.que}><Delta d={d} /> {d.que.toLowerCase()}</span>)}{v.e.dano == null && <span class="suave">? daño sin calcular</span>}{v.e.dano === 0 && !v.e.aguante && !otras.length && <span class="suave">Sin cambios que sepa calcular</span>}</span>;
+    {otras.map(d => <span key={d.que}><Delta d={d} /> {d.que}</span>)}{v.e.dano == null && <span class="suave">? daño sin calcular</span>}{v.e.dano === 0 && !v.e.aguante && !otras.length && <span class="suave">Sin cambios que sepa calcular</span>}</span>;
 }
 const opcionDe = (x: Calificada): Opcion => ({ id: x.id, titulo: x.titulo, etiqueta: x.de === 'puesta' ? 'La tuya, la llevas puesta' : x.de === 'tuya' ? inventada(x.objeto) ? 'La escribiste tú, para comparar' : 'En tu alijo' : TIPO[x.alternativa!.tipo], objeto: x.objeto, alt: x.alternativa, x });
 function Tarjeta({ ctx, r, t, ver, cambiar, detalles }: { ctx: Contexto; r: Ranura; t: TierHueco | null; ver(id: string): void; cambiar(): void; detalles(): void }) {
@@ -221,7 +221,7 @@ function Avanzada({ ctx, orden, sel, t, prox, abrir, ver, cambiar }: { prox: Pro
       <div>{ev && foco && <section class="panel"><h2>Cómo encaja con tu build</h2><p class="suave">{foco.x.titulo}</p><div class="separador" style="margin:14px 0 4px" />{ev.motivos.map(m => <LineaMotivo key={m.clave} m={m} />)}
         {ev.ganas.length > 0 && <div class="ojo"><b>También trae, y no lo sé medir</b>{ev.ganas.join(' · ')}</div>}{ev.pierdes.length > 0 && <div class="ojo"><b>Dejas de tener, y no lo sé medir</b>{ev.pierdes.join(' · ')}</div>}{ev.sinDatos.map(s => <p class="peq suave" key={s} style="margin-top:8px">{s}</p>)}</section>}
         {a && <section class="panel pila"><h2>Dónde conseguirla</h2><p class="suave">{a.donde ? a.donde.texto : 'No consta qué la suelta.'}{a.precio && ` Ronda ${a.precio.texto}.`}</p><div class="botones"><button class="fuerte" onClick={() => ver(foco!.x.id)}>Ver zonas y precio</button><button onClick={() => abrirAlternativa(foco!.x.alternativa, foco!.x.objeto, p.nivel)}>Abrir el mercado</button><button onClick={() => ctx.ir('alijo')}>Ver mi alijo</button></div></section>}</div></div>
-    <section class="panel igual"><h2>{ps.length ? 'Se queda igual con todas' : 'Tus cifras'}</h2><div>{grupos.filter(g => g !== 'Otros' || grupos.length === 1).map(g => g === corto && grupos.includes('Otros') ? [g, 'Otros'] : [g]).map(gs => <div key={gs[0]} class={igual.filter(f => f.grupo === gs[0]).length > 6 ? 'larga' : ''}>{gs.map(g => <Fragment key={g}><h4>{g}</h4>{igual.filter(f => f.grupo === g).map(f => <p key={f.clave}><b>{v(f.antes, f.u)}</b> {/^DPS/.test(f.que) ? f.que : f.que[0]!.toLowerCase() + f.que.slice(1)}</p>)}</Fragment>)}</div>)}</div>
+    <section class="panel igual"><h2>{ps.length ? 'Se queda igual con todas' : 'Tus cifras'}</h2><div>{grupos.filter(g => g !== 'Otros' || grupos.length === 1).map(g => g === corto && grupos.includes('Otros') ? [g, 'Otros'] : [g]).map(gs => <div key={gs[0]} class={igual.filter(f => f.grupo === gs[0]).length > 6 ? 'larga' : ''}>{gs.map(g => <Fragment key={g}><h4>{g}</h4>{igual.filter(f => f.grupo === g).map(f => <p key={f.clave}><b>{v(f.antes, f.u)}</b> {f.que}</p>)}</Fragment>)}</div>)}</div>
     <details><summary>Tabla con todas tus cifras</summary><div style="margin-top:10px"><Tabla ctx={ctx} r="w1" o={null} /></div></details></section>
   </>;
 }

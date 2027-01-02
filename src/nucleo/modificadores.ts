@@ -1,35 +1,37 @@
 // Lectura de líneas de modificador en español e inglés. Todo texto es dato, nunca código.
 
 export const ESTADISTICAS = {
-  f: { es: 'Resistencia al fuego', u: '%' }, c: { es: 'Resistencia al hielo', u: '%' },
-  l: { es: 'Resistencia al rayo', u: '%' }, x: { es: 'Resistencia al caos', u: '%' },
-  hp: { es: 'Vida', u: '' }, m: { es: 'Maná', u: '' }, es: { es: 'Escudo de energía', u: '' },
-  ev: { es: 'Evasión', u: '' }, ar: { es: 'Armadura', u: '' },
-  s: { es: 'Fuerza', u: '' }, d: { es: 'Destreza', u: '' }, i: { es: 'Inteligencia', u: '' },
-  spr: { es: 'Espíritu', u: '' },
-  lo: { es: 'Físico añadido a ataques (mín.)', u: '' }, hi: { es: 'Físico añadido a ataques (máx.)', u: '' },
-  as: { es: 'Velocidad de ataque', u: '%' }, ss: { es: 'Velocidad de habilidades', u: '%' },
-  cs: { es: 'Velocidad de lanzamiento', u: '%' }, ms: { es: 'Velocidad de movimiento', u: '%' },
-  crit: { es: 'Probabilidad de crítico', u: '%' }, cdb: { es: 'Daño crítico', u: '%' },
-  dmg: { es: 'Daño aumentado', u: '%' }, acc: { es: 'Precisión', u: '' },
-  ll: { es: 'Absorción de vida', u: '%' }, ml: { es: 'Absorción de maná', u: '%' },
-  loh: { es: 'Vida por impacto', u: '' }, lok: { es: 'Vida al matar', u: '' },
-  reg: { es: 'Regeneración de vida', u: '/s' }, mr: { es: 'Regeneración de maná', u: '%' },
-  rar: { es: 'Rareza de objetos', u: '%' },
-  lvm: { es: 'Nivel de habilidades cuerpo a cuerpo', u: '' }, lvp: { es: 'Nivel de habilidades de proyectil', u: '' },
-  lva: { es: 'Nivel de habilidades de ataque', u: '' },
-  ail: { es: 'Magnitud de dolencias con daño', u: '%' }, defl: { es: 'Desvío según evasión', u: '%' },
-  imp: { es: 'Empalamientos máximos', u: '' }, cbl: { es: 'Sangre corrupta al emboscar', u: '%' },
-  nofrz: { es: 'Inmune a congelación', u: '' },
+  f: { en: 'Fire Resistance', es: 'Resistencia al fuego', u: '%' }, c: { en: 'Cold Resistance', es: 'Resistencia al hielo', u: '%' },
+  l: { en: 'Lightning Resistance', es: 'Resistencia al rayo', u: '%' }, x: { en: 'Chaos Resistance', es: 'Resistencia al caos', u: '%' },
+  hp: { en: 'Life', es: 'Vida', u: '' }, m: { en: 'Mana', es: 'Maná', u: '' }, es: { en: 'Energy Shield', es: 'Escudo de energía', u: '' },
+  ev: { en: 'Evasion', es: 'Evasión', u: '' }, ar: { en: 'Armour', es: 'Armadura', u: '' },
+  s: { en: 'Strength', es: 'Fuerza', u: '' }, d: { en: 'Dexterity', es: 'Destreza', u: '' }, i: { en: 'Intelligence', es: 'Inteligencia', u: '' },
+  spr: { en: 'Spirit', es: 'Espíritu', u: '' },
+  lo: { en: 'Physical Damage to Attacks, min.', es: 'Físico añadido a ataques (mín.)', u: '' }, hi: { en: 'Physical Damage to Attacks, max.', es: 'Físico añadido a ataques (máx.)', u: '' },
+  as: { en: 'Attack Speed', es: 'Velocidad de ataque', u: '%' }, ss: { en: 'Skill Speed', es: 'Velocidad de habilidades', u: '%' },
+  cs: { en: 'Cast Speed', es: 'Velocidad de lanzamiento', u: '%' }, ms: { en: 'Movement Speed', es: 'Velocidad de movimiento', u: '%' },
+  crit: { en: 'Critical Hit Chance', es: 'Probabilidad de crítico', u: '%' }, cdb: { en: 'Critical Damage Bonus', es: 'Daño crítico', u: '%' },
+  dmg: { en: 'Increased Damage', es: 'Daño aumentado', u: '%' }, acc: { en: 'Accuracy', es: 'Precisión', u: '' },
+  ll: { en: 'Life Leech', es: 'Absorción de vida', u: '%' }, ml: { en: 'Mana Leech', es: 'Absorción de maná', u: '%' },
+  loh: { en: 'Life per Enemy Hit', es: 'Vida por impacto', u: '' }, lok: { en: 'Life per Enemy Killed', es: 'Vida al matar', u: '' },
+  reg: { en: 'Life Regeneration', es: 'Regeneración de vida', u: '/s' }, mr: { en: 'Mana Regeneration', es: 'Regeneración de maná', u: '%' },
+  rar: { en: 'Item Rarity', es: 'Rareza de objetos', u: '%' },
+  lvm: { en: 'Level of Melee Skills', es: 'Nivel de habilidades cuerpo a cuerpo', u: '' }, lvp: { en: 'Level of Projectile Skills', es: 'Nivel de habilidades de proyectil', u: '' },
+  lva: { en: 'Level of Attack Skills', es: 'Nivel de habilidades de ataque', u: '' },
+  ail: { en: 'Magnitude of Damaging Ailments', es: 'Magnitud de dolencias con daño', u: '%' }, defl: { en: 'Deflection', es: 'Desvío según evasión', u: '%' },
+  imp: { en: 'Maximum Impales', es: 'Empalamientos máximos', u: '' }, cbl: { en: 'Corrupted Blood', es: 'Sangre corrupta al emboscar', u: '%' },
+  nofrz: { en: 'Cannot be Frozen', es: 'Inmune a congelación', u: '' },
   // Locales: el juego ya los incluye en las cifras de la ficha de la pieza.
-  ipd: { es: 'Daño físico del arma', u: '%' }, wlo: { es: 'Físico añadido al arma (mín.)', u: '' },
-  whi: { es: 'Físico añadido al arma (máx.)', u: '' }, was: { es: 'Velocidad de ataque del arma', u: '%' },
-  wcr: { es: 'Crítico del arma', u: '%' },
-  les: { es: 'Escudo añadido a la pieza', u: '' }, lev: { es: 'Evasión añadida a la pieza', u: '' },
-  lar: { es: 'Armadura añadida a la pieza', u: '' }, def: { es: 'Defensas de la pieza', u: '%' },
+  ipd: { en: 'Weapon Physical Damage', es: 'Daño físico del arma', u: '%' }, wlo: { en: 'Weapon Physical Damage, min.', es: 'Físico añadido al arma (mín.)', u: '' },
+  whi: { en: 'Weapon Physical Damage, max.', es: 'Físico añadido al arma (máx.)', u: '' }, was: { en: 'Weapon Attack Speed', es: 'Velocidad de ataque del arma', u: '%' },
+  wcr: { en: 'Weapon Critical Hit Chance', es: 'Crítico del arma', u: '%' },
+  les: { en: 'Item Energy Shield', es: 'Escudo añadido a la pieza', u: '' }, lev: { en: 'Item Evasion', es: 'Evasión añadida a la pieza', u: '' },
+  lar: { en: 'Item Armour', es: 'Armadura añadida a la pieza', u: '' }, def: { en: 'Item Defences', es: 'Defensas de la pieza', u: '%' },
 } as const;
 
 export type Clave = keyof typeof ESTADISTICAS;
+/** Como sale en el juego en inglés, con el español al lado. */
+export const nombreCifra = (k: Clave): string => `${ESTADISTICAS[k].en} (${ESTADISTICAS[k].es.toLowerCase()})`;
 export type Valores = Partial<Record<Clave, number>>;
 const esClave = (k: string): k is Clave => Object.hasOwn(ESTADISTICAS, k);
 

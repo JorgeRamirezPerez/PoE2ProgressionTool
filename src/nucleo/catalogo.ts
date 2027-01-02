@@ -50,6 +50,50 @@ export function gradoDe(c: Catalogo, b: Base, linea: string): { afijo: Afijo; ti
   return hallados.length === 1 ? hallados[0]! : null;
 }
 
+// ---------- En inglés ----------
+/** El nombre en inglés, como en el juego, con el español al lado. */
+export const ambos = (en: string, es: string | null | undefined): string => es && !igual(es, en) ? `${en} (${es})` : en;
+/** Un texto con # en lugar de cada número, en una sola línea. */
+export const sinCifras = (s: string): string => s.replace(/\n/g, ' · ').replace(/\([^)]*\)|\d+(?:[.,]\d+)?/g, '#');
+/** La base de una pieza. Los objetos normales y mágicos la llevan dentro del nombre: «Anillo de topacio corpulento». */
+export function baseDe(c: Catalogo, o: Objeto): Base | null {
+  if (o.base) return buscarBase(c, o.base);
+  const n = ` ${o.nombre.toLowerCase()} `;
+  let mejor: Base | null = null, largo = 0;
+  for (const b of c.bases) for (const x of [b.en, b.es]) if (x && x.length > largo && n.includes(` ${x.toLowerCase()} `)) { mejor = b; largo = x.length; }
+  return mejor;
+}
+const lineas = new WeakMap<Catalogo, Map<string, string>>();
+function lineasEnIngles(c: Catalogo): Map<string, string> {
+  const ya = lineas.get(c);
+  if (ya) return ya;
+  const m = new Map<string, string>(), par = (en: string, es: string | null | undefined) => {
+    const a = en.split('\n'), b = es?.split('\n') ?? [];
+    if (a.length === b.length) b.forEach((l, i) => { const k = plantilla(l); if (!m.has(k)) m.set(k, a[i]!); });
+  };
+  for (const a of c.afijos) for (const t of a.tiers) par(t.en, t.es);
+  for (const b of c.bases) b.implicitos.forEach((l, i) => par(l, b.implicitosEs[i]));
+  for (const u of c.unicos) u.lineas.forEach((l, i) => par(l, u.lineasEs[i]));
+  lineas.set(c, m);
+  return m;
+}
+/** Una línea copiada con el juego en español, como saldría en inglés. Si no la conoce, la deja igual. */
+export function lineaEnIngles(c: Catalogo, linea: string): string {
+  const en = lineasEnIngles(c).get(plantilla(linea)), suyos = linea.replace(/(\d)\([^)]*\)/g, '$1').match(/\d+(?:[.,]\d+)?/g) ?? [];
+  if (!en) return linea;
+  let i = 0;
+  const s = en.replace(/\(-?[\d.]+-(-?)[\d.]+\)|\d+(?:\.\d+)?/g, () => suyos[i++]?.replace(',', '.') ?? '#');
+  return i === suyos.length && /-\d/.test(s) === /(?:^|[^\d)])-\d/.test(linea) ? s : linea;
+}
+/** El objeto con su base, su nombre y sus propiedades en inglés. Un nombre en español que no se puede traducir queda al lado. */
+export function nombrar(c: Catalogo, o: Objeto): Objeto {
+  const u = o.rareza === 'unique' ? buscarUnico(c, o.nombre) : null, b = baseDe(c, o), suyo = o.rareza === 'normal' || o.rareza === 'magic';
+  const mods = o.mods.map(m => { const texto = lineaEnIngles(c, m.texto); return texto === m.texto ? m : { ...m, texto }; });
+  const enIngles = !b || o.nombre.toLowerCase().includes(b.en.toLowerCase());
+  return { ...o, mods, sinLeer: o.sinLeer.map(l => lineaEnIngles(c, l)), base: b?.en ?? o.base, nombre: u ? u.en : suyo && !enIngles ? ambos(b.en, o.nombre) : o.nombre };
+}
+export const nombrarTodo = <P extends { objetos: Record<string, Objeto> }>(c: Catalogo, p: P): P => ({ ...p, objetos: Object.fromEntries(Object.entries(p.objetos).map(([k, o]) => [k, nombrar(c, o)])) });
+
 export interface LineaPieza { texto: string; tipo?: 'prefijo' | 'sufijo'; t?: number }
 const TIPO_EN = { prefijo: 'Prefix', sufijo: 'Suffix' };
 /**

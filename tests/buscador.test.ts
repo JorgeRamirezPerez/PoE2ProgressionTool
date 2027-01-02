@@ -14,12 +14,12 @@ const daga = buscarBase(c, 'Obsidian Dagger')!;
 const leer = (url: string) => JSON.parse(gunzipSync(Buffer.from(url.split('/').at(-1)!, 'base64url')).toString()) as unknown;
 
 test('todas las piezas tienen imagen, en el único sitio permitido', () => {
-  for (const x of buscar(c, { tope: 9999 }).hallazgos) assert.match(urlImagen(x.arte) ?? '', /^https:\/\/repoe-fork\.github\.io\/poe2\/Art\/.+\.webp$/, x.en);
+  for (const x of buscar(c, { tope: 9999 }).hallazgos) assert.match(urlImagen(x.arte) ?? '', /^https:\/\/repoe-fork\.github\.io\/poe2\/Art\/.+\.webp$/, x.nombre);
   assert.ok(c.gemas['Viper Strike']);
   for (const malo of [null, '', '../x', 'Art/../../x', 'https://otro.sitio/x', 'Art/a?b']) assert.equal(urlImagen(malo), null);
 });
 test('busca en español y en inglés, sin tildes y por propiedades', () => {
-  for (const t of ['daga de obsidiana', 'OBSIDIAN dag', 'obsidiana daga']) assert.equal(buscar(c, { texto: t, que: 'base' }).hallazgos[0]!.en, 'Obsidian Dagger', t);
+  for (const t of ['daga de obsidiana', 'OBSIDIAN dag', 'obsidiana daga']) assert.equal(buscar(c, { texto: t, que: 'base' }).hallazgos[0]!.nombre, 'Obsidian Dagger', t);
   assert.equal(buscar(c, { texto: 'astramentis' }).hallazgos[0]!.que, 'unico');
   const r = buscar(c, { texto: 'vida máxima', clase: 'ring', que: 'unico', nivelMax: 40, tope: 5 });
   assert.ok(r.total > 0 && r.hallazgos.length <= 5 && r.hallazgos.every(h => h.nivel <= 40 && h.base.clase === 'ring'));

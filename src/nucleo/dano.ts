@@ -1,5 +1,5 @@
 // Daño de un ataque, por partes: arma, daño añadido, aumentos, crítico y velocidad, con cuánto aporta cada fuente.
-// Reglas comprobadas en Path of Building (PoE 2). Lo que no se sabe (gemas de soporte, efectos temporales) no se
+// Reglas comprobadas en Path of Building (PoE 2). Lo que no se sabe (otras gemas de soporte, efectos temporales) no se
 // inventa: se mide contra el número que enseña el juego y se muestra como «sin identificar».
 import { redondear, type Valores } from './modificadores.ts';
 import { esArma, type Objeto } from './objetos.ts';
@@ -78,7 +78,15 @@ function deCifras(v: Valores): Efecto[] {
 }
 
 // ---------- Fuentes ----------
-type Grupo = 'pieza' | 'pasiva';
+type Grupo = 'pieza' | 'pasiva' | 'soporte';
+/** Lo que hace cada soporte con el golpe que enseña el juego. Una lista vacía: no lo cambia. Datos de Path of Building, del mismo commit que habilidades.json. */
+const SOPORTES: Record<string, [string, Efecto[]]> = {
+  'brutality i': ['Gain 25% of Damage as Extra Physical Damage, 50% less Elemental Damage', [{ de: 'extra', v: 25, tipo: ['fisico'] }, { de: 'mas', v: -50, tipo: ELEMENTAL }]],
+  'brutality ii': ['Gain 30% of Damage as Extra Physical Damage, 50% less Elemental Damage', [{ de: 'extra', v: 30, tipo: ['fisico'] }, { de: 'mas', v: -50, tipo: ELEMENTAL }]],
+  'magnified area i': ['35% increased Area of Effect', []],
+  'impaling blade i': ['La espada que sale del suelo pega aparte', []], 'impaling blade ii': ['La espada que sale del suelo pega aparte', []],
+};
+export const conoceSoporte = (n: string): boolean => Object.hasOwn(SOPORTES, n.toLowerCase());
 export interface Fuente { id: string; grupo: Grupo; nombre: string; origen: string; texto: string; efectos: Efecto[]; mano?: 0 | 1 }
 interface Mano { ranura: Ranura; objeto: Objeto; base: Partial<Record<TipoDano, number>>; aps: number; crit: number }
 export type Opciones = { set: 1 | 2; situaciones: Situacion[] };
@@ -138,8 +146,8 @@ function resolver(ficha: FichaHabilidad, nivel: number, manos: Mano[], fs: Fuent
     const extra = (k: TipoDano) => es.reduce((a, e) => a + (e.de === 'extra' && e.tipo?.[0] === k ? e.v : 0), 0);
     const plano = cero(), aumento = cero(), porTipo = cero();
     for (const k of TIPOS) plano[k] = (mano.base[k] ?? 0) + es.reduce((a, e) => a + (e.de === 'plano' && e.tipo?.[0] === k ? e.v : 0), 0);
-    const base = TIPOS.reduce((a, k) => a + plano[k], 0), mas = es.reduce((a, e) => a * (e.de === 'mas' ? 1 + e.v / 100 : 1), 1);
-    for (const k of TIPOS) { aumento[k] = suma('aumento', k); porTipo[k] = (plano[k] + base * extra(k) / 100) * multiplicador * (1 + aumento[k] / 100) * mas; }
+    const base = TIPOS.reduce((a, k) => a + plano[k], 0), mas = (k: TipoDano) => es.reduce((a, e) => a * (e.de === 'mas' && (!e.tipo || e.tipo.includes(k)) ? 1 + e.v / 100 : 1), 1);
+    for (const k of TIPOS) { aumento[k] = suma('aumento', k); porTipo[k] = (plano[k] + base * extra(k) / 100) * multiplicador * (1 + aumento[k] / 100) * mas(k); }
     const critico = Math.min(100, mano.crit * (1 + suma('critico') / 100)), bono = (100 + suma('bonoBase')) * (1 + suma('bono') / 100);
     return { mano, porTipo, plano, multiplicador, aumento, critico, bono, medio: TIPOS.reduce((a, k) => a + porTipo[k], 0) * (1 + critico / 100 * bono / 100) };
   });
@@ -170,7 +178,9 @@ function preparar(p: Personaje, equipo: Equipo, habilidad: string, arbol: DatosA
   // El nivel que enseña el juego ya incluye tu equipo de entonces: solo cuenta la diferencia.
   const a = panelCon(p, p.equipoPanel), b = panelCon(p, equipo), claves = ['lva', ...(ficha.melee ? ['lvm'] : []), ...(ficha.proyectil ? ['lvp'] : [])] as ('lva' | 'lvm' | 'lvp')[];
   const nivel = (mia?.nivel ?? 1) + claves.reduce((s, k) => s + (b[k] ?? 0) - (a[k] ?? 0), 0);
-  return { ficha, manos, nivel, ...fuentes(p, equipo, arbol, set) };
+  const suyas = fuentes(p, equipo, arbol, set);
+  for (const s of mia?.soportes ?? []) { const x = Object.hasOwn(SOPORTES, s.toLowerCase()) ? SOPORTES[s.toLowerCase()] : undefined; if (x) suyas.fuentes.push({ id: `soporte/${s}`, grupo: 'soporte', nombre: s, origen: mia!.nombre, texto: x[0], efectos: x[1] }); }
+  return { ficha, manos, nivel, ...suyas };
 }
 
 /** La habilidad con la que se comparan las piezas: la última que se midió en el juego. */
@@ -217,5 +227,5 @@ export function analizar(p: Personaje, habilidad: string, arbol: DatosArbol, dat
     { nombre: '1 nivel más de la gema', icono: 'gema', pct: pct(con(x.fuentes, x.nivel + 1).total / calculo.total - 1) }].sort((a, b) => b.pct - a.pct);
   const sin = (g: Grupo) => pct(1 - con(x.fuentes.filter(f => f.grupo !== g)).total / calculo.total);
   const f = factorDe(p, habilidad, arbol, datos);
-  return { calculo, grupos: { pieza: sin('pieza'), pasiva: sin('pasiva') }, aportes, pruebas, sinContar: x.sinContar, factor: f?.factor ?? null, medido: f ? { dps: f.dps, fecha: f.fecha } : null, estimado: f ? calculo.total * f.factor : null };
+  return { calculo, grupos: { pieza: sin('pieza'), pasiva: sin('pasiva'), soporte: sin('soporte') }, aportes, pruebas, sinContar: x.sinContar, factor: f?.factor ?? null, medido: f ? { dps: f.dps, fecha: f.fecha } : null, estimado: f ? calculo.total * f.factor : null };
 }

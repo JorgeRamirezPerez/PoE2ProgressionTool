@@ -1,4 +1,5 @@
 import { contextBridge, ipcRenderer } from 'electron';
+import type { Paneles } from '../nucleo/estado.ts';
 import type { DatosDelDia, EnJuego, Puente } from './contrato.ts';
 const puente: Puente = {
   arrancar: () => ipcRenderer.invoke('arrancar'),
@@ -12,9 +13,12 @@ const puente: Puente = {
   verFiltro: () => ipcRenderer.invoke('ver-filtro'),
   hacerFiltro: () => ipcRenderer.invoke('hacer-filtro'),
   abrirEnlace: url => ipcRenderer.send('enlace', url),
-  panel: v => ipcRenderer.send('ver-panel', v),
+  panel: (cual, v) => ipcRenderer.send('ver-panel', cual, v),
+  recolocarPaneles: () => ipcRenderer.send('recolocar'),
+  reiniciar: () => ipcRenderer.send('reiniciar'),
+  alCambiarVersion: f => { ipcRenderer.on('version', () => f()); },
   alCambiarDatos: f => { ipcRenderer.on('datos', (_e, d: DatosDelDia) => f(d)); },
   alLeerObjeto: f => { ipcRenderer.on('objeto', (_e, t: string) => f(t)); },
-  alCambiarPanel: f => { ipcRenderer.on('panel', (_e, v: boolean, p: { x: number; y: number } | null) => f(v, p)); },
+  alCambiarPanel: f => { ipcRenderer.on('panel', (_e, p: Paneles) => f(p)); },
 };
 contextBridge.exposeInMainWorld('vigia', puente);

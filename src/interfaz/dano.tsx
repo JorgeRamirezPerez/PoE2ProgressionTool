@@ -1,9 +1,8 @@
 // De dónde sale tu daño: cada golpe paso a paso y lo que ponen tus pasivas y tus piezas.
 import { useMemo, useState } from 'preact/hooks';
-import { analizar, COMO_EL_JUEGO, estimar, habilidadPrincipal, TIPOS, type Aporte, type Efecto, type Golpe, type Opciones, type Situacion, type TipoDano } from '../nucleo/dano.ts';
+import { analizar, COMO_EL_JUEGO, conoceSoporte, estimar, habilidadPrincipal, TIPOS, type Aporte, type Efecto, type Golpe, type Opciones, type Situacion, type TipoDano } from '../nucleo/dano.ts';
 import { redondear } from '../nucleo/modificadores.ts';
 import { NOMBRE_RANURA, RANURAS } from '../nucleo/personaje.ts';
-import { traducir } from '../nucleo/traducir.ts';
 import { Aviso, type Contexto } from './comunes.tsx';
 import { ARBOL, HABILIDADES } from './datos.ts';
 import { Barra, Gema, Icono, iconoTexto, Mini } from './visual.tsx';
@@ -29,17 +28,18 @@ export function Dano({ ctx }: { ctx: Contexto }) {
   const pasivas = juntar(activos.filter(a => a.fuente.grupo === 'pasiva'), a => a.fuente.nombre), piezas = juntar(activos.filter(a => a.fuente.grupo === 'pieza'), a => a.fuente.id.split('/')[0]!);
   const armas = op.set === 1 ? ['w1', 'w2'] : ['w3', 'w4'], puestas = RANURAS.filter(r => p.equipo[r] && !/^(flask|charm)/.test(r) && (!/^w/.test(r) || (armas.includes(r) && piezas.some(x => x.clave === r)))).map(r => ({ r, o: p.objetos[p.equipo[r]!]!, x: piezas.find(y => y.clave === r) })).filter(y => y.o).sort((a, b) => (b.x?.pct ?? 0) - (a.x?.pct ?? 0));
   const momentos = (Object.keys(MOMENTO) as (keyof typeof MOMENTO)[]).map(s => ({ s, xs: d.aportes.filter(a => a.fuente.efectos.some(e => e.si?.includes(s))) })).filter(x => x.xs.length);
-  const otras = d.aportes.filter(a => !a.activa && !momentos.some(m => m.xs.includes(a)) && !a.fuente.efectos.some(e => e.si?.includes('vida')));
+  const soportes = d.aportes.filter(a => a.fuente.grupo === 'soporte'), sinSaber = (p.habilidades.find(h => h.nombre === hab)?.soportes ?? []).filter(s => !conoceSoporte(s)), otras = d.aportes.filter(a => !a.activa && a.fuente.grupo !== 'soporte' && !momentos.some(m => m.xs.includes(a)) && !a.fuente.efectos.some(e => e.si?.includes('vida')));
   return <>{cab}{elegir}
     <div class="totales"><div><strong>{es(total)}</strong><span class="suave">{c.porUso ? 'Daño por uso' : 'Daño por segundo'}{d.medido && comoJuego ? ', ajustado a lo que mediste' : ''}</span></div>
       <div><b class="grande">{es(c.porGolpe * k)}</b><span class="suave">de media por golpe, contando críticos</span></div>
       {!c.porUso && <div><b class="grande">{es(c.velocidad, 2)}</b><span class="suave">golpes por segundo{c.golpes.length > 1 ? ', alternando armas' : ''}</span></div>}
       {conVida && sinVida != null && Math.round(sinVida) !== Math.round(total) && <div><b class="grande mal">−{es(total - sinVida)}</b><span class="suave">de daño si pierdes la vida llena</span></div>}</div>
     <section class="pila"><div><h2>Cómo crece cada golpe</h2><p class="suave">Cada paso parte del anterior, del arma sola al golpe final</p></div>
-      <div class="compara-c"><table class="compara crece"><thead><tr><th /><th><Icono n="daga" t={34} /> El arma sola</th><th><Icono n="anillo" t={34} c="naranja" /> + tus piezas</th><th><Icono n="gema" t={34} c="bien" /> × la gema</th><th><Icono n="arbol" t={34} c="guia" /> × tus aumentos</th><th><Icono n="critico" t={34} c="medio" /> × los críticos</th></tr></thead>
+      <div class="compara-c"><table class="compara crece"><thead><tr><th /><th><Icono n="daga" t={34} /> El arma sola</th><th><Icono n="anillo" t={34} c="naranja" /> + tus piezas</th><th><Icono n="gema" t={34} c="bien" /> × la gema</th><th><Icono n="arbol" t={34} c="guia" /> × tus aumentos{soportes.some(x => x.activa) && ' y soportes'}</th><th><Icono n="critico" t={34} c="medio" /> × los críticos</th></tr></thead>
         <tbody>{c.golpes.map(g => <Crece key={g.mano.ranura} g={g} nivel={c.nivel} img={img} />)}</tbody></table></div>
-      {d.medido ? <div class="proximo"><Icono n="numeros" t={22} c="guia" /><span class="hueco">{Math.abs(k - 1) < 0.03 ? `El cálculo coincide con lo que mediste en el juego, ${es(d.medido.dps)}.` : <>Cuando lo mediste, el juego marcaba {es(d.medido.dps)}, un {es(Math.abs(100 * (k - 1)))} % {k > 1 ? 'más' : 'menos'} de lo que me sale a mí. Seguramente son tus gemas de soporte, que aún no sé calcular. Aplico esa misma diferencia al comparar piezas.</>}</span><button onClick={() => ctx.ir('gemas')}>Ver mis gemas</button></div>
-        : <div class="proximo"><Icono n="numeros" t={22} c="guia" /><span class="hueco">Sin una medición no sé qué añaden tus soportes.</span><button onClick={() => ctx.ir('numeros')}>Anotar lo que marca el juego</button></div>}</section>
+      {d.medido ? <div class="proximo"><Icono n="numeros" t={22} c="guia" /><span class="hueco">{Math.abs(k - 1) < 0.03 ? `El cálculo coincide con lo que mediste en el juego, ${es(d.medido.dps)}.` : <>Cuando lo mediste, el juego marcaba {es(d.medido.dps)}, un {es(Math.abs(100 * (k - 1)))} % {k > 1 ? 'más' : 'menos'} de lo que me sale a mí. {sinSaber.length ? `Seguramente es ${sinSaber.join(' y ')}, que aún no sé calcular.` : soportes.length ? 'No sé de dónde sale.' : 'Puede que te falte anotar sus soportes en Gemas.'} Aplico esa misma diferencia al comparar piezas.</>}</span><button onClick={() => ctx.ir('gemas')}>Ver mis gemas</button></div>
+        : <div class="proximo"><Icono n="numeros" t={22} c="guia" /><span class="hueco">Sin una medición no puedo comprobar la cifra con la del juego.</span><button onClick={() => ctx.ir('numeros')}>Anotar lo que marca el juego</button></div>}</section>
+    {soportes.length > 0 && <section class="pila aparte"><div><h2>Lo que ponen tus soportes</h2><p class="suave">En el golpe de {hab} que enseña el juego</p></div>{soportes.map(a => <Aporta key={a.fuente.id} icono={<Gema n={a.fuente.nombre} src={gema(a.fuente.nombre)} t={34} />} nombre={a.fuente.nombre} pct={a.pct} max={soportes[0]!.pct || 1} c="bien" sub={a.fuente.texto} />)}</section>}
     <div class="dano-cols aparte">
       <section class="pila"><div><h2>Lo que ponen tus pasivas</h2><p class="suave">Sin ellas perderías el {es(d.grupos.pasiva)} % del daño</p></div>{(todas ? pasivas : pasivas.slice(0, 6)).map(x => <Aporta key={x.clave} icono={<Icono n={iconoTexto(x.textos[0]!)} t={28} />} nombre={`${x.nombre}${x.n > 1 ? `, ${x.n} pasivas` : ''}`} pct={x.pct} max={pasivas[0]!.pct} c="guia" sub={x.textos.join(' · ')} />)}
         {!pasivas.length && <p class="suave">Marca tus pasivas en Árbol.</p>}{pasivas.length > 6 && <div><button class="enlace" onClick={() => setTodas(!todas)}>{todas ? 'Ver solo las principales' : `Ver las demás pasivas (${pasivas.length - 6})`}</button></div>}</section>
@@ -47,7 +47,7 @@ export function Dano({ ctx }: { ctx: Contexto }) {
     <p class="peq suave">Como unas cosas multiplican a otras, los porcentajes no suman 100.</p>
     {momentos.length > 0 && <section class="pila aparte"><div><h2>Solo en ciertos momentos</h2><p class="suave">Pulsa uno para contarlo arriba</p></div><div class="momentos">{momentos.map(({ s, xs }) => { const [n, i, col] = MOMENTO[s]; return <button key={s} aria-pressed={op.situaciones.includes(s)} onClick={() => poner(s, !op.situaciones.includes(s))}><Icono n={i} t={26} c={col} /><span><b>{n}</b><span class="peq suave">{resumen(xs, s)}</span></span></button>; })}</div></section>}
     {otras.length > 0 && <details><summary>No cuentan para esta habilidad ({otras.length})</summary><ul>{juntar(otras, a => a.fuente.nombre + a.fuente.texto).map(x => <li key={x.clave}>{x.nombre}{x.n > 1 ? ` ×${x.n}` : ''}: {x.textos.join(' · ')}</li>)}</ul></details>}
-    {d.sinContar.length > 0 && <details><summary>Lo que no sé contar ({d.sinContar.length})</summary><ul>{d.sinContar.map(x => <li key={x.origen + x.texto}>{x.origen}: {traducir(x.texto) ?? x.texto}</li>)}</ul></details>}
+    {d.sinContar.length > 0 && <details><summary>Lo que no sé contar ({d.sinContar.length})</summary><ul>{d.sinContar.map(x => <li key={x.origen + x.texto}>{x.origen}: {x.texto}</li>)}</ul></details>}
     <p class="peq suave">Aún no cuento venenos, sangrados, sombras ni efectos temporales. Reglas y multiplicadores de Path of Building para PoE 2 (MIT).</p>
   </>;
 }
@@ -64,7 +64,7 @@ const Aporta = ({ icono, nombre, pct, max, c, sub }: { icono: preact.ComponentCh
 function juntar(as: Aporte[], de: (a: Aporte) => string): { clave: string; nombre: string; textos: string[]; pct: number; n: number }[] {
   const m = new Map<string, { clave: string; nombre: string; textos: string[]; pct: number; n: number; ids: Set<string> }>();
   for (const a of as) {
-    const f = a.fuente, clave = de(a), t = f.grupo === 'pasiva' ? traducir(f.texto) ?? f.texto : f.texto, x = m.get(clave) ?? { clave, nombre: f.nombre, textos: [], pct: 0, n: 0, ids: new Set<string>() };
+    const f = a.fuente, clave = de(a), t = f.texto, x = m.get(clave) ?? { clave, nombre: f.nombre, textos: [], pct: 0, n: 0, ids: new Set<string>() };
     x.pct += a.pct; if (!x.textos.includes(t)) x.textos.push(t); x.ids.add(f.id.split('/')[0]!); x.n = x.ids.size; m.set(clave, x);
   }
   return [...m.values()].sort((a, b) => b.pct - a.pct);

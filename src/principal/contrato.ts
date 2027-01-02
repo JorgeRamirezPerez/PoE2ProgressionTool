@@ -1,5 +1,5 @@
 // Lo que se dicen la ventana, el panel y el proceso principal.
-import type { Estado } from '../nucleo/estado.ts';
+import type { Estado, NombrePanel, Paneles, Teclas } from '../nucleo/estado.ts';
 import type { Veredicto } from '../nucleo/veredicto.ts';
 import type { Nivel } from '../nucleo/tiers.ts';
 import type { Precios, Recomendados } from '../nucleo/alternativas.ts';
@@ -8,10 +8,15 @@ import type { Juego } from '../nucleo/registro.ts';
 import type { Cuanto } from '../nucleo/mejoras.ts';
 
 export interface ArchivoAbierto { nombre: string; texto: string }
+/** Lo que enseña el panel del objeto después de leerlo con una tecla. */
+export interface Leido { nombre: string; base: string | null; hora: string; v: Veredicto; nota?: { nivel: Nivel; frase: string } }
+/** pide: lo que lleva la búsqueda preparada. precio: el último guardado, solo para únicos. null si no se puede buscar. */
+export interface EnMercado { nombre: string; hora: string; pide: string[]; bastan: number | null; precio: { texto: string; fecha: string } | null; fallo: string | null }
 export interface VistaPanel {
+  que: NombrePanel;
   accion: { titulo: string; corto: string; cuanto: Cuanto[] } | null;
-  veredicto: { nombre: string; v: Veredicto; nota?: { nivel: Nivel; frase: string } } | null;
-  movible: boolean; opacidad: number; teclas: { valorar: string; panel: string; mover: string };
+  leido: Leido | null; mercado: EnMercado | null;
+  movible: boolean; opacidad: number; teclas: Teclas;
 }
 /** fallo: la última vez no se pudo bajar todo y se usa lo que había. */
 export interface DatosDelDia { precios: Precios | null; recomendados: Recomendados | null; fallo: boolean }
@@ -37,9 +42,15 @@ export interface Puente {
   /** Escribe POETA.filter con lo guardado. */
   hacerFiltro(): Promise<EstadoDelFiltro>;
   abrirEnlace(url: string): void;
-  panel(visible: boolean): void;
+  panel(cual: NombrePanel, visible: boolean): void;
+  /** Devuelve los dos paneles a su sitio de siempre. */
+  recolocarPaneles(): void;
+  /** Cierra la app y la vuelve a abrir. */
+  reiniciar(): void;
+  /** Se ha cambiado el programa por otra versión mientras estaba abierto. */
+  alCambiarVersion(f: () => void): void;
   alCambiarDatos(f: (d: DatosDelDia) => void): void;
   alLeerObjeto(f: (texto: string) => void): void;
-  alCambiarPanel(f: (visible: boolean, pos: { x: number; y: number } | null) => void): void;
+  alCambiarPanel(f: (p: Paneles) => void): void;
 }
-export interface PuentePanel { alPintar(f: (v: VistaPanel) => void): void; listo(): void }
+export interface PuentePanel { alPintar(f: (v: VistaPanel) => void): void; listo(): void; alto(px: number): void; arrastrar(fase: 'coge' | 'mueve' | 'suelta'): void; dejar(): void }

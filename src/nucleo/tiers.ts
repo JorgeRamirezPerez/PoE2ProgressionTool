@@ -223,6 +223,8 @@ export function mejorGuardado(p: Personaje, d: Datos): { aguantar: Conjunto | nu
 }
 
 // ---------- Aviso de BIS nuevo ----------
+/** Lo visto con los nombres en español, antes de la 0.13, no se puede comparar. */
+const IDIOMA = '/en';
 export interface BisVisto { nivel: number; etapa: string | null; datos: string; bis: Partial<Record<Ranura, { titulo: string; grados: string }>> }
 export interface CambioBis { ranura: Ranura; antes: string; ahora: string; soloGrados: boolean }
 const visto = (r: Ranura, catalogo: Calificada[]): { titulo: string; grados: string } | null => {
@@ -234,16 +236,16 @@ export function bisDe(p: Personaje, e: Etapa | null, d: Datos): BisVisto {
   const bis: BisVisto['bis'] = {};
   for (const r of RANURAS) {
     // Los viales, en el orden de la guía: moverlos de sitio no cambia el BIS.
-    if (r.startsWith('charm')) { const g = e?.equipo[r], b = g && buscarBase(d.catalogo, g.base); if (g) bis[r] = { titulo: b?.es ?? g.base, grados: '' }; continue; }
+    if (r.startsWith('charm')) { const g = e?.equipo[r], b = g && buscarBase(d.catalogo, g.base); if (g) bis[r] = { titulo: b?.en ?? g.base, grados: '' }; continue; }
     const x = e?.equipo[r] && visto(r, referencia(p, e, r, d).catalogo); if (x) bis[r] = x;
   }
-  return { nivel: p.nivel, etapa: e?.id ?? null, datos: `${d.catalogo.version}/${d.precios?.fecha ?? ''}/${d.recomendados?.fecha ?? ''}`, bis };
+  return { nivel: p.nivel, etapa: e?.id ?? null, datos: `${d.catalogo.version}/${d.precios?.fecha ?? ''}/${d.recomendados?.fecha ?? ''}${IDIOMA}`, bis };
 }
 /** El BIS que tendrá un hueco al llegar a ese nivel, con lo demás igual. Lento: conviene pedirlo de uno en uno. */
 export const bisEnNivel = (p: Personaje, e: Etapa, r: Ranura, d: Datos, nivel: number) => visto(r, nuevaReferencia({ ...p, nivel }, e, r, d).catalogo);
 /** null si no toca mirar: solo se compara cuando cambian tu nivel, la etapa o los datos. */
 export function cambiosBis(antes: BisVisto | null, ahora: BisVisto): CambioBis[] | null {
-  if (!antes) return [];
+  if (!antes?.datos.endsWith(IDIOMA)) return [];
   if (antes.nivel === ahora.nivel && antes.etapa === ahora.etapa && antes.datos === ahora.datos) return null;
   return (Object.keys(ahora.bis) as Ranura[]).flatMap(ranura => { const x = ahora.bis[ranura]!, y = antes.bis[ranura]; return y && (y.titulo !== x.titulo || y.grados !== x.grados) ? [{ ranura, antes: y.titulo, ahora: x.titulo, soloGrados: y.titulo === x.titulo }] : []; });
 }

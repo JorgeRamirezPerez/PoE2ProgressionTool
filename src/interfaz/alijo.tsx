@@ -16,7 +16,7 @@ import { Icono, Letra, Mini, Tecla } from './visual.tsx';
 
 interface Guardado { o: Objeto; x: EnHueco | null; r: Ranura; ev: Evaluacion | null }
 const GRUPO: [ClaseObjeto, string][] = [['ring', 'Anillos'], ['amulet', 'Amuletos'], ['dagger', 'Dagas'], ['weapon', 'Armas'], ['offhand', 'Mano secundaria'], ['helm', 'Cascos'], ['body', 'Pecheras'], ['gloves', 'Guantes'], ['boots', 'Botas'], ['belt', 'Cinturones'], ['flask', 'Frascos'], ['charm', 'Viales']];
-const RAREZA: Record<string, string> = { normal: 'Normal', magic: 'Mágico', rare: 'Raro', unique: 'Único' };
+const RAREZA: Record<string, string> = { normal: 'Normal', magic: 'Magic', rare: 'Rare', unique: 'Unique' };
 const conSigno = (n: number) => `${n > 0 ? '+' : '−'}${redondear(Math.abs(n), 1).toLocaleString('es')} %`;
 const Cifra = ({ n, que }: { n: number; que: string }) => <span><b class={n > 0 ? 'bien' : 'mal'}>{conSigno(n)}</b> {que}</span>;
 const sinPuntos = (o: Objeto) => o.clase === 'flask' || o.clase === 'charm';
@@ -41,7 +41,7 @@ export function Alijo({ ctx, leer }: { ctx: Contexto; leer(t: string): void }) {
   return <>
     <header class="quien"><div><span class="suave">{todos.length === 1 ? '1 objeto leído' : `${todos.length} objetos leídos`}, {utiles === 1 ? '1 mejora' : `${utiles} mejoran`} lo que llevas</span><h1>Mi alijo</h1></div><span class="hueco" />
       <button onClick={() => ctx.ir('personaje')}>Volver a mi personaje</button><button class={alijo.activo ? '' : 'fuerte'} aria-pressed={alijo.activo} onClick={() => ctx.ponerAlijo({ activo: !alijo.activo, ...(alijo.activo ? {} : { leidos: 0, ultimo: null }) })}><Icono n="alijo" t={18} /> {alijo.activo ? 'Terminar' : 'Leer más objetos'}</button></header>
-    {alijo.activo && <div class="modo-alijo activo"><div class="fila"><label class="marca">Pestaña <input value={alijo.pestana} placeholder="Opcional" onInput={e => ctx.ponerAlijo({ pestana: e.currentTarget.value })} /></label><b class="naranja">{alijo.leidos === 1 ? '1 leído' : `${alijo.leidos} leídos`}</b><span class="hueco" role="status">{alijo.ultimo ?? `Copia un objeto en el juego con Ctrl+C y pulsa ${ctx.estado.ajustes.teclas.valorar}.`}</span><BotonCopiado ctx={ctx} t="Guardar lo último copiado" leer={leer} /></div></div>}
+    {alijo.activo && <div class="modo-alijo activo"><div class="fila"><label class="marca">Pestaña <input value={alijo.pestana} placeholder="Opcional" onInput={e => ctx.ponerAlijo({ pestana: e.currentTarget.value })} /></label><b class="naranja">{alijo.leidos === 1 ? '1 leído' : `${alijo.leidos} leídos`}</b><span class="hueco" role="status">{alijo.ultimo ?? `Copia un objeto en el juego con Ctrl+Alt+C y pulsa ${ctx.estado.ajustes.teclas.valorar}.`}</span><BotonCopiado ctx={ctx} t="Guardar lo último copiado" leer={leer} /></div></div>}
     {(mejores.aguantar || mejores.pegar) && <section class="pila"><h2>Lo mejor que ya tienes guardado</h2><div class="mejores">
       {igual ? <Mejor ctx={ctx} c={mejores.aguantar!} t="Para aguantar y pegar más" fuerte poner={poner} /> : <>{mejores.aguantar && <Mejor ctx={ctx} c={mejores.aguantar} t="Para aguantar más" fuerte poner={poner} />}{mejores.pegar && <Mejor ctx={ctx} c={mejores.pegar} t="Para pegar más" fuerte={!mejores.aguantar} poner={poner} />}</>}</div></section>}
     <div class="alijo-z"><div class="pila">
@@ -54,7 +54,7 @@ export function Alijo({ ctx, leer }: { ctx: Contexto; leer(t: string): void }) {
           {nada && mia && misma && <p class="suave peq">Quédate con tu {mia.nombre}{letra && `, ${letra}`}: ninguno de estos lo mejora.</p>}{nada && !misma && <p class="suave peq">Lo que llevas es mejor.</p>}</section>; })}</div>
       {todos.length > 0 && <Regla />}</div>
       <aside class="pila">{uno && <Elegido ctx={ctx} x={uno} editar={() => setEditar(uno)} />}
-        <section class="tarjeta pila"><h2>Cómo se lee</h2><ol class="pasos-a"><li>Pulsa «Leer más objetos» y escribe en qué pestaña estás</li><li>En el juego, pon el ratón encima de un objeto y pulsa <Tecla>Ctrl+C</Tecla></li><li>Pulsa <Tecla>{ctx.estado.ajustes.teclas.valorar}</Tecla> y aparece aquí con su letra</li></ol><p class="peq suave">Va de uno en uno: el juego no deja leer la pestaña entera.</p></section></aside></div>
+        <section class="tarjeta pila"><h2>Cómo se lee</h2><ol class="pasos-a"><li>Pulsa «Leer más objetos» y escribe en qué pestaña estás</li><li>En el juego, pon el ratón encima de un objeto y pulsa <Tecla>Ctrl+Alt+C</Tecla></li><li>Pulsa <Tecla>{ctx.estado.ajustes.teclas.valorar}</Tecla> y aparece aquí con su letra</li></ol><p class="peq suave">Va de uno en uno: el juego no deja leer la pestaña entera.</p></section></aside></div>
   </>;
 }
 function Mejor({ ctx, c, t, fuerte, poner }: { ctx: Contexto; c: Conjunto; t: string; fuerte?: boolean; poner(c: Conjunto): void }) {
@@ -65,9 +65,9 @@ function Mejor({ ctx, c, t, fuerte, poner }: { ctx: Contexto; c: Conjunto; t: st
 }
 /** El objeto elegido: dónde está, qué cambia y qué hacer con él. */
 function Elegido({ ctx, x, editar }: { ctx: Contexto; x: Guardado; editar(): void }) {
-  const { p, etapa, img } = ctx, { o, r } = x, mia = p.objetos[p.equipo[r] ?? ''], sitio = sitioDe(o), y = x.x?.x, base = o.base && (buscarBase(CATALOGO, o.base)?.es ?? o.base);
+  const { p, etapa, img } = ctx, { o, r } = x, mia = p.objetos[p.equipo[r] ?? ''], sitio = sitioDe(o), y = x.x?.x, base = o.base && (buscarBase(CATALOGO, o.base)?.en ?? o.base);
   const e = useMemo(() => ({ ev: x.ev ?? evaluar(p, etapa, r, o, DATOS), ds: diferencias(p, r, o), v: medirEn(p, etapa, r, DATOS)(o) }), [x, p, etapa]);
-  return <section class="tarjeta pila elegido"><div class="cabeza"><span class="cosa-i"><Mini o={o} img={img} t={84} />{y?.nivel && <Letra n={y.nivel} duda={y.dudas.length > 0} t={24} />}</span><div><h2><Nombre o={o} /></h2><p class="suave peq">{RAREZA[o.rareza ?? 'normal']}{base && base !== o.nombre ? `, ${base.toLowerCase()}` : ''}. {y?.pct != null ? `Te da el ${y.pct} % del BIS de tu nivel.` : `${sinLetra(x, p.nivel)}.`}</p></div></div>
+  return <section class="tarjeta pila elegido"><div class="cabeza"><span class="cosa-i"><Mini o={o} img={img} t={84} />{y?.nivel && <Letra n={y.nivel} duda={y.dudas.length > 0} t={24} />}</span><div><h2><Nombre o={o} /></h2><p class="suave peq">{RAREZA[o.rareza ?? 'normal']}{base && base !== o.nombre ? `, ${base}` : ''}. {y?.pct != null ? `Te da el ${y.pct} % del BIS de tu nivel.` : `${sinLetra(x, p.nivel)}.`}</p></div></div>
     {(sitio || o.donde) && <p class="donde-a"><Icono n="alijo" t={18} c="naranja" /> {sitio === 'Para comparar' ? 'La escribiste tú para comparar' : sitio === 'Inventario' ? 'En tu inventario' : sitio ? `Está en la pestaña ${sitio}` : 'Está en tu alijo'}</p>}
     {x.x || (o.req.lvl ?? 0) > p.nivel ? <><p class="suave peq">{mia ? `Si lo cambias por tu ${mia.nombre}` : `En ${NOMBRE_RANURA[r].toLowerCase()}, que llevas vacío`}</p><Efecto p={p} x={e} o={o} /></> : <p class="suave">Tu build usa otro tipo de arma.</p>}
     <div class="botones">{x.x && <button class="fuerte" onClick={() => ponerPieza(ctx, r, o)}>Ya me lo he puesto</button>}<button onClick={editar}>Abrirlo en el editor</button><button class="enlace" aria-label={`Quitar ${o.nombre}`} onClick={() => ctx.personaje(q => quitarObjeto(q, o.id), `${o.nombre} quitado de la lista.`)}>Ya no lo tengo, quitarlo</button></div></section>;

@@ -14,7 +14,7 @@ export function Probar({ ctx, abrir }: { ctx: Contexto; abrir(t: string): void }
   return <div class="dos">
     <section class="tarjeta pila">
       <Titulo i="probar">Elige un objeto</Titulo>
-      <ol class="pasos"><li><Icono n="precision" t={24} /><span>Pon el cursor sobre el objeto</span></li><li><Tecla>Ctrl+C</Tecla><span>Cópialo</span></li><li><Tecla>{estado.ajustes.teclas.valorar}</Tecla><span>Mira el veredicto</span></li></ol>
+      <ol class="pasos"><li><Icono n="precision" t={24} /><span>Pon el cursor sobre el objeto</span></li><li><Tecla>Ctrl+Alt+C</Tecla><span>Cópialo</span></li><li><Tecla>{estado.ajustes.teclas.valorar}</Tecla><span>Mira el veredicto</span></li></ol>
       <textarea rows={5} placeholder="O pega aquí el texto copiado del juego" value={texto} onInput={e => setTexto(e.currentTarget.value)} />
       <div class="fila"><button class="fuerte" disabled={!texto.trim()} onClick={() => { abrir(texto); setTexto(''); }}>Ver si me sirve</button><BotonCopiado ctx={ctx} t="Usar lo último copiado" leer={abrir} /></div>
       <h3 style="margin-top:10px">O uno que ya tienes</h3>

@@ -24,7 +24,7 @@
 
 ## Teclas globales en Linux
 
-La versión que se entrega es la de Windows, donde la prueba de humo pulsa F6 y F7 de verdad.
+La versión que se entrega es la de Windows, donde la prueba de humo pulsa de F6 a F10 de verdad.
 En Linux la misma prueba pasa en Ubuntu 24.04 y falla en la imagen Ubuntu 26.04 de GitHub: la primera tecla global llega y las siguientes no, también con un gestor de ventanas. No se conoce la causa. Por eso la comprobación de Linux usa 24.04. Hay que resolverlo antes de ofrecer una versión para Linux.
 
 ## Tiers de cada pieza (0.5)

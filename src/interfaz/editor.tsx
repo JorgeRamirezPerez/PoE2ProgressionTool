@@ -2,11 +2,10 @@
 import { BotonCopiado } from './permisos.tsx';
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import { INVENTADA, NOMBRE_RANURA, RANURAS, type Personaje, type Ranura } from '../nucleo/personaje.ts';
-import { traducir } from '../nucleo/traducir.ts';
 import { redondear } from '../nucleo/modificadores.ts';
 import { otraArma } from '../nucleo/recomendar.ts';
 import { leerObjeto, separarObjetos, type Objeto } from '../nucleo/objetos.ts';
-import { afijosDe, buscarBase, conTirada, gradoDe, mejorTier, montar, type Afijo, type Base, type Tier } from '../nucleo/catalogo.ts';
+import { afijosDe, ambos, buscarBase, nombrar, sinCifras, conTirada, gradoDe, mejorTier, montar, type Afijo, type Base, type Tier } from '../nucleo/catalogo.ts';
 import { ELEMENTAL } from '../nucleo/alternativas.ts';
 import { medirEn, tierDe, type Valor } from '../nucleo/tiers.ts';
 import { evaluar, type Evaluacion } from '../nucleo/recomendar.ts';
@@ -17,15 +16,15 @@ import { abrirComo } from './mercado.ts';
 import { FichaObjeto, Icono, iconoTexto, Letra, Mini } from './visual.tsx';
 
 interface Linea { texto: string; tipo?: 'prefijo' | 'sufijo' }
-const RAREZA = [['Normal', 'Normal'], ['Magic', 'Mágico'], ['Rare', 'Raro'], ['Unique', 'Único']] as const;
+const RAREZA = [['Normal', 'Normal'], ['Magic', 'Magic'], ['Rare', 'Rare'], ['Unique', 'Unique']] as const;
 type Rareza = typeof RAREZA[number][0];
 type Modo = 'copiar' | 'alijo' | 'mano';
 const es = (n: number, d = 1) => redondear(n, d).toLocaleString('es', { useGrouping: 'always' } as Intl.NumberFormatOptions);
 const conSigno = (n: number) => `${n > 0 ? '+' : n < 0 ? '−' : ''}${es(Math.abs(n))} %`;
 const sinRango = (s: string) => s.replace(/(\d)\([^)]*\)/g, '$1');
-const texto = (t: Tier) => t.es ?? t.en;
+const texto = (t: Tier) => t.en;
 const enLinea = (s: string) => s.replace(/\n/g, ' · ');
-const visible = (a: Afijo) => enLinea(texto(a.tiers[0]!)).replace(/\([^)]*\)|\d+(?:[.,]\d+)?/g, '#');
+const visible = (a: Afijo) => sinCifras(a.tiers[0]!.en);
 /** «De 80 a 99» o «De 4 a 6 hasta 8 a 11». */
 const rango = (t: Tier) => t.rangos.length ? `De ${t.rangos.map(([a, b]) => a === b ? es(a) : `${es(a)} a ${es(b)}`).join(' hasta ')}` : '';
 
@@ -35,16 +34,16 @@ export function Editor({ ctx, r, de, poner, cerrar }: { ctx: Contexto; r: Ranura
   useEffect(() => { document.querySelector('.cuerpo')?.scrollTo(0, 0); }, []);
   const medir = useMemo(() => medirEn(p, etapa, r, DATOS), [p, etapa, r]);
   const suyas = useMemo(() => { const puesto = new Set(RANURAS.map(x => p.equipo[x])); return Object.values(p.objetos).filter(x => !puesto.has(x.id) && encaja(x, r) && !otraArma(p, x)).map(x => ({ x, v: medir(x) })).sort((a, b) => b.v.valor - a.v.valor); }, [p, r, medir]);
-  const leido = useMemo(() => pegado.trim() ? leerObjeto(separarObjetos(pegado)[0] ?? pegado) : null, [pegado]);
+  const leido = useMemo(() => pegado.trim() ? nombrar(CATALOGO, leerObjeto(separarObjetos(pegado)[0] ?? pegado)) : null, [pegado]);
   const ir = (m: Modo) => { setModo(m); if (m !== 'mano') setO(null); };
   useEffect(() => { if (modo === 'copiar') setO(leido?.clase && encaja(leido, r) ? leido : null); }, [leido, modo]);
   const retocar = () => { setPartida(o); setModo('mano'); };
-  const MODOS: [Modo, string, string, string][] = [['copiar', 'precision', 'Copiarla del juego', 'Ctrl + Alt + C sobre el objeto'], ['alijo', 'alijo', 'Cogerla de mi alijo', suyas.length ? `Tienes ${suyas.length} para este hueco` : 'No tienes ninguna guardada'], ['mano', 'probar', 'Hacerla a mano', 'Elige base y propiedades con sus tiers']];
+  const MODOS: [Modo, string, string, string][] = [['copiar', 'precision', 'Copiarla del juego', 'Ctrl+Alt+C sobre el objeto'], ['alijo', 'alijo', 'Cogerla de mi alijo', suyas.length ? `Tienes ${suyas.length} para este hueco` : 'No tienes ninguna guardada'], ['mano', 'probar', 'Hacerla a mano', 'Elige base y propiedades con sus tiers']];
   return <>
     <header class="quien"><div><span class="suave">{p.nombre}, {NOMBRE_RANURA[r].toLowerCase()}</span><h1>Cambiar una pieza</h1></div><span class="hueco" /><button onClick={cerrar}>Volver a mi personaje</button></header>
     <div class="modos" role="tablist">{MODOS.map(([k, i, n, sub]) => <button key={k} role="tab" aria-label={n} aria-selected={modo === k} onClick={() => ir(k)}><Icono n={i} t={28} /><span><b>{n}</b><span class="peq suave">{sub}</span></span></button>)}</div>
     <div class="editor-z"><div class="pila">
-      {modo === 'copiar' && <section class="tarjeta pila"><p>En el juego, pon el cursor sobre la pieza y pulsa Ctrl+Alt+C, que copia también los grados. Ctrl+C también sirve.</p>
+      {modo === 'copiar' && <section class="tarjeta pila"><p>En el juego, pon el cursor sobre la pieza y pulsa Ctrl+Alt+C. Así se copian también los grados (Tier) de cada propiedad.</p>
         <textarea rows={7} aria-label="Texto de la pieza" placeholder="Pega aquí el texto" value={pegado} onInput={e => setPegado(e.currentTarget.value)} />
         <div class="fila"><BotonCopiado ctx={ctx} t="Usar lo último copiado" leer={setPegado} />{o && <button onClick={retocar}>Retocarla a mano</button>}</div>
         {leido && !o && <Aviso mal>{leido.clase ? 'Esa pieza no va en este hueco.' : 'No reconozco el texto. Cópialo desde el juego con el cursor sobre el objeto.'}</Aviso>}{o && <FichaObjeto o={o} img={img} />}</section>}
@@ -88,12 +87,12 @@ function Resultado({ ctx, r, o, actual, medir, poner }: { ctx: Contexto; r: Ranu
 function AMano({ ctx, r, de, medir, dar }: { ctx: Contexto; r: Ranura; de: Objeto | null; medir(o: Objeto): Valor; dar(o: Objeto | null): void }) {
   const { p, etapa, img } = ctx, real = !!de && !!p.objetos[de.id], guia = etapa?.equipo[r];
   const baseDe = de ? buscarBase(CATALOGO, de.base ?? de.nombre) ?? CATALOGO.bases.find(b => b.clase === de.clase && [b.es, b.en].some(n => n && de.nombre.includes(n))) ?? null : null;
-  const [nombreBase, setNombreBase] = useState(baseDe ? baseDe.es ?? baseDe.en : ''), [nombre, setNombre] = useState(real ? de!.nombre : ''), [calidad, setCalidad] = useState(de?.calidad ?? 0), [nivel, setNivel] = useState(Math.max(1, de?.ilvl ?? p.nivel));
+  const [nombreBase, setNombreBase] = useState(baseDe ? baseDe.en : ''), [nombre, setNombre] = useState(real ? de!.nombre : ''), [calidad, setCalidad] = useState(de?.calidad ?? 0), [nivel, setNivel] = useState(Math.max(1, de?.ilvl ?? p.nivel));
   const [rareza, setRareza] = useState<Rareza>(({ normal: 'Normal', magic: 'Magic', rare: 'Rare', unique: 'Unique' } as Record<string, Rareza>)[de?.rareza ?? ''] ?? 'Rare');
   const [lineas, setLineas] = useState<Linea[]>(() => (de?.mods ?? []).filter(m => m.tipo !== 'implícito').map(m => ({ texto: sinRango(m.texto), ...(m.tipo === 'prefijo' || m.tipo === 'sufijo' ? { tipo: m.tipo } : {}) })));
   const bases = useMemo(() => CATALOGO.bases.filter(b => encaja({ clase: b.clase } as Objeto, r) && !/^Rune(forged|mastered) /.test(b.en)), [r]);
   const base = buscarBase(CATALOGO, nombreBase.trim()), vale = base && bases.includes(base) ? base : null;
-  const hacer = (b: Base, ls: Linea[]) => montar(b, rareza, nombre.trim() || (b.es ?? b.en), rareza === 'Normal' ? [] : ls.map(l => ({ texto: l.texto })), '', undefined, calidad);
+  const hacer = (b: Base, ls: Linea[]) => montar(b, rareza, nombre.trim() || b.en, rareza === 'Normal' ? [] : ls.map(l => ({ texto: l.texto })), '', undefined, calidad);
   const o = useMemo(() => vale ? hacer(vale, lineas) : null, [vale, rareza, nombre, lineas, calidad]);
   // Sin tocar nada sigue siendo la misma pieza, no una copia.
   const inicio = useMemo(() => JSON.stringify([nombreBase, nombre, calidad, rareza, lineas]), []), intacta = real && inicio === JSON.stringify([nombreBase, nombre, calidad, rareza, lineas]);
@@ -115,8 +114,8 @@ function AMano({ ctx, r, de, medir, dar }: { ctx: Contexto; r: Ranura; de: Objet
       <div><span class="peq suave">Rareza</span><div class="interruptor" role="group" aria-label="Rareza">{RAREZA.map(([k, n]) => <button key={k} aria-pressed={rareza === k} onClick={() => ponerRareza(k)}>{n}</button>)}</div></div>
       <div><span class="peq suave" data-info="Nivel del objeto|Decide qué grados pueden salir. Lo ves en el juego con Alt sobre la pieza.">Nivel del objeto</span><Mas v={nivel} menos={nivel > 1 ? () => setNivel(nivel - 1) : null} mas={nivel < 100 ? () => setNivel(nivel + 1) : null} que="nivel" /></div>
       <label>Nombre, si lo tiene<input value={nombre} onInput={e => setNombre(e.currentTarget.value)} /></label><label>Calidad, %<input type="number" min="0" max="30" value={calidad} onInput={e => setCalidad(Math.min(30, Math.max(0, Number(e.currentTarget.value) || 0)))} /></label>
-      {vale && vale.implicitos.length > 0 && <p class="peq suave">Ya trae: {(o?.mods.filter(m => m.tipo === 'implícito').map(m => { const x = sinRango(m.texto).replace(/ \((?:implícito|implicit)\)$/, ''); return traducir(x) ?? x; }) ?? []).join(' · ')}</p>}</div>
-    <datalist id="bases">{bases.map(b => <option key={b.id} value={b.es ?? b.en}>{b.en}, nivel {b.nivel}</option>)}</datalist>
+      {vale && vale.implicitos.length > 0 && <p class="peq suave">Ya trae: {(o?.mods.filter(m => m.tipo === 'implícito').map(m => { const x = sinRango(m.texto).replace(/ \((?:implícito|implicit)\)$/, ''); return x; }) ?? []).join(' · ')}</p>}</div>
+    <datalist id="bases">{bases.map(b => <option key={b.id} value={b.en}>{b.es && `${b.es}, `}nivel {b.nivel}</option>)}</datalist>
     {!vale && <p class="medio">{nombreBase ? 'No encuentro esa base para este hueco. Elige una de la lista.' : 'Elige una base para empezar.'}</p>}
     {vale && rareza !== 'Normal' && <>
       {rareza !== 'Unique' && (['prefijo', 'sufijo'] as const).map(tipo => { const is = lineas.map((_, i) => i).filter(i => tipoDe(i) === tipo); return <section class="pila" key={tipo} style="gap:9px"><div class="fila"><h2 class="hueco">{tipo === 'prefijo' ? 'Prefijos' : 'Sufijos'}</h2><span class={is.length > max ? 'mal' : 'suave'}>{is.length} de {max}{is.length > max && ', sobran'}</span></div>
@@ -146,6 +145,6 @@ function Libre({ base, tipo, nivel, puestos, probar, pideGuia, poner }: { base: 
   const xs = afijosDe(CATALOGO, base).filter(a => a.tipo === tipo && !puestos.includes(a.grupo)).flatMap(a => { const t = mejorTier(a, nivel); return t ? [{ a, t, n: visible(a) }] : []; });
   const mejores = xs.map(x => ({ ...x, s: probar(x.t), guia: pideGuia(x.a) })).filter(x => x.guia || (x.s.dano ?? 0) + x.s.aguante > 0).sort((x, y) => Number(y.guia) - Number(x.guia) || Number(ELEMENTAL.test(x.t.en)) - Number(ELEMENTAL.test(y.t.en)) || (y.s.dano ?? 0) + y.s.aguante - (x.s.dano ?? 0) - x.s.aguante).slice(0, 3);
   return <div class="libre"><div class="fila"><b class="hueco">{tipo === 'prefijo' ? 'Prefijo' : 'Sufijo'} libre: lo que más te ayudaría</b>
-    <select value="" aria-label={`Añadir ${tipo}`} onChange={e => { const x = xs.find(y => y.a.id === e.currentTarget.value); e.currentTarget.value = ''; if (x) poner(x.t); }}><option value="">Buscar otra propiedad</option>{[...xs].sort((x, y) => x.n.localeCompare(y.n)).map(x => <option key={x.a.id} value={x.a.id}>{x.n}</option>)}</select></div>
+    <select value="" aria-label={`Añadir ${tipo}`} onChange={e => { const x = xs.find(y => y.a.id === e.currentTarget.value); e.currentTarget.value = ''; if (x) poner(x.t); }}><option value="">Buscar otra propiedad</option>{[...xs].sort((x, y) => x.n.localeCompare(y.n)).map(x => <option key={x.a.id} value={x.a.id}>{ambos(x.n, x.a.tiers[0]!.es && sinCifras(x.a.tiers[0]!.es))}</option>)}</select></div>
     <div class="libres">{mejores.map(x => { const k = iconoTexto(texto(x.t)); return <button key={x.a.id} onClick={() => poner(x.t)}><Icono n={k} t={22} c={`c-${k}`} /><span><span>{enLinea(conTirada(texto(x.t)))}, T{x.t.t}</span><span class="cambia"><Sumas s={x.s} />{x.guia && <span class="guia">La pide la guía</span>}</span></span></button>; })}{!mejores.length && <p class="suave">Nada de lo que queda sube tu daño ni tu aguante.</p>}</div></div>;
 }

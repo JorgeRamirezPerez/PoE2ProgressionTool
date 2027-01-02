@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'preact/hooks';
 import { calcular, CLAVES_PANEL, medir, type ClavePanel, type Panel } from '../nucleo/personaje.ts';
-import { ESTADISTICAS } from '../nucleo/modificadores.ts';
+import { nombreCifra } from '../nucleo/modificadores.ts';
 import { explicar } from '../nucleo/explicar.ts';
 import { hoy, type Contexto } from './comunes.tsx';
 import { Barra, Icono, iconoClave, Titulo } from './visual.tsx';
@@ -20,9 +20,9 @@ function Medir({ ctx }: { ctx: Contexto }) {
     ctx.personaje(q => ({ ...medir(q, panel, hab.trim(), dps.trim() ? Number(dps) || null : null, '', hoy()), nivel: Math.min(100, Math.max(1, Number(nivel) || q.nivel)) }), 'Medición guardada.');
     setV({}); setDps(''); setNivel('');
   };
-  const dif = (a: Panel, b: Panel) => CLAVES_PANEL.filter(k => a[k] !== b[k]).map(k => `${ESTADISTICAS[k].es}: ${a[k]} (calculaba ${b[k]})`).join(' · ');
+  const dif = (a: Panel, b: Panel) => CLAVES_PANEL.filter(k => a[k] !== b[k]).map(k => `${nombreCifra(k)}: ${a[k]} (calculaba ${b[k]})`).join(' · ');
   return <section class="pila"><Titulo i="probar" sub="En gris ves lo que calcula la app. Escribe solo lo que sea distinto en tu panel del juego y la app partirá de esas cifras.">Anota lo que marca el juego</Titulo>
-    <div class="campos">{CLAVES_PANEL.map(k => <label key={k}><span><Icono n={iconoClave(k)} t={16} c={`c-${iconoClave(k)}`} /> {ESTADISTICAS[k].es}</span><input type="number" placeholder={String(t[k])} value={v[k] ?? ''} onInput={e => { const x = e.currentTarget.value; setV(s => ({ ...s, [k]: x })); }} /></label>)}
+    <div class="campos">{CLAVES_PANEL.map(k => <label key={k}><span><Icono n={iconoClave(k)} t={16} c={`c-${iconoClave(k)}`} /> {nombreCifra(k)}</span><input type="number" placeholder={String(t[k])} value={v[k] ?? ''} onInput={e => { const x = e.currentTarget.value; setV(s => ({ ...s, [k]: x })); }} /></label>)}
       <label>Nivel<input type="number" min="1" max="100" placeholder={String(p.nivel)} value={nivel} onInput={e => setNivel(e.currentTarget.value)} /></label>
       <label>Habilidad medida<input value={hab} onInput={e => setHab(e.currentTarget.value)} /></label><label>Su DPS en el juego<input type="number" value={dps} onInput={e => setDps(e.currentTarget.value)} /></label></div>
     <div><button class="fuerte" onClick={guardar}>Guardar medición</button></div>

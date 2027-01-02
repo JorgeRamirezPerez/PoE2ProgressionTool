@@ -8,7 +8,12 @@ import type { Contexto } from './comunes.tsx';
 import { Privacidad } from './permisos.tsx';
 import { Icono, ICONO_CATEGORIA, Tecla, Titulo } from './visual.tsx';
 
-const NOMBRE: Record<keyof Teclas, [string, string]> = { valorar: ['Valorar el objeto copiado', 'Lee el portapapeles una sola vez, al pulsarla.'], panel: ['Mostrar u ocultar el panel', ''], mover: ['Mover el panel', 'Púlsala, arrastra el panel y vuelve a pulsarla.'] };
+const NOMBRE: Record<keyof Teclas, [string, string]> = {
+  valorar: ['Valorar el objeto copiado', 'Antes, copia el objeto con Ctrl+Alt+C. Lee lo copiado una sola vez por pulsación.'],
+  mercado: ['Buscarlo en el mercado', 'Enseña la búsqueda en el panel. Otra pulsación sobre el mismo objeto la abre en tu navegador.'],
+  panel: ['Mostrar u ocultar el objeto', ''], siguiente: ['Mostrar u ocultar lo siguiente', ''], mover: ['Mover los paneles', 'Salen los dos. Arrástralos y vuelve a pulsarla, o pulsa «Dejar aquí».'],
+};
+const PANELES = [['objeto', 'Objeto leído'], ['siguiente', 'Lo siguiente']] as const;
 function combinacion(e: KeyboardEvent): string | null {
   const m = [e.ctrlKey && 'Ctrl', e.altKey && 'Alt', e.shiftKey && 'Shift'].filter(Boolean);
   const k = /^F\d{1,2}$/.test(e.code) ? e.code : /^Key[A-Z]$/.test(e.code) ? e.code.slice(3) : /^Digit\d$/.test(e.code) ? e.code.slice(5) : ['Insert', 'Home', 'End', 'PageUp', 'PageDown'].includes(e.code) ? e.code : null;
@@ -22,10 +27,11 @@ export function Ajustes({ ctx, version, datos }: { ctx: Contexto; version: strin
   return <>
     <Privacidad ctx={ctx} poner={poner} />
     <section class="pila"><Titulo i="teclado" sub="Funcionan mientras juegas. El juego no recibe la tecla que elijas, así que usa una que no necesites.">Teclas</Titulo>
-      <table><tbody>{(['valorar', 'panel', 'mover'] as const).map(k => <tr key={k}><td>{NOMBRE[k][0]}<div class="suave peq">{NOMBRE[k][1]}</div></td><td class="n"><button onClick={() => setOye(k)} onBlur={() => setOye(null)} onKeyDown={e => { if (oye !== k || e.key === 'Tab') return; e.preventDefault(); if (e.key === 'Escape') { setOye(null); return; } const c = combinacion(e); if (c && !Object.entries(a.teclas).some(([o, t]) => o !== k && t === c)) { poner({ teclas: { ...a.teclas, [k]: c } }); setOye(null); } }}>{oye === k ? 'Pulsa la nueva tecla…' : <Tecla>{a.teclas[k]}</Tecla>}</button></td></tr>)}</tbody></table>
-      <div><button class="enlace" onClick={() => poner({ teclas: { ...TECLAS } })}>Volver a F6, F7 y F8</button></div></section>
-    <section class="pila"><Titulo i="panel" sub="Usa el juego en ventana sin bordes. Los clics atraviesan el panel, salvo mientras lo mueves.">Panel sobre el juego</Titulo>
-      <div class="fila"><label class="marca">El resultado se ve durante <input type="number" min="3" max="60" value={a.segundos} onChange={e => poner({ segundos: Math.min(60, Math.max(3, Number(e.currentTarget.value) || 12)) })} /> segundos</label>
+      <table><tbody>{(Object.keys(NOMBRE) as (keyof Teclas)[]).map(k => <tr key={k}><td>{NOMBRE[k][0]}<div class="suave peq">{NOMBRE[k][1]}</div></td><td class="n"><button onClick={() => setOye(k)} onBlur={() => setOye(null)} onKeyDown={e => { if (oye !== k || e.key === 'Tab') return; e.preventDefault(); if (e.key === 'Escape') { setOye(null); return; } const c = combinacion(e); if (c && !Object.entries(a.teclas).some(([o, t]) => o !== k && t === c)) { poner({ teclas: { ...a.teclas, [k]: c } }); setOye(null); } }}>{oye === k ? 'Pulsa la nueva tecla…' : <Tecla>{a.teclas[k]}</Tecla>}</button></td></tr>)}</tbody></table>
+      <div><button class="enlace" onClick={() => poner({ teclas: { ...TECLAS } })}>Volver a las teclas de siempre, de F6 a F10</button></div></section>
+    <section class="pila"><Titulo i="panel" sub="Son dos: el objeto que lees y lo siguiente que te conviene. Usa el juego en ventana sin bordes. Los clics los atraviesan, salvo mientras los mueves.">Paneles sobre el juego</Titulo>
+      <div class="fila">{PANELES.map(([k, n]) => <label key={k} class="marca"><input type="checkbox" checked={a.paneles[k].visible} onChange={e => window.vigia.panel(k, e.currentTarget.checked)} /> {n}</label>)}<button onClick={() => window.vigia.recolocarPaneles()}>Devolverlos a su sitio</button></div>
+      <div class="fila"><label class="marca">Quitar el objeto solo <select value={a.segundos} onChange={e => poner({ segundos: Number(e.currentTarget.value) })}>{[0, 10, 20, 30, 60].map(s => <option key={s} value={s}>{s ? `a los ${s} segundos` : `nunca, hasta pulsar ${a.teclas.panel}`}</option>)}</select></label>
         <label class="marca">Opacidad <input type="range" min="40" max="100" value={a.opacidad * 100} onChange={e => poner({ opacidad: Number(e.currentTarget.value) / 100 })} /></label></div></section>
     <section class="pila"><Titulo i="orden" sub="Va de arriba abajo. Cámbialo si no estás de acuerdo.">Cómo ordena las mejoras</Titulo>
       <table><tbody>{a.reglas.orden.map((c, i) => <tr key={c}><td><Icono n={ICONO_CATEGORIA[c]} t={20} c="naranja" /> {i + 1}. {CATEGORIAS[c].nombre}<div class="suave peq">{CATEGORIAS[c].porque}</div></td><td class="n"><button aria-label={`Subir ${CATEGORIAS[c].nombre}`} disabled={i === 0} onClick={() => mover(i, -1)}>▲</button> <button aria-label={`Bajar ${CATEGORIAS[c].nombre}`} disabled={i === 4} onClick={() => mover(i, 1)}>▼</button></td></tr>)}</tbody></table>

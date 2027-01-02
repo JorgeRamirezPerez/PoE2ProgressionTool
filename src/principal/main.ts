@@ -3,12 +3,16 @@
 import { CARPETA_DATOS, MARCA } from '../marca.ts';
 import { app, BrowserWindow, clipboard, dialog, globalShortcut, ipcMain, Menu, screen, shell, type IpcMainInvokeEvent } from 'electron';
 import { copyFile, mkdir, open, readdir, readFile, rename, stat } from 'node:fs/promises';
+// El fs de Electron mira dentro del .asar; este ve el archivo tal cual.
+import { stat as originalStat } from 'original-fs';
 import path from 'node:path';
 import { leerBuild } from '../nucleo/build.ts';
-import { abrirEstado, conEtapas, estadoInicial, etapaActual, importarPersonaje, type Estado } from '../nucleo/estado.ts';
+import { abrirEstado, conEtapas, estadoInicial, etapaActual, importarPersonaje, type Estado, type NombrePanel, type Teclas } from '../nucleo/estado.ts';
+import { comoEste, enlaceMercado } from '../nucleo/buscador.ts';
+import { nombrar, nombrarTodo } from '../nucleo/catalogo.ts';
 import { completar } from '../nucleo/personaje.ts';
 import { mejoras } from '../nucleo/mejoras.ts';
-import { leerObjeto, separarObjetos } from '../nucleo/objetos.ts';
+import { leerObjeto, separarObjetos, type Objeto } from '../nucleo/objetos.ts';
 import { mejorHueco } from '../nucleo/tiers.ts';
 import type { Datos } from '../nucleo/recomendar.ts';
 import { actualizar, leerGuardados, usar } from './diarios.ts';
@@ -23,7 +27,7 @@ import recomendados from '../datos/recomendados.json';
 import arbol from '../datos/arbol.json';
 import habilidades from '../datos/habilidades.json';
 import { valorar } from '../nucleo/veredicto.ts';
-import type { Arranque, ArchivoAbierto, DatosDelDia, EnJuego, EstadoDelFiltro, VistaPanel } from './contrato.ts';
+import type { Arranque, ArchivoAbierto, DatosDelDia, EnJuego, EnMercado, EstadoDelFiltro, Leido, VistaPanel } from './contrato.ts';
 
 const DATOS = { arbol, habilidades, catalogo, precios, recomendados } as unknown as Datos;
 let falloDatos = false;
@@ -37,11 +41,12 @@ app.commandLine.appendSwitch('no-proxy-server');
 app.setPath('userData', process.env.VIGIA_DATOS ?? path.join(app.getPath('appData'), CARPETA_DATOS));
 const archivo = () => path.join(app.getPath('userData'), 'vigia.json');
 const aqui = (f: string) => path.join(import.meta.dirname ?? __dirname, f);
-let ventana: BrowserWindow | null = null, panel: BrowserWindow | null = null;
+let ventana: BrowserWindow | null = null;
 let estado: Estado = estadoInicial();
-let movible = false, temporal = false, veredicto: VistaPanel['veredicto'] = null, reloj: NodeJS.Timeout | undefined;
+let movible = false, leido: Leido | null = null, mercado: EnMercado | null = null, reloj: NodeJS.Timeout | undefined;
 
 // ---------- Datos ----------
+const conNombres = (e: Estado): Estado => e.personaje ? { ...e, personaje: nombrarTodo(DATOS.catalogo, e.personaje) } : e;
 let avisoCarga: string | null = null;
 async function cargar() {
   for (const [f, respaldo] of [[archivo(), false], [archivo() + '.bak', true]] as const) {
@@ -133,64 +138,102 @@ function crearVentana() {
   ventana.on('closed', () => { ventana = null; app.quit(); });
   void ventana.loadFile(aqui('index.html'));
 }
-const TAM = { width: 380, height: 300 };
-function crearPanel() {
-  const zona = screen.getPrimaryDisplay().workArea, p = estado.ajustes.panelPos;
+const ANCHO = 380, PANELES = ['objeto', 'siguiente'] as const;
+const paneles: Partial<Record<NombrePanel, BrowserWindow>> = {};
+const ajustesDe = (k: NombrePanel) => estado.ajustes.paneles[k];
+/** Su sitio de siempre: a la derecha, el del objeto arriba y el de lo siguiente más abajo. */
+function sitioDe(k: NombrePanel): { x: number; y: number } {
+  const zona = screen.getPrimaryDisplay().workArea, p = ajustesDe(k).pos;
   const cabe = p && screen.getAllDisplays().some(d => p.x >= d.bounds.x - 50 && p.x < d.bounds.x + d.bounds.width - 50 && p.y >= d.bounds.y - 10 && p.y < d.bounds.y + d.bounds.height - 50);
-  const pos = cabe ? p : { x: zona.x + zona.width - TAM.width - 16, y: zona.y + 120 };
-  panel = new BrowserWindow({ ...TAM, ...pos, transparent: true, frame: false, resizable: false, maximizable: false, minimizable: false, fullscreenable: false, skipTaskbar: true, hasShadow: false,
-    focusable: false, show: false, title: `${MARCA}: panel`, webPreferences: { ...WEB, preload: aqui('preload-panel.cjs'), backgroundThrottling: false } });
-  proteger(panel);
-  panel.setAlwaysOnTop(true, 'screen-saver');
-  panel.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
-  panel.setIgnoreMouseEvents(true);
-  panel.on('moved', () => { const [x, y] = panel!.getPosition(); estado.ajustes.panelPos = { x: x!, y: y! }; avisarPanel(); });
-  panel.on('closed', () => { panel = null; });
-  void panel.loadFile(aqui('panel.html'));
+  return cabe ? p : { x: zona.x + zona.width - ANCHO - 16, y: Math.round(zona.y + (k === 'objeto' ? 90 : zona.height * 0.62)) };
 }
-const avisarPanel = () => ventana?.webContents.send('panel', estado.ajustes.panelVisible, estado.ajustes.panelPos);
+function crearPanel(k: NombrePanel) {
+  const w = new BrowserWindow({ width: ANCHO, height: 200, ...sitioDe(k), transparent: true, frame: false, resizable: false, maximizable: false, minimizable: false, fullscreenable: false, skipTaskbar: true, hasShadow: false,
+    focusable: false, show: false, title: `${MARCA}: ${k === 'objeto' ? 'objeto' : 'lo siguiente'}`, webPreferences: { ...WEB, preload: aqui('preload-panel.cjs'), backgroundThrottling: false } });
+  paneles[k] = w;
+  proteger(w);
+  w.on('page-title-updated', e => e.preventDefault());
+  w.setAlwaysOnTop(true, 'screen-saver');
+  w.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
+  w.setIgnoreMouseEvents(true);
+  w.on('closed', () => { delete paneles[k]; });
+  void w.loadFile(aqui('panel.html'), { query: { que: k } });
+}
+const avisarPanel = () => ventana?.webContents.send('panel', estado.ajustes.paneles);
 function pintar() {
-  if (!panel) return;
   const p = estado.personaje, m = p ? mejoras(p, etapaActual(estado), estado.ajustes.reglas)[0] : undefined;
-  const v: VistaPanel = { accion: m ? { titulo: m.titulo, corto: m.corto, cuanto: m.cuanto.slice(0, 3) } : null, veredicto, movible, opacidad: estado.ajustes.opacidad, teclas: estado.ajustes.teclas };
-  panel.webContents.send('pintar', v);
-  const ver = estado.ajustes.panelVisible || temporal || movible;
-  // showInactive: aparece sin quitar el foco al juego.
-  if (ver && !panel.isVisible()) panel.showInactive(); else if (!ver && panel.isVisible()) panel.hide();
-  if (ver) panel.moveTop();
+  for (const k of PANELES) {
+    const w = paneles[k];
+    if (!w) continue;
+    const v: VistaPanel = { que: k, accion: m ? { titulo: m.titulo, corto: m.corto, cuanto: m.cuanto.slice(0, 3) } : null, leido, mercado, movible, opacidad: estado.ajustes.opacidad, teclas: estado.ajustes.teclas };
+    w.webContents.send('pintar', v);
+    const ver = ajustesDe(k).visible || movible;
+    // showInactive: aparece sin quitar el foco al juego.
+    if (ver && !w.isVisible()) w.showInactive(); else if (!ver && w.isVisible()) w.hide();
+    if (ver) w.moveTop();
+  }
 }
 
 // ---------- Teclas ----------
 let fallidas: string[] = [];
-const NOMBRES = { valorar: 'Valorar objeto', panel: 'Mostrar u ocultar el panel', mover: 'Mover el panel' } as const;
+const NOMBRES: Record<keyof Teclas, string> = { valorar: 'Valorar objeto', panel: 'Mostrar u ocultar el objeto', mercado: 'Buscar en el mercado', siguiente: 'Mostrar u ocultar lo siguiente', mover: 'Mover los paneles' };
+/** Tras copiar con Ctrl+Alt+C es fácil seguir apretando Ctrl o Alt: una tecla F sola también responde así. */
+const conRestos = (t: string) => /^F\d+$/.test(t) ? ['Ctrl+', 'Alt+', 'Ctrl+Alt+'].map(m => m + t).filter(x => x !== 'Alt+F4') : [];
 function registrarTeclas() {
   globalShortcut.unregisterAll();
   fallidas = [];
-  const acciones = { valorar: () => void valorarCopiado(), panel: () => verPanel(!estado.ajustes.panelVisible), mover: moverPanel };
-  for (const k of ['valorar', 'panel', 'mover'] as const) {
-    let ok = false;
-    try { ok = globalShortcut.register(estado.ajustes.teclas[k], acciones[k]); } catch { /* combinación no válida */ }
-    if (!ok) fallidas.push(`${NOMBRES[k]} (${estado.ajustes.teclas[k]})`);
+  const t = estado.ajustes.teclas, usadas = new Set<string>(Object.values(t));
+  const acciones: Record<keyof Teclas, () => void> = { valorar: () => void leerCopiado(valorarCopiado), mercado: () => void leerCopiado(alMercado), panel: () => verPanel('objeto', !ajustesDe('objeto').visible), siguiente: () => verPanel('siguiente', !ajustesDe('siguiente').visible), mover: () => moverPaneles(!movible) };
+  const registrar = (tecla: string, f: () => void) => { try { return globalShortcut.register(tecla, f); } catch { return false; } };
+  for (const k of Object.keys(NOMBRES) as (keyof Teclas)[]) {
+    if (!registrar(t[k], acciones[k])) fallidas.push(`${NOMBRES[k]} (${t[k]})`);
+    // Si otro programa ya usa una de estas, se le deja.
+    for (const x of conRestos(t[k])) if (!usadas.has(x)) registrar(x, acciones[k]);
   }
 }
-function verPanel(visible: boolean) { estado.ajustes.panelVisible = visible; if (!visible) { temporal = false; veredicto = null; } avisarPanel(); pintar(); }
-function moverPanel() {
-  movible = !movible;
-  panel?.setIgnoreMouseEvents(!movible);
+function verPanel(k: NombrePanel, visible: boolean) {
+  ajustesDe(k).visible = visible;
+  if (k === 'objeto') clearTimeout(reloj);
+  avisarPanel(); pintar();
+}
+let cogido: { dx: number; dy: number } | null = null;
+function moverPaneles(si: boolean) {
+  movible = si; cogido = null;
+  for (const k of PANELES) paneles[k]?.setIgnoreMouseEvents(!si);
   pintar();
 }
-async function valorarCopiado() {
-  const textos = puede('portapapeles') ? separarObjetos((await clipboard.readText()).slice(0, 20_000)) : [];
-  const o = leerObjeto(textos[0] ?? ''), p = estado.personaje;
-  const sitio = p && o.clase && !o.sinIdentificar ? mejorHueco(p, etapaActual(estado), o, DATOS) : null;
-  veredicto = p ? { nombre: o.nombre || 'Sin objeto copiado', v: valorar(p, o), ...(sitio?.x.nivel ? { nota: { nivel: sitio.x.nivel, frase: `Da el ${sitio.x.pct} % del BIS. ${sitio.mia?.pct != null ? `La tuya, el ${sitio.mia.pct} %.` : ''}` } } : {}) }
-    : { nombre: o.nombre || 'Sin objeto copiado', v: { fallo: 'revisar', titulo: 'Falta tu personaje', razones: [`Impórtalo en la ventana de ${MARCA}.`], cuidado: [], ranura: null, reemplaza: null, equipo: null, cambios: [], dps: null } };
-  if (!puede('portapapeles')) veredicto = { nombre: 'Sin permiso', v: { fallo: 'revisar', titulo: 'No puedo leer lo copiado', razones: [`Permítelo en ${MARCA}, en Ajustes.`], cuidado: [], ranura: null, reemplaza: null, equipo: null, cambios: [], dps: null } };
-  if (textos[0]) ventana?.webContents.send('objeto', textos[0]);
-  temporal = true;
+const hora = () => new Date().toLocaleTimeString('es', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+const sinVeredicto = (nombre: string, titulo: string, razon: string): Leido => ({ nombre, base: null, hora: hora(), v: { fallo: 'revisar', titulo, razones: [razon], cuidado: [], ranura: null, reemplaza: null, equipo: null, cambios: [], dps: null } });
+/** Una lectura por pulsación. Pase lo que pase, el panel sale y dice qué ha leído. */
+async function leerCopiado(usar: (texto: string, o: Objeto) => void | Promise<void>) {
+  const antes = ajustesDe('objeto').visible;
+  try {
+    if (!puede('portapapeles')) { leido = sinVeredicto('Sin permiso', 'No puedo leer lo copiado', `Permítelo en ${MARCA}, en Ajustes.`); mercado = null; }
+    else { const t = separarObjetos((await clipboard.readText()).slice(0, 20_000))[0] ?? ''; await usar(t, nombrar(DATOS.catalogo, leerObjeto(t))); }
+  } catch (e) { leido = sinVeredicto('No he podido leerlo', 'Algo ha fallado', (e as Error).message); mercado = null; }
+  ajustesDe('objeto').visible = true;
   clearTimeout(reloj);
-  reloj = setTimeout(() => { veredicto = null; temporal = false; pintar(); }, estado.ajustes.segundos * 1000);
+  if (estado.ajustes.segundos) reloj = setTimeout(() => verPanel('objeto', false), estado.ajustes.segundos * 1000);
+  if (!antes) avisarPanel();
   pintar();
+}
+function valorarCopiado(texto: string, o: Objeto) {
+  const p = estado.personaje, sitio = p && o.clase && !o.sinIdentificar ? mejorHueco(p, etapaActual(estado), o, DATOS) : null;
+  mercado = null;
+  leido = !texto ? sinVeredicto('Sin objeto copiado', 'No hay un objeto copiado', 'Pon el ratón encima del objeto, pulsa Ctrl+Alt+C y después esta tecla.')
+    : !p ? sinVeredicto(o.nombre, 'Falta tu personaje', `Impórtalo en la ventana de ${MARCA}.`)
+    : { nombre: o.nombre, base: o.base, hora: hora(), v: valorar(p, o), ...(sitio?.x.nivel ? { nota: { nivel: sitio.x.nivel, frase: `Da el ${sitio.x.pct} % del BIS. ${sitio.mia?.pct != null ? `La tuya, el ${sitio.mia.pct} %.` : ''}` } } : {}) };
+  if (texto) ventana?.webContents.send('objeto', texto);
+}
+/** La primera pulsación enseña la búsqueda; otra sobre el mismo objeto la abre en el navegador. La app no consulta el mercado. */
+let buscado = '';
+async function alMercado(texto: string, o: Objeto) {
+  const visible = mercado && ajustesDe('objeto').visible, x = texto && o.clase ? comoEste(DATOS.catalogo, o, estado.personaje?.nivel ?? 1) : null;
+  if (x && visible && buscado === o.huella) { await shell.openExternal(await enlaceMercado(x.busqueda)); return; }
+  const precio = x?.unico && DATOS.precios ? DATOS.precios.valores[`${x.unico.en}|${x.unico.base}`] : undefined;
+  buscado = x ? o.huella : ''; leido = null;
+  mercado = { nombre: o.nombre || 'Sin objeto copiado', hora: hora(), pide: x?.pide ?? [], bastan: x?.busqueda.bastan ?? null, precio: precio ? { texto: precio.texto, fecha: DATOS.precios!.fecha } : null,
+    fallo: !texto ? 'Pon el ratón encima del objeto, pulsa Ctrl+Alt+C y después esta tecla.' : x ? null : 'Solo sé buscar piezas de equipo.' };
 }
 
 // ---------- Mensajes de la ventana ----------
@@ -205,9 +248,8 @@ atender('guardar', async (texto) => {
   const activa = nuevo.ajustes.permisos.precios === true && !puede('precios');
   const cambian = JSON.stringify(nuevo.ajustes.teclas) !== JSON.stringify(estado.ajustes.teclas);
   // El panel lo gobierna este proceso: un guardado en camino no puede volver a mostrarlo ni moverlo.
-  nuevo.ajustes.panelVisible = estado.ajustes.panelVisible;
-  nuevo.ajustes.panelPos = estado.ajustes.panelPos;
-  estado = nuevo;
+  nuevo.ajustes.paneles = estado.ajustes.paneles;
+  estado = conNombres(nuevo);
   if (cambian) registrarTeclas();
   if (activa) void datosDelDia();
   void seguirJuego();
@@ -257,8 +299,36 @@ atender('elegir-registro', async () => {
 });
 atender('portapapeles', async () => !puede('portapapeles') ? null : (await clipboard.readText()).slice(0, 20_000));
 ipcMain.on('enlace', (e, url) => { if (deVentana(e) && /^https:\/\//i.test(String(url))) void shell.openExternal(String(url)); });
-ipcMain.on('ver-panel', (e, v) => { if (deVentana(e)) verPanel(v === true); });
-ipcMain.on('panel-listo', e => { if (panel && e.sender === panel.webContents) pintar(); });
+const cualPanel = (e: { sender: Electron.WebContents }) => PANELES.find(k => paneles[k]?.webContents === e.sender);
+ipcMain.on('ver-panel', (e, k, v) => { if (deVentana(e) && PANELES.includes(k)) verPanel(k, v === true); });
+ipcMain.on('recolocar', e => { if (!deVentana(e)) return; for (const k of PANELES) { ajustesDe(k).pos = null; const { x, y } = sitioDe(k); paneles[k]?.setPosition(x, y); } avisarPanel(); });
+ipcMain.on('reiniciar', e => { if (deVentana(e)) { app.relaunch(); app.quit(); } });
+ipcMain.on('panel-listo', e => { if (cualPanel(e)) pintar(); });
+ipcMain.on('panel-alto', (e, px) => { const k = cualPanel(e), w = k && paneles[k]; if (w && Number.isFinite(px)) { const b = w.getBounds(); w.setBounds({ ...b, width: ANCHO, height: Math.round(Math.min(900, Math.max(60, px))) }); } });
+ipcMain.on('panel-dejar', e => { if (cualPanel(e) && movible) moverPaneles(false); });
+// Se arrastra siguiendo el ratón desde aquí: así no depende de que Windows deje mover una ventana sin foco.
+ipcMain.on('panel-arrastrar', (e, fase) => {
+  const k = cualPanel(e), w = k && paneles[k];
+  if (!w || !movible) return;
+  const c = screen.getCursorScreenPoint(), b = w.getBounds();
+  if (fase === 'coge') cogido = { dx: c.x - b.x, dy: c.y - b.y };
+  else if (cogido) { const x = c.x - cogido.dx, y = c.y - cogido.dy; w.setBounds({ ...b, x, y }); if (fase === 'suelta') { cogido = null; ajustesDe(k).pos = { x, y }; avisarPanel(); } }
+});
+
+/** Si alguien cambia el programa con la app abierta, lo que lee después sale mezclado: se avisa para reiniciar. */
+function vigilarVersion() {
+  const f = process.env.VIGIA_PROGRAMA ?? app.getAppPath();
+  if (!process.env.VIGIA_PROGRAMA && !f.endsWith('.asar')) return;
+  const nacio = process.getCreationTime() ?? Date.now();
+  let primera: number | null = null;
+  const mirar = () => originalStat(f, (error, x) => {
+    if (error) return;
+    primera ??= x.mtimeMs;
+    if (x.mtimeMs <= nacio && x.mtimeMs === primera) return;
+    clearInterval(cada); ventana?.webContents.send('version');
+  });
+  const cada = setInterval(mirar, 4000);
+}
 
 if (!app.requestSingleInstanceLock()) app.quit();
 else {
@@ -268,15 +338,17 @@ else {
     await cargar();
     await leerGuardados(DATOS, dirDatos());
     await cargarPerfil();
+    estado = conNombres(estado);
     registrarTeclas();
     crearVentana();
-    crearPanel();
+    PANELES.forEach(crearPanel);
+    vigilarVersion();
     void datosDelDia();
     void seguirJuego();
   });
   app.on('will-quit', () => parar?.());
   app.on('will-quit', () => globalShortcut.unregisterAll());
   let cerrando = false;
-  app.on('before-quit', e => { if (!cerrando) { e.preventDefault(); cerrando = true; void cola.finally(() => { panel?.destroy(); app.quit(); }); } });
+  app.on('before-quit', e => { if (!cerrando) { e.preventDefault(); cerrando = true; void cola.finally(() => { for (const k of PANELES) paneles[k]?.destroy(); app.quit(); }); } });
   app.on('window-all-closed', () => app.quit());
 }

@@ -4,6 +4,30 @@ Formato de [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y [versio
 
 ## [Sin publicar]
 
+## 0.13.0 - 2027-01-02
+
+### Añadido
+
+- Dos paneles sobre el juego, cada uno con su tecla: el objeto que lees (F7) y lo siguiente que te conviene (F10).
+- Tecla para el mercado (F9): enseña la búsqueda del objeto copiado y, con otra pulsación, la abre en el navegador.
+- Árbol: ver solo tus puntos, resaltar los que se salen de la build y proteger tus puntos de clics sin querer.
+- El daño cuenta Brutality I y II y enseña lo que pone cada soporte que conoce.
+- Aviso para reiniciar si el programa cambia mientras está abierto.
+
+### Cambiado
+
+- Nombres de objetos, propiedades y pasivas en inglés, como en el juego. El español va al lado donde ayuda.
+- El panel del objeto se queda hasta que lo quitas. Antes se iba a los pocos segundos.
+- Las instrucciones dicen Ctrl+Alt+C, que copia también los grados.
+- Las pasivas de un perfil nuevo se ponen solas, una vez.
+
+### Corregido
+
+- Los objetos seguían con sus recortes después de permitir las imágenes, y los mágicos no encontraban la suya.
+- F7 a veces enseñaba lo siguiente en vez de quitar el objeto.
+- Las teclas no respondían con Ctrl o Alt aún apretados después de copiar.
+- Mover el panel dependía de una función de Windows que podía no responder.
+
 ## 0.12.0 - 2027-01-02
 
 ### Añadido

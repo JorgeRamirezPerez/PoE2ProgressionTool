@@ -1,8 +1,8 @@
 // Buscador de objetos del catálogo, imagen de cada uno y enlace al mercado oficial con la búsqueda rellenada.
 // Aquí no se conecta nada: la app baja las imágenes desde el proceso principal y el mercado lo abre el navegador.
 import type { Alternativa } from './alternativas.ts';
-import { buscarBase, buscarUnico, type Afijo, type Base, type Catalogo, type Tier, type Unico } from './catalogo.ts';
-import type { ClaseObjeto } from './objetos.ts';
+import { ambos, buscarBase, buscarUnico, gradoDe, type Afijo, type Base, type Catalogo, type Tier, type Unico } from './catalogo.ts';
+import type { ClaseObjeto, Objeto } from './objetos.ts';
 
 // ---------- Imágenes ----------
 /** Único sitio del que salen las imágenes: la exportación de RePoE para autores de herramientas. El arte es de GGG. */
@@ -21,7 +21,7 @@ export interface Filtro {
   nivelMin?: number; nivelMax?: number;
   tope?: number;              // 60 si no se dice
 }
-export interface Hallazgo { que: 'base' | 'unico'; id: string; nombre: string; en: string; nivel: number; base: Base; unico: Unico | null; arte: string | null }
+export interface Hallazgo { que: 'base' | 'unico'; id: string; nombre: string; es: string | null; nivel: number; base: Base; unico: Unico | null; arte: string | null }
 interface Ficha extends Hallazgo { titulo: string[]; todo: string }
 
 const llano = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
@@ -32,12 +32,12 @@ function indice(c: Catalogo): Ficha[] {
   const porNombre = new Map<string, Base>();
   for (const b of c.bases) if (!porNombre.has(b.en)) porNombre.set(b.en, b);
   const ficha = (h: Hallazgo, extra: (string | null)[]): Ficha => {
-    const titulo = [h.nombre, h.en].map(llano);
+    const titulo = [h.nombre, h.es].filter(x => x !== null).map(llano);
     return { ...h, titulo, todo: [...titulo, ...[h.base.tipo, h.base.tipoEs, ...extra].filter(x => x !== null).map(llano)].join('\n') };
   };
   const out = [
-    ...c.unicos.flatMap(u => { const base = porNombre.get(u.base); return base ? [ficha({ que: 'unico', id: `${u.en}|${u.base}`, nombre: u.es ?? u.en, en: u.en, nivel: u.nivel, base, unico: u, arte: u.arte ?? base.arte }, [base.en, base.es, ...u.lineas, ...u.lineasEs])] : []; }),
-    ...c.bases.map(b => ficha({ que: 'base', id: b.id, nombre: b.es ?? b.en, en: b.en, nivel: b.nivel, base: b, unico: null, arte: b.arte }, [...b.implicitos, ...b.implicitosEs])),
+    ...c.unicos.flatMap(u => { const base = porNombre.get(u.base); return base ? [ficha({ que: 'unico', id: `${u.en}|${u.base}`, nombre: u.en, es: u.es, nivel: u.nivel, base, unico: u, arte: u.arte ?? base.arte }, [base.en, base.es, ...u.lineas, ...u.lineasEs])] : []; }),
+    ...c.bases.map(b => ficha({ que: 'base', id: b.id, nombre: b.en, es: b.es, nivel: b.nivel, base: b, unico: null, arte: b.arte }, [...b.implicitos, ...b.implicitosEs])),
   ];
   fichas.set(c, out);
   return out;
@@ -48,12 +48,12 @@ export function buscar(c: Catalogo, f: Filtro = {}): { total: number; hallazgos:
   const puntos = (x: Ficha) => x.titulo.some(n => n.startsWith(t)) ? 0 : x.titulo.some(n => palabras.every(p => n.includes(p))) ? 1 : 2;
   const xs = indice(c).filter(x => (!f.que || x.que === f.que) && (!f.clase || x.base.clase === f.clase) && (!f.tipo || x.base.tipo === f.tipo)
     && x.nivel >= (f.nivelMin ?? 0) && x.nivel <= (f.nivelMax ?? Infinity) && palabras.every(p => x.todo.includes(p)))
-    .map(x => ({ x, n: puntos(x) })).sort((a, b) => a.n - b.n || Number(a.x.que === 'base') - Number(b.x.que === 'base') || (t ? 0 : b.x.nivel - a.x.nivel) || a.x.nombre.localeCompare(b.x.nombre, 'es'));
+    .map(x => ({ x, n: puntos(x) })).sort((a, b) => a.n - b.n || Number(a.x.que === 'base') - Number(b.x.que === 'base') || (t ? 0 : b.x.nivel - a.x.nivel) || a.x.nombre.localeCompare(b.x.nombre, 'en'));
   return { total: xs.length, hallazgos: xs.slice(0, f.tope ?? 60).map(({ x: { titulo: _t, todo: _d, ...h } }) => h) };
 }
-/** Tipos de objeto para el desplegable, con su nombre en español. */
+/** Tipos de objeto para el desplegable, con su nombre en inglés y en español. */
 export const tiposDe = (c: Catalogo): { tipo: string; nombre: string; clase: ClaseObjeto }[] =>
-  [...new Map(c.bases.map(b => [b.tipo, { tipo: b.tipo, nombre: b.tipoEs ?? b.tipo, clase: b.clase }])).values()].sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));
+  [...new Map(c.bases.map(b => [b.tipo, { tipo: b.tipo, nombre: ambos(b.tipo, b.tipoEs), clase: b.clase }])).values()].sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));
 
 // ---------- Mercado ----------
 const LIGA = 'Conquerors of Wraeclast';
@@ -105,6 +105,16 @@ export function busquedaDe(c: Catalogo, a: Alternativa, nivel: number): Busqueda
   if (!b) return null;
   const afijos = [...new Map(a.tiers.flatMap(t => t.mercado ?? []).map(f => [f.id, f])).values()], n = afijos.length, categoria = categoriaDe(b);
   return n && categoria ? { categoria, afijos, bastan: bastantes(n), nivelMax } : { base: b.en, afijos, nivelMax: Math.max(nivelMax, b.nivel) };
+}
+/** La búsqueda de una pieza como esa: el único por su nombre; las demás, por su tipo y sus propiedades con ese grado o mejor. Null si no es equipo que conozca. */
+export function comoEste(c: Catalogo, o: Objeto, nivel: number): { busqueda: Busqueda; unico: Unico | null; pide: string[] } | null {
+  const unico = o.rareza === 'unique' ? buscarUnico(c, o.nombre) : null, b = o.base ? buscarBase(c, o.base) : null, nivelMax = Math.max(nivel, o.req.lvl ?? 0);
+  if (unico) return { busqueda: { unico: { en: unico.en, base: unico.base }, nivelMax: Math.max(nivelMax, unico.nivel) }, unico, pide: [] };
+  if (!b) return null;
+  const pide: string[] = [], afijos = new Map<string, FiltroAfijo>();
+  for (const m of o.mods) { const g = m.tipo !== 'implícito' && m.tipo !== 'runa' ? gradoDe(c, b, m.texto) : null, fs = g ? filtrosDe(g.afijo, g.tier) : []; if (fs.length) pide.push(`${g!.tier.en.replace(/\n/g, ' · ')} (T${g!.tier.t})`); for (const f of fs) afijos.set(f.id, f); }
+  const categoria = categoriaDe(b), xs = [...afijos.values()];
+  return { busqueda: { ...(categoria && xs.length ? { categoria } : { base: b.en }), afijos: xs, ...(xs.length && { bastan: bastantes(xs.length) }), nivelMax: Math.max(nivelMax, b.nivel) }, unico: null, pide };
 }
 /** La búsqueda en el formato del mercado. */
 export function consulta(b: Busqueda): Record<string, unknown> {

@@ -78,7 +78,7 @@ function deseosDe(c: Catalogo, b: Base, guia: PiezaGuia): { textos: string[]; va
   });
   return out;
 }
-const texto = (t: Tier) => t.es ?? t.en;
+const texto = (t: Tier) => t.en;
 const elegido = (a: Afijo, t: Tier): TierElegido => ({ texto: texto(t).replace(/\n/g, ' · '), t: t.t, de: a.tiers.length, rango: t.rangos.map(([x, y]) => x === y ? `${x}` : `${x}-${y}`).join(' a '), nivel: t.nivel, mercado: filtrosDe(a, t) });
 
 const NOTA_ZONA = 'No hay una zona exclusiva: cuanto más nivel tenga la zona, más nivel puede traer el objeto.';
@@ -171,10 +171,10 @@ function componer(x: Contexto, base: Base, usados: Elegido[], r: Receta): Altern
   const cuenta = { prefijo: 0, sufijo: 0 }; for (const u of usados) cuenta[u.a.tipo]++;
   const lineas: LineaPieza[] = usados.map(({ a, t }) => ({ texto: conTirada(t.en), tipo: a.tipo, t: t.t }));
   const magica = usados.length <= 2 && cuenta.prefijo <= 1 && cuenta.sufijo <= 1;
-  const objeto = montar(base, magica ? 'Magic' : 'Rare', base.es ?? base.en, lineas, `alt-${x.ranura}-${r.id}`);
+  const objeto = montar(base, magica ? 'Magic' : 'Rare', base.en, lineas, `alt-${x.ranura}-${r.id}`);
   if (!puede(x, objeto) || !mejora(x, objeto)) return null;
   return {
-    id: objeto.id, tipo: 'rara', titulo: `${r.titulo}: ${base.es ?? base.en}`, objeto, tiers: usados.map(({ a, t }) => elegido(a, t)), facilidad: r.facilidad, porque: r.porque, noCubre: noCubre(x, objeto),
+    id: objeto.id, tipo: 'rara', titulo: `${r.titulo}: ${base.en}`, objeto, tiers: usados.map(({ a, t }) => elegido(a, t)), facilidad: r.facilidad, porque: r.porque, noCubre: noCubre(x, objeto),
     avisos: ['Cifras con una tirada media de cada rango, sin calidad ni runas.'], desde: Math.max(base.nivel, ...usados.map(u => u.t.nivel)), buscar: [base.en, ...usados.map(({ t }) => t.en.split('\n')[0]!.replace(/\([^)]*\)|\d+(\.\d+)?/g, '#').replace(/^\+/, ''))],
     donde: dondeCae(x.c, x.p, Math.max(base.cae, ...usados.map(u => u.t.nivel))), precio: null,
   };
@@ -188,7 +188,7 @@ export function mejorRara(p: Personaje, etapa: Etapa, ranura: Ranura, c: Catalog
   const guia = etapa.equipo[ranura], suya = guia && buscarBase(c, guia.unico ? buscarUnico(c, guia.unico)?.base ?? guia.base : guia.base);
   if (!guia || !suya || suya.clase === 'flask' || suya.clase === 'charm') return null;
   const x: Contexto = { p, ranura, c, guia, actual: null, precios: null, todas: true, faltan: [] };
-  const pieza = (b: Base, us: Elegido[]) => montar(b, us.length ? 'Rare' : 'Normal', b.es ?? b.en, us.map(({ a, t }) => ({ texto: conTirada(t.en), tipo: a.tipo, t: t.t })), '__prueba');
+  const pieza = (b: Base, us: Elegido[]) => montar(b, us.length ? 'Rare' : 'Normal', b.en, us.map(({ a, t }) => ({ texto: conTirada(t.en), tipo: a.tipo, t: t.t })), '__prueba');
   // Los afijos no piden atributos: basta con mirar la base.
   const llevable = (b: Base) => puede(x, pieza(b, [])), nota = (b: Base, us: Elegido[]) => puntua(pieza(b, us));
   const primera = mejorBase(x, suya), vistas = new Set<string>();
@@ -220,7 +220,7 @@ function unica(x: Contexto, u: Unico, aunque = false): Alternativa | null {
   if (!aunque && (!lista || !mejora(x, o))) return null;
   const falta = [(o.req.lvl ?? 0) > x.p.nivel ? `nivel ${o.req.lvl}` : '', ...atributosQueFaltan(x, o)].filter(Boolean);
   return {
-    id: o.id, tipo: 'unica', titulo: u.es ?? u.en, objeto: o, tiers: u.lineas.map((l, i) => ({ texto: u.lineasEs[i] ?? l, t: null, de: null, rango: null, nivel: null })), facilidad: facilidadDe(u, precioDe(x, u)),
+    id: o.id, tipo: 'unica', titulo: u.en, objeto: o, tiers: u.lineas.map(l => ({ texto: l, t: null, de: null, rango: null, nivel: null })), facilidad: facilidadDe(u, precioDe(x, u)),
     porque: lista ? 'Objeto único que puedes llevar ya y que cubre parte de lo que pide la guía.' : 'Objeto único para más adelante.', noCubre: noCubre(x, o),
     avisos: ['Cifras con una tirada media. Sus efectos especiales no entran en la comparación.', ...(u.variantes ? ['Este único tiene varias versiones; se muestra la primera.'] : []), ...(falta.length ? [`Aún no puedes llevarla: te falta ${falta.join(' y ')}.`] : [])],
     desde: u.nivel, buscar: [u.en], donde: u.origen ? { texto: u.origen, zonas: [], fuente: `Path of Building (${x.c.version})` } : null, precio: precioDe(x, u),
@@ -237,10 +237,10 @@ function deLaGuia(x: Contexto): Alternativa {
   const u = x.guia.unico ? buscarUnico(x.c, x.guia.unico) : null, b = buscarBase(x.c, u?.base ?? x.guia.base), id = `alt-${x.ranura}-guia`;
   const avisos: string[] = [], tiers: TierElegido[] = [];
   let objeto: Objeto | null = null, nivel = b?.cae ?? 1, posible = !!b;
-  if (b && u) { objeto = montar(b, 'Unique', u.en, u.lineas.map(l => ({ texto: conTirada(l) })), id, u.nivel); u.lineas.forEach((l, i) => tiers.push({ texto: u.lineasEs[i] ?? l, t: null, de: null, rango: null, nivel: null })); }
+  if (b && u) { objeto = montar(b, 'Unique', u.en, u.lineas.map(l => ({ texto: conTirada(l) })), id, u.nivel); u.lineas.forEach(l => tiers.push({ texto: l, t: null, de: null, rango: null, nivel: null })); }
   else if (b) {
     const suyas = x.guia.lineas.filter(l => !daImplicito(b, clavesDe(l.valores)) || afijoPara(x.c, b, clavesDe(l.valores)));
-    objeto = montar(b, suyas.length ? 'Rare' : 'Normal', b.es ?? b.en, suyas.map(l => ({ texto: l.texto })), id);
+    objeto = montar(b, suyas.length ? 'Rare' : 'Normal', b.en, suyas.map(l => ({ texto: l.texto })), id);
     for (const l of deseosDe(x.c, b, x.guia)) {
       const ks = l.claves, a = afijoPara(x.c, b, ks);
       // El grado más bajo que ya llega a la cifra de la guía.
@@ -256,7 +256,7 @@ function deLaGuia(x: Contexto): Alternativa {
     const f = atributosQueFaltan(x, objeto);
     if (f.length) avisos.push(`Te falta ${f.join(' y ')} para poder llevarla.`);
   }
-  const nombre = u ? u.es ?? u.en : b?.es ?? x.guia.unico ?? x.guia.base;
+  const nombre = u ? u.en : b?.en ?? x.guia.unico ?? x.guia.base;
   return { id, tipo: 'guia', titulo: nombre, objeto, tiers, facilidad: x.guia.lineas.length > 1 || u ? 3 : 1, porque: 'Es la que recomienda la build. Sus cifras son un ideal, no un mínimo.', noCubre: [], avisos, desde: posible ? Math.max(nivel, x.guia.nivelMin, objeto?.req.lvl ?? 0) : null, buscar: [u?.en ?? x.guia.base],
     donde: u ? (u.origen ? { texto: u.origen, zonas: [], fuente: `Path of Building (${x.c.version})` } : null) : b ? dondeCae(x.c, x.p, nivel) : null, precio: u ? precioDe(x, u) : null };
 }
@@ -277,7 +277,7 @@ export function alternativas(p: Personaje, etapa: Etapa, ranura: Ranura, c: Cata
   const publicadas = () => { for (const n of recs.keys()) { const u = buscarUnico(c, n), a = u && n !== guia.unico && !otras.some(o => o.buscar[0] === n) ? unica(x, u, todas) : null; if (a) otras.push(a); } };
   if (base.clase === 'flask' || base.clase === 'charm') {
     const b = baseUsable(x, base, false);
-    if (b && b !== base) { const o = montar(b, 'Normal', b.es ?? b.en, [], `alt-${ranura}-basica`); otras.push({ id: o.id, tipo: 'basica', titulo: b.es ?? b.en, objeto: o, tiers: [], facilidad: 1, porque: 'La más alta de su tipo que puedes llevar ya.', noCubre: [], avisos: [], desde: b.nivel, buscar: [b.en], donde: dondeCae(c, p, b.cae), precio: null }); }
+    if (b && b !== base) { const o = montar(b, 'Normal', b.en, [], `alt-${ranura}-basica`); otras.push({ id: o.id, tipo: 'basica', titulo: b.en, objeto: o, tiers: [], facilidad: 1, porque: 'La más alta de su tipo que puedes llevar ya.', noCubre: [], avisos: [], desde: b.nivel, buscar: [b.en], donde: dondeCae(c, p, b.cae), precio: null }); }
     publicadas();
     return marcar([...out, ...otras]);
   }
@@ -290,8 +290,8 @@ export function alternativas(p: Personaje, etapa: Etapa, ranura: Ranura, c: Cata
   publicadas();
   const b = baseUsable(x, base, false);
   if (b && b.nivel > (buscarBase(c, actual?.base ?? '')?.nivel ?? 0)) {
-    const o = montar(b, 'Normal', b.es ?? b.en, [], `alt-${ranura}-basica`);
-    otras.push({ id: o.id, tipo: 'basica', titulo: `Base para fabricar: ${b.es ?? b.en}`, objeto: o, tiers: [], facilidad: 1, porque: 'Blanca y barata. Por sí sola no mejora lo que llevas: sirve para ponerle afijos tú.', noCubre: noCubre(x, o), avisos: [], desde: b.nivel, buscar: [b.en], donde: dondeCae(c, p, b.cae), precio: null });
+    const o = montar(b, 'Normal', b.en, [], `alt-${ranura}-basica`);
+    otras.push({ id: o.id, tipo: 'basica', titulo: `Base para fabricar: ${b.en}`, objeto: o, tiers: [], facilidad: 1, porque: 'Blanca y barata. Por sí sola no mejora lo que llevas: sirve para ponerle afijos tú.', noCubre: noCubre(x, o), avisos: [], desde: b.nivel, buscar: [b.en], donde: dondeCae(c, p, b.cae), precio: null });
   }
   return marcar([...out, ...otras.sort((a, b) => a.facilidad - b.facilidad)]);
 }
