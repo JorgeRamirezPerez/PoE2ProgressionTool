@@ -1,13 +1,13 @@
 // Una ranura abierta: lo que llevas, opciones para cambiarlo con lo que ganas y pierdes, y el editor de la pieza.
-import { useMemo, useState } from 'preact/hooks';
-import { cambios, conPieza, guardarObjeto, inventada, NOMBRE_RANURA, ranurasPara, requisitos, ATRIBUTO, type Equipo, type Personaje, type Ranura } from '../nucleo/personaje.ts';
+import { useState } from 'preact/hooks';
+import { cambios, conPieza, guardarObjeto, inventada, NOMBRE_RANURA, ranurasPara, type Equipo, type Personaje, type Ranura } from '../nucleo/personaje.ts';
 import { ESTADISTICAS, redondear } from '../nucleo/modificadores.ts';
 import type { Objeto } from '../nucleo/objetos.ts';
 import type { Alternativa } from '../nucleo/alternativas.ts';
 import { dudasDe, estimar, habilidadPrincipal } from '../nucleo/dano.ts';
 import type { Calificada } from '../nucleo/tiers.ts';
 import type { FilaPieza } from '../nucleo/comparar.ts';
-import { Aviso, LineasGuia, type Contexto } from './comunes.tsx';
+import { LineasGuia, type Contexto } from './comunes.tsx';
 import { ARBOL, HABILIDADES } from './datos.ts';
 import { PorQue } from './niveles.tsx';
 import { FichaObjeto, Icono, iconoClave, iconoTexto } from './visual.tsx';
@@ -29,14 +29,6 @@ export function diferencias(p: Personaje, r: Ranura, o: Objeto): Dif[] {
   return out;
 }
 export const Delta = ({ d }: { d: Dif }) => <b class={`delta ${d.despues > d.antes ? 'bien' : 'mal'}`}>{signo(d.despues - d.antes)}{d.u === '%' ? ' %' : d.u}</b>;
-export function Diferencias({ p, r, o }: { p: Personaje; r: Ranura; o: Objeto }) {
-  const ds = useMemo(() => diferencias(p, r, o), [p, r, o]), dudas = dudasDe(o), { q, equipo } = probando(p, r, o), rotos = requisitos(q, equipo).filter(x => x.grave);
-  const gana = ds.filter(d => d.despues > d.antes), pierde = ds.filter(d => d.despues < d.antes);
-  const Lista = ({ xs, t }: { xs: Dif[]; t: string }) => <div><h4 class="peq suave">{t}</h4>{xs.length ? xs.map(d => <div class="dif" key={d.que} data-info={`${d.que}|Pasas de ${es(d.antes)} a ${es(d.despues)}${d.u === '%' ? ' %' : d.u}.`}><Icono n={d.icono} t={17} c={`c-${d.icono}`} /><span>{d.que}</span><Delta d={d} /></div>) : <p class="peq suave">Nada</p>}</div>;
-  return <div class="pila" style="gap:8px"><div class="difs"><Lista t="Ganas" xs={gana} /><Lista t="Pierdes" xs={pierde} /></div>
-    {dudas.length > 0 && <Aviso>No calculo el DPS con esta pieza porque no sé contar: {dudas.join(' · ')}</Aviso>}
-    {rotos.map(x => <Aviso mal key={x.objeto.id + x.atributo}>{x.objeto.nombre} pide {x.pide} de {ATRIBUTO[x.atributo]} y tendrías {x.tienes}.</Aviso>)}</div>;
-}
 
 /** Te pones una pieza. Si aún no estaba guardada, se guarda. */
 export function ponerPieza(ctx: Contexto, r: Ranura, x: Objeto): void {

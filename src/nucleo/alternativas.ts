@@ -6,9 +6,9 @@ import { afijosDe, buscarBase, buscarUnico, conTirada, mejorTier, montar, type A
 import { REGLAS } from './reglas.ts';
 import type { Etapa, PiezaGuia } from './build.ts';
 
-export interface TierElegido { texto: string; t: number | null; de: number | null; rango: string | null; nivel: number | null }
-export interface Donde { texto: string; zonas: { nombre: string; acto: number; nivel: number }[]; fuente: string }
-export interface Precio { texto: string; exaltados: number; anuncios: number; fecha: string; fuente: string }
+interface TierElegido { texto: string; t: number | null; de: number | null; rango: string | null; nivel: number | null }
+interface Donde { texto: string; zonas: { nombre: string; acto: number; nivel: number }[]; fuente: string }
+interface Precio { texto: string; exaltados: number; anuncios: number; fecha: string; fuente: string }
 export interface Alternativa {
   id: string; tipo: 'guia' | 'rara' | 'unica' | 'basica'; titulo: string;
   objeto: Objeto | null;      // null si la pieza de la guía no está en el catálogo

@@ -4,9 +4,9 @@ import { RANURAS, type Ranura } from './personaje.ts';
 
 export interface LineaGuia { texto: string; valores: Valores; conocida: boolean }
 export interface PiezaGuia { base: string; unico: string | null; nivelMin: number; lineas: LineaGuia[]; notas: string[] }
-export interface SoporteGuia { id: string; nombre: string }
+interface SoporteGuia { id: string; nombre: string }
 export interface HabilidadGuia { id: string; nombre: string; nivelMin: number; soportes: SoporteGuia[] }
-export interface PasivaGuia { id: string; set: 0 | 1 | 2 }
+interface PasivaGuia { id: string; set: 0 | 1 | 2 }
 export interface Etapa {
   id: string; nombre: string; autor: string; enlace: string | null; ascendencia: string;
   desde: number; hasta: number; probada: boolean;

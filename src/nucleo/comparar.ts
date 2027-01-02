@@ -68,7 +68,7 @@ export function compararEquipo(p: Personaje, e: Etapa, equipo: Equipo = p.equipo
 
 // ---------- Habilidades ----------
 export type EstadoHabilidad = 'tienes' | 'puedes' | 'comprobar' | 'nivel' | 'espiritu' | 'atributos';
-export interface Comprobacion { que: string; ok: boolean | null; detalle: string }
+interface Comprobacion { que: string; ok: boolean | null; detalle: string }
 export interface FilaHabilidad {
   guia: HabilidadGuia; tienes: boolean; estado: EstadoHabilidad; comprobaciones: Comprobacion[];
   soportes: { nombre: string; tienes: boolean }[]; faltaEspiritu: number;

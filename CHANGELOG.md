@@ -6,6 +6,20 @@ Formato de [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y [versio
 
 - Iconos de los soportes, por hacer.
 
+## 0.9.2 - 2027-01-02
+
+### Cambiado
+
+- Mi personaje ya no repite los cálculos de los próximos niveles cada vez que vuelves a la pantalla.
+
+### Corregido
+
+- Las letras de tu alijo se recalculan cuando llegan los precios y las recomendaciones del día.
+
+### Eliminado
+
+- Estilos, funciones e imágenes que quedaban de versiones anteriores.
+
 ## 0.9.1 - 2027-01-02
 
 ### Cambiado

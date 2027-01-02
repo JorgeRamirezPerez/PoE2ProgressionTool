@@ -44,4 +44,4 @@ export function abrirEstado(json: string): Estado {
   if (e.bis && Array.isArray(r.avisosBis)) e.avisosBis = r.avisosBis.filter(x => { const y = dic(x); return [y.ranura, y.antes, y.ahora].every(z => typeof z === 'string'); }) as CambioBis[];
   return e;
 }
-export { personajeVacio, personajeVacio as nuevoPersonaje, importarPersonaje };
+export { personajeVacio as nuevoPersonaje, importarPersonaje };

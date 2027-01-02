@@ -7,7 +7,7 @@ import { efectosPerdidos } from './veredicto.ts';
 import type { Etapa } from './build.ts';
 import { CATEGORIAS, penalizacion, PENALIZACION_MAPAS, type Categoria, type Reglas } from './reglas.ts';
 
-export type Certeza = 'calculado' | 'medido' | 'desconocido';
+type Certeza = 'calculado' | 'medido' | 'desconocido';
 export interface Cuanto { que: string; antes: string; despues: string; certeza: Certeza; bueno: boolean | null }
 export interface Mejora {
   id: string; categoria: Categoria; titulo: string; corto: string;

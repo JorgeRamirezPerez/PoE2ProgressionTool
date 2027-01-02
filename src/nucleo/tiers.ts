@@ -30,7 +30,7 @@ export interface Calificada {
   rompe: string[];
 }
 /** nivel null: pide más de lo que puede dar un afijo, así que es un ideal. */
-export interface Futura { nivel: number | null; titulo: string; alternativa: Alternativa }
+interface Futura { nivel: number | null; titulo: string; alternativa: Alternativa }
 export interface TierHueco {
   ranura: Ranura; bis: Calificada | null; mia: Calificada | null;
   opciones: Calificada[];             // todas, de mejor a peor, con la tuya dentro
@@ -159,9 +159,15 @@ export function pasos(t: TierHueco): Paso[] {
   if (t.bis && t.bis !== t.mia) out.push({ que: 'bis', x: t.bis });
   return out;
 }
+// Volver a la pantalla con lo mismo puesto no repite el cálculo.
+let ultimos: { de: unknown[]; ts: TierHueco[] } | null = null;
 /** Todos los huecos que pide la guía o que llevas ocupados, sin repetir el set II si usa las mismas armas. */
 export function tiers(p: Personaje, e: Etapa | null, d: Datos): TierHueco[] {
-  return RANURAS.filter(r => (e?.equipo[r] || p.equipo[r]) && !((r === 'w3' || r === 'w4') && (!p.equipo[r] || p.equipo[r] === p.equipo[r === 'w3' ? 'w1' : 'w2']))).reduce<TierHueco[]>((out, r) => [...out, tierDe(p, e, r, d, out.flatMap(t => t.mientras?.de === 'tuya' ? [t.mientras.id] : []))], []);
+  const de = [p, e, d, d.precios, d.recomendados];
+  if (ultimos?.de.every((y, i) => y === de[i])) return ultimos.ts;
+  const ts = RANURAS.filter(r => (e?.equipo[r] || p.equipo[r]) && !((r === 'w3' || r === 'w4') && (!p.equipo[r] || p.equipo[r] === p.equipo[r === 'w3' ? 'w1' : 'w2']))).reduce<TierHueco[]>((out, r) => [...out, tierDe(p, e, r, d, out.flatMap(t => t.mientras?.de === 'tuya' ? [t.mientras.id] : []))], []);
+  ultimos = { de, ts };
+  return ts;
 }
 export interface EnHueco { ranura: Ranura; x: Calificada; mia: Calificada | null; mejora: boolean }
 /** El hueco donde más ayuda un objeto suelto, por ejemplo uno del alijo. null si no es equipo de esta build. */
@@ -173,11 +179,11 @@ export function mejorHueco(p: Personaje, e: Etapa | null, o: Objeto, d: Datos): 
   return xs.sort((a, b) => gana(b) - gana(a))[0] ?? null;
 }
 // Una lista larga del alijo pregunta muchas veces por el mismo hueco.
-const hechos = new Map<Ranura, { p: Personaje; e: Etapa | null; d: Datos; t: TierHueco }>();
+const hechos = new Map<Ranura, { de: unknown[]; t: TierHueco }>();
 function enTier(p: Personaje, e: Etapa | null, r: Ranura, d: Datos): TierHueco {
-  const a = hechos.get(r);
-  if (a && a.p === p && a.e === e && a.d === d) return a.t;
-  const t = tierDe(p, e, r, d); hechos.set(r, { p, e, d, t });
+  const de = [p, e, d, d.precios, d.recomendados], a = hechos.get(r);
+  if (a?.de.every((y, i) => y === de[i])) return a.t;
+  const t = tierDe(p, e, r, d); hechos.set(r, { de, t });
   return t;
 }
 
