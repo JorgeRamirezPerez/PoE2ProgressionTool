@@ -1,6 +1,6 @@
 // Runas y huecos de una pieza. El juego copia cuántos huecos hay y qué da cada runa, pero no su nombre:
 // se reconoce por lo que da. Si encaja más de una combinación, se dice que no es seguro.
-import { buscarBase, type Catalogo } from './catalogo.ts';
+import { buscarBase, type Base, type Catalogo } from './catalogo.ts';
 import type { Objeto } from './objetos.ts';
 
 export interface Runa { en: string; es: string | null; arte: string; /** Lo que da según la pieza en la que va. */ da: Record<string, { en: string; es: string | null }[]> }
@@ -37,4 +37,9 @@ export function engarcesDe(c: Catalogo, o: Objeto): Engarces {
   // Sin saber cuántos huecos hay, lo más corto es lo probable; otra igual de corta lo deja en duda.
   const mejor = casan[0], seguro = dice === null ? casan.filter(x => x.length === mejor?.length).length === 1 : casan.length === 1;
   return fin(mejor ? mejor.map(runa => ({ runa, seguro })) : lineas.map(() => ({ runa: null, seguro: false })));
+}
+/** Las que se pueden poner en esa base, con lo que dan ahí. */
+export function runasPara(c: Catalogo, b: Base): { en: string; da: string[] }[] {
+  const sitios = sitiosDe(c, { base: b.en, clase: b.clase } as Objeto);
+  return (c.runas ?? []).flatMap(r => { const da = sitios.flatMap(s => r.da[s] ?? []).map(l => l.en); return da.length ? [{ en: r.en, da }] : []; }).sort((a, b) => a.en.localeCompare(b.en));
 }

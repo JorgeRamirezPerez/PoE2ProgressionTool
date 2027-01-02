@@ -48,10 +48,19 @@ export const Letra = ({ n, duda, t = 30 }: { n: Nivel | null; duda?: boolean; t?
 
 // ---------- Objetos ----------
 export type Imagen = (o: Objeto | null | undefined) => string | null;
+export interface VistaEngarce { nombre: string; src: string | null }
+/** Lo que pone la ventana principal: necesita el catálogo y la guía, que el panel no carga. */
+export const EXTRA: { engarces(o: Objeto): { puestas: VistaEngarce[]; vacios: number; huecos: number | null }; sirve(k: Clave): boolean } = { engarces: () => ({ puestas: [], vacios: 0, huecos: null }), sirve: () => false };
+/** Los huecos sobre la pieza, como en el juego: cada uno con su runa o vacío. */
+function Engarces({ o, t }: { o: Objeto; t: number }) {
+  const { puestas, vacios } = EXTRA.engarces(o);
+  if (!puestas.length && !vacios) return null;
+  return <span class="engarces" style={{ '--e': `${t}px` }} role="img" aria-label={[...puestas.map(x => x.nombre), ...(vacios ? [`${vacios} ${vacios === 1 ? 'hueco vacío' : 'huecos vacíos'}`] : [])].join(', ')}>{puestas.map((x, i) => <span key={i} title={x.nombre}>{x.src ? <img src={x.src} alt="" /> : <Icono n="runas" t={Math.round(t * 0.6)} />}</span>)}{Array.from({ length: vacios }, (_, i) => <span key={`v${i}`} class="vacio-e" />)}</span>;
+}
 export function Mini({ o, img, ranura, t = 44 }: { o: Objeto | null; img: Imagen; ranura?: Ranura; t?: number }) {
   const src = img(o);
   return <span class={`mini r-${o?.rareza ?? 'nada'}`} style={{ width: `${t}px`, height: `${t}px` }} data-objeto={o?.id || undefined}>
-    {src ? <img src={src} alt="" /> : <Icono n={o?.clase ? DE_CLASE[o.clase] : ranura ? DE_RANURA[ranura] : 'objeto'} t={Math.round(t * 0.62)} />}</span>;
+    {src ? <img src={src} alt="" /> : <Icono n={o?.clase ? DE_CLASE[o.clase] : ranura ? DE_RANURA[ranura] : 'objeto'} t={Math.round(t * 0.62)} />}{o && t >= 58 && <Engarces o={o} t={Math.round(t * 0.3)} />}</span>;
 }
 const n = (x: number) => String(redondear(x, 2)).replace('.', ',');
 const RAREZA: Record<string, string> = { normal: 'Normal', magic: 'Magic', rare: 'Rare', unique: 'Unique', currency: 'Currency', gem: 'Gem' };
@@ -72,15 +81,17 @@ export function FichaObjeto({ o, img, pie }: { o: Objeto; img: Imagen; pie?: str
   if (p.es) props.push(['escudo', 'Energy Shield', n(p.es)]);
   const pide = ([['lvl', 'Level'], ['s', 'Str'], ['d', 'Dex'], ['i', 'Int']] as const).filter(([k]) => o.req[k] != null).map(([k, t]) => `${t} ${o.req[k]}`);
   const fijos = o.mods.filter(m => m.tipo === 'implícito' || m.tipo === 'runa'), resto = o.mods.filter(m => !fijos.includes(m));
-  const Linea = ({ texto, k }: { texto: string; k: string }) => <div class="lin"><Icono n={k} t={15} c={`c-${k}`} /><span>{texto}</span></div>;
-  const mod = (m: Objeto['mods'][number]) => { const k = (Object.keys({ ...m.stats, ...m.locales }) as Clave[])[0]; return <Linea key={m.texto} texto={m.texto.replace(/ \((implícito|runa)\)$/, '')} k={k ? iconoClave(k) : iconoTexto(m.texto)} />; };
+  const Linea = ({ texto, k, build }: { texto: string; k: string; build?: boolean }) => <div class={`lin ${build ? 'de-build' : ''}`}><Icono n={k} t={15} c={`c-${k}`} /><span>{texto}</span>{build && <span class="marca-build" title="La busca tu build" aria-label="La busca tu build">◆</span>}</div>;
+  const { puestas, vacios } = EXTRA.engarces(o);
+  const mod = (m: Objeto['mods'][number]) => { const ks = Object.keys({ ...m.stats, ...m.locales }) as Clave[], k = ks[0]; return <Linea build={ks.some(EXTRA.sirve)} key={m.texto} texto={m.texto.replace(/ \((implícito|runa)\)$/, '')} k={k ? iconoClave(k) : iconoTexto(m.texto)} />; };
   return <div class={`objeto r-${o.rareza ?? 'normal'}`}>
     <header><b>{o.nombre || 'Sin nombre'}</b>{o.base && o.base !== o.nombre && <span>{o.base}</span>}</header>
     <div class="objeto-cuerpo">
-      <div class="objeto-arriba">{src && <img src={src} alt="" />}<div class="objeto-props">
+      <div class="objeto-arriba">{src && <span class="objeto-i"><img src={src} alt="" /><Engarces o={o} t={26} /></span>}<div class="objeto-props">
         <div class="suave peq">{RAREZA[o.rareza ?? 'normal']}{o.calidad ? ` · calidad +${o.calidad} %` : ''}{o.ilvl ? ` · nivel de objeto ${o.ilvl}` : ''}</div>
         {props.map(([k, t, v]) => <div class="lin" key={t}><Icono n={k} t={15} c={`c-${k}`} /><span class="suave">{t}</span><b>{v}</b></div>)}
         {pide.length > 0 && <div class="suave peq">Requires {pide.join(', ')}</div>}</div></div>
+      {(puestas.length > 0 || vacios > 0) && <div class="runas">{puestas.map((x, i) => <span key={i}>{x.src && <img src={x.src} alt="" />}{x.nombre}</span>)}{vacios > 0 && <span class="suave">{vacios === 1 ? '1 hueco vacío' : `${vacios} huecos vacíos`}</span>}</div>}
       {fijos.length > 0 && <div class="mods">{fijos.map(mod)}</div>}
       {resto.length > 0 && <div class="mods">{resto.map(mod)}</div>}
       {!o.mods.length && Object.keys(o.stats).length > 0 && <div class="mods">{lineasDe(o.stats).map(([k, t]) => <Linea key={k} texto={t} k={iconoClave(k)} />)}</div>}

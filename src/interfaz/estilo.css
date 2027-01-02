@@ -662,3 +662,36 @@ img[src^="data:image/webp;de=juego"] { mix-blend-mode: normal !important; filter
 .nunca ul { padding-left: 20px; margin-top: 6px; display: grid; gap: 3px; }
 .pide-permiso { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; }
 .pide-permiso p { flex: 1 1 260px; color: var(--suave); }
+
+/* ---------- 0.14: runas, lo que pide la build, historial y valor ---------- */
+.engarces { position: absolute; inset: auto 0 4px; display: flex; justify-content: center; gap: 2px; z-index: 1; pointer-events: none; }
+.engarces > span { width: var(--e); height: var(--e); display: grid; place-items: center; border-radius: 50%; background: radial-gradient(circle, #1b1712 55%, #0a0908); box-shadow: inset 0 0 0 1px #8a765080, 0 0 4px #000; }
+.engarces > .vacio-e { background: radial-gradient(circle, #050505 50%, #1b1712); }
+.engarces img, .mini .engarces img:not(.ico) { position: static; width: 92%; height: 92%; max-width: none; max-height: none; object-fit: contain; mix-blend-mode: normal; filter: none; }
+.objeto-i { position: relative; display: inline-grid; justify-items: center; flex: none; }
+.runas { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 14px; }
+.runas span { display: inline-flex; align-items: center; gap: 5px; }
+.runas img { width: 22px; height: 22px; object-fit: contain; }
+.lin.de-build > span:first-of-type { color: var(--naranja); }
+.marca-build { color: var(--naranja); font-size: 10px; align-self: center; }
+.expl article.de-build { border-color: color-mix(in srgb, var(--naranja) 55%, transparent); }
+.expl article.de-build h3 { color: var(--naranja); }
+.para { display: grid; gap: 6px; }
+.para p { margin: 0; }
+.para ul { margin: 0; padding-left: 18px; display: grid; gap: 3px; }
+.pasos-h { display: inline-flex; gap: 4px; }
+.pasos-h button { padding: 6px 8px; }
+.movimientos > button { display: grid; grid-template-columns: auto 1fr auto; gap: 10px; text-align: left; align-items: baseline; padding: 7px 10px; }
+.movimientos > button b { opacity: 0; font-size: 13px; }
+.movimientos > button:hover b, .movimientos > button:focus-visible b { opacity: 1; }
+.sin-ver { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; padding: 7px 0; border-top: 1px solid var(--borde); }
+.idos summary { cursor: pointer; }
+.dos-campos { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.dos-campos label { display: grid; gap: 4px; min-width: 0; }
+.dos-campos input { width: 100%; min-width: 0; }
+.runa-e { display: flex; gap: 10px; align-items: center; justify-content: space-between; }
+.valor { display: grid; gap: 3px; }
+.tendencia { display: block; }
+.en-mercado { padding: 12px 14px; border: 1px solid var(--borde); background: var(--capa); gap: 8px; }
+.en-mercado h3 { display: flex; gap: 8px; align-items: center; margin: 0; }
+.recientes { max-height: 190px; }

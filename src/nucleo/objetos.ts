@@ -152,6 +152,13 @@ function leerRequisitos(s: string, r: Requisitos) {
   r.i = n(/(\d+)\s*(?:\([^)]*\)\s*)?Int/i) ?? r.i;
 }
 
+/** La misma pieza con esos huecos para runas, también en su texto. */
+export function conHuecos(o: Objeto, n: number): Objeto {
+  const ls = o.texto.split('\n').filter(l => !/^(?:Engarces|Sockets)\s*:/i.test(l)), i = ls.findIndex(l => /^-{4,}$/.test(l));
+  if (n > 0) ls.splice(i < 0 ? ls.length : i, 0, '--------', `Sockets: ${Array(n).fill('S').join(' ')}`);
+  return { ...leerObjeto(ls.join('\n'), o.id), base: o.base, donde: o.donde, nota: o.nota };
+}
+
 /** Cifras de la pieza comparables con la guía. Las runas no cuentan: se ponen aparte. */
 export function cifrasComparables(o: Objeto): Valores {
   if (!o.mods.length) return { ...o.stats };

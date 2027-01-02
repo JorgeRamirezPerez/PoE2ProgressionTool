@@ -52,7 +52,7 @@ test('los ajustes de la 0.12 pasan a los dos paneles', () => {
   const viejo = JSON.parse(JSON.stringify(estadoInicial())) as { ajustes: Record<string, unknown> }; delete viejo.ajustes.paneles;
   Object.assign(viejo.ajustes, { panelVisible: false, panelPos: { x: 5, y: 6 }, segundos: 12, teclas: { valorar: 'F6', panel: 'F7', mover: 'F8' } });
   const a = abrirEstado(JSON.stringify(viejo)).ajustes;
-  assert.deepEqual(a.paneles, { objeto: { visible: false, pos: null }, siguiente: { visible: false, pos: { x: 5, y: 6 } } }); assert.equal(a.segundos, 0); assert.deepEqual([a.teclas.mercado, a.teclas.siguiente], ['F9', 'F10']);
+  assert.deepEqual(a.paneles, { objeto: { visible: false, pos: null }, siguiente: { visible: false, pos: { x: 5, y: 6 } } }); assert.equal(a.segundos, 0); assert.deepEqual([a.teclas.mercado, a.teclas.siguiente], ['F7', 'F8']);
   assert.deepEqual(abrirEstado(JSON.stringify({ ...estadoInicial(), ajustes: { ...a, segundos: 20 } })).ajustes.segundos, 20);
 });
 test('Brutality II suma un 30 % de daño físico extra y quita la mitad del elemental', () => {

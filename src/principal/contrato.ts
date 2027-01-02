@@ -5,13 +5,14 @@ import type { Nivel } from '../nucleo/tiers.ts';
 import type { Precios, Recomendados } from '../nucleo/alternativas.ts';
 import type { Origen } from '../nucleo/filtro.ts';
 import type { Juego } from '../nucleo/registro.ts';
+import type { Valor } from '../nucleo/mercado.ts';
 import type { Cuanto } from '../nucleo/mejoras.ts';
 
 export interface ArchivoAbierto { nombre: string; texto: string }
 /** Lo que enseña el panel del objeto después de leerlo con una tecla. */
 export interface Leido { nombre: string; base: string | null; hora: string; v: Veredicto; nota?: { nivel: Nivel; frase: string } }
-/** pide: lo que lleva la búsqueda preparada. precio: el último guardado, solo para únicos. null si no se puede buscar. */
-export interface EnMercado { nombre: string; hora: string; pide: string[]; bastan: number | null; precio: { texto: string; fecha: string } | null; fallo: string | null }
+/** pide: lo que lleva la búsqueda preparada; sinBuscar: lo suyo que no lleva. valor: el publicado, que los objetos raros no tienen. busca: si hay una búsqueda que abrir. */
+export interface EnMercado { nombre: string; hora: string; pide: string[]; sinBuscar: string[]; bastan: number | null; valor: Valor | null; busca: boolean }
 /** Un mensaje corto: guardado, nada bajo el ratón… */
 export interface AvisoPanel { titulo: string; texto: string; hora: string; bien: boolean }
 /** Con qué tecla se ha leído un objeto y, por tanto, dónde se enseña en la ventana. */

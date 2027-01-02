@@ -9,6 +9,7 @@ import path from 'node:path';
 import { leerBuild } from '../nucleo/build.ts';
 import { abrirEstado, conEtapas, estadoInicial, etapaActual, importarPersonaje, type Estado, type NombrePanel, type Teclas } from '../nucleo/estado.ts';
 import { comoEste, enlaceMercado } from '../nucleo/buscador.ts';
+import { valorDe } from '../nucleo/mercado.ts';
 import { nombrar, nombrarTodo } from '../nucleo/catalogo.ts';
 import { completar, ranurasPara } from '../nucleo/personaje.ts';
 import { mejoras } from '../nucleo/mejoras.ts';
@@ -261,14 +262,14 @@ function guardarCopiado(o: Objeto) {
 /** Enseña la búsqueda preparada. La app no consulta el mercado: lo abre el navegador. */
 const comoSeBusca = (o: Objeto) => o.clase ? comoEste(DATOS.catalogo, o, estado.personaje?.nivel ?? 1) : null;
 function alMercado(o: Objeto) {
-  const x = comoSeBusca(o), precio = x?.unico && DATOS.precios ? DATOS.precios.valores[`${x.unico.en}|${x.unico.base}`] : undefined;
+  const x = comoSeBusca(o);
   leido = null;
-  mercado = { nombre: o.nombre, hora: hora(), pide: x?.pide ?? [], bastan: x?.busqueda.bastan ?? null, precio: precio ? { texto: precio.texto, fecha: DATOS.precios!.fecha } : null, fallo: x ? null : 'Solo sé buscar piezas de equipo.' };
+  mercado = { nombre: o.nombre, hora: hora(), pide: x?.pide ?? [], sinBuscar: x?.fuera ?? [], bastan: x?.busqueda.bastan ?? null, valor: valorDe(DATOS.catalogo, o, DATOS.precios), busca: !!x };
 }
 async function abrirWeb() {
   const x = ultimo && comoSeBusca(ultimo.o);
   if (x) { await shell.openExternal(await enlaceMercado(x.busqueda)); return; }
-  avisar('Todavía no has leído un objeto', `Pulsa antes ${estado.ajustes.teclas.mercado} con el ratón encima.`);
+  if (ultimo) avisar('Esto no sé buscarlo', 'Solo preparo búsquedas de piezas de equipo.'); else avisar('Todavía no has leído un objeto', `Pulsa antes ${estado.ajustes.teclas.mercado} con el ratón encima.`);
   visto = null; verPanel('objeto', true);
 }
 
