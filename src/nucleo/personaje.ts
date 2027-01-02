@@ -127,7 +127,12 @@ let contador = 0;
 const nuevoId = () => 'o' + Date.now().toString(36) + (contador++).toString(36);
 export function guardarObjeto(p: Personaje, o: Objeto): { p: Personaje; id: string; repetido: boolean } {
   const igual = Object.values(p.objetos).find(x => x.huella && x.huella === o.huella);
-  if (igual) return { p, id: igual.id, repetido: true };
+  if (igual) {
+    // Si vuelve a aparecer es que lo tienes; y si lo lees en otra pestaña, es que lo has movido.
+    const donde = o.donde && o.donde !== 'Alijo' && !RANURAS.some(r => p.equipo[r] === igual.id) ? o.donde : igual.donde;
+    const q = igual.fuera || donde !== igual.donde ? { ...p, objetos: { ...p.objetos, [igual.id]: { ...igual, donde, fuera: null } } } : p;
+    return { p: q, id: igual.id, repetido: !igual.fuera };
+  }
   const id = nuevoId();
   return { p: { ...p, objetos: { ...p.objetos, [id]: { ...o, id } } }, id, repetido: false };
 }
@@ -138,14 +143,26 @@ export const inventada = (o: Objeto): boolean => o.donde === INVENTADA;
 /** La pestaña o el sitio donde está un objeto. Vacío si no consta. */
 export const sitioDe = (o: Objeto): string => inventada(o) ? 'Para comparar' : /pestaña ([^(·]+)/.exec(o.donde ?? '')?.[1]?.trim() ?? /^Alijo · ([^·(]+)/.exec(o.donde ?? '')?.[1]?.trim() ?? (/^Inventario/.test(o.donde ?? '') ? 'Inventario' : '');
 
-/** Quita un objeto que ya no tienes. Si hace falta para el cálculo de tu panel o de una medición, se conserva. */
+/** Lo que tienes de verdad: sin lo vendido ni lo quitado. */
+export const guardados = (p: Personaje): Objeto[] => Object.values(p.objetos).filter(o => !o.fuera);
+const puesto = (p: Personaje, id: string) => RANURAS.some(r => p.equipo[r] === id);
+const conObjeto = (p: Personaje, id: string, x: Partial<Objeto>): Personaje => p.objetos[id] ? { ...p, objetos: { ...p.objetos, [id]: { ...p.objetos[id]!, ...x, id } } } : p;
+const hoy = () => new Date().toISOString().slice(0, 10);
+/** Quita un objeto que ya no tienes. Si hace falta para el cálculo de tu panel o de una medición, deja de verse pero se conserva. */
 export function quitarObjeto(p: Personaje, id: string): Personaje {
-  const enUso = [p.equipo, p.equipoPanel, p.original.equipo, ...p.mediciones.map(m => m.equipo ?? {})].some(e => Object.values(e).includes(id));
-  if (enUso) return p;
+  if (puesto(p, id)) return p;
+  const enUso = [p.equipoPanel, p.original.equipo, ...p.mediciones.map(m => m.equipo ?? {})].some(e => Object.values(e).includes(id));
+  if (enUso) return conObjeto(p, id, { fuera: { como: 'quitado', fecha: hoy(), precio: null } });
   const objetos = { ...p.objetos };
   delete objetos[id];
   return { ...p, objetos };
 }
+
+/** Apunta que lo has vendido. El juego no avisa de las ventas: lo dices tú. */
+export const venderObjeto = (p: Personaje, id: string, precio: string): Personaje => puesto(p, id) ? p : conObjeto(p, id, { fuera: { como: 'vendido', fecha: hoy(), precio: precio.trim().slice(0, 60) || null } });
+export const devolverObjeto = (p: Personaje, id: string): Personaje => conObjeto(p, id, { fuera: null });
+/** Cambia dónde está, su nota o la pieza entera, sin perder su sitio en la lista. */
+export const cambiarObjeto = (p: Personaje, id: string, x: Partial<Objeto>): Personaje => conObjeto(p, id, x);
 
 // ---------- Importación ----------
 type Dic = Record<string, unknown>;
@@ -179,6 +196,8 @@ function objetoDe(id: string, x: unknown): Objeto {
   }
   r.donde = txt(o.donde ?? src.where) || null;
   r.nota = txt(o.nota ?? o.note) || null;
+  const f = dic(o.fuera);
+  r.fuera = f.como === 'vendido' || f.como === 'quitado' ? { como: f.como, fecha: txt(f.fecha), precio: txt(f.precio) || null } : null;
   return r;
 }
 

@@ -1,5 +1,5 @@
 // Prueba todas las combinaciones de anillos y amuleto que ya tienes.
-import { calcular, conPieza, requisitos, type Equipo, type Personaje, type Totales } from './personaje.ts';
+import { calcular, conPieza, guardados, requisitos, type Equipo, type Personaje, type Totales } from './personaje.ts';
 import type { Objeto } from './objetos.ts';
 
 /** Valor de un conjunto: manda la resistencia elemental más baja; después cuentan vida, daño físico y caos. */
@@ -10,7 +10,7 @@ export function puntuar(t: Totales, tope = 75): number {
 export interface Conjunto { ids: [string, string, string]; equipo: Equipo; totales: Totales; puntos: number; roto: boolean }
 export function joyasDisponibles(p: Personaje): { anillos: string[]; amuletos: string[] } {
   const util = (o: Objeto) => !o.sinIdentificar && (o.req.lvl ?? 0) <= p.nivel;
-  const de = (c: string) => Object.values(p.objetos).filter(o => o.clase === c && util(o)).map(o => o.id);
+  const de = (c: string) => guardados(p).filter(o => o.clase === c && util(o)).map(o => o.id);
   return { anillos: de('ring'), amuletos: de('amulet') };
 }
 export function combinarJoyas(p: Personaje, tope = 75): Conjunto[] {
@@ -32,7 +32,7 @@ export function combinarJoyas(p: Personaje, tope = 75): Conjunto[] {
 /** Mejor pieza suelta que ya tienes para una ranura de armadura o cinturón. */
 export function mejorGuardada(p: Personaje, ranura: 'helm' | 'body' | 'gloves' | 'boots' | 'belt', tope = 75) {
   const base = puntuar(calcular(p), tope), yaRoto = requisitos(p).filter(r => r.grave).length;
-  return Object.values(p.objetos).filter(o => o.clase === ranura && o.id !== p.equipo[ranura] && !o.sinIdentificar).map(o => {
+  return guardados(p).filter(o => o.clase === ranura && o.id !== p.equipo[ranura] && !o.sinIdentificar).map(o => {
     const equipo = conPieza(p.equipo, ranura, o.id);
     return { objeto: o, equipo, gana: puntuar(calcular(p, equipo), tope) - base, roto: requisitos(p, equipo).filter(r => r.grave).length > yaRoto };
   }).filter(x => !x.roto && x.gana > 2).sort((a, b) => b.gana - a.gana)[0] ?? null;

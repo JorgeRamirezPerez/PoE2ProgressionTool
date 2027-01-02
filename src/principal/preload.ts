@@ -1,6 +1,6 @@
 import { contextBridge, ipcRenderer } from 'electron';
 import type { Paneles } from '../nucleo/estado.ts';
-import type { DatosDelDia, EnJuego, Puente } from './contrato.ts';
+import type { DatosDelDia, EnJuego, Lectura, Puente } from './contrato.ts';
 const puente: Puente = {
   arrancar: () => ipcRenderer.invoke('arrancar'),
   guardar: estado => ipcRenderer.invoke('guardar', JSON.stringify(estado)),
@@ -18,7 +18,7 @@ const puente: Puente = {
   reiniciar: () => ipcRenderer.send('reiniciar'),
   alCambiarVersion: f => { ipcRenderer.on('version', () => f()); },
   alCambiarDatos: f => { ipcRenderer.on('datos', (_e, d: DatosDelDia) => f(d)); },
-  alLeerObjeto: f => { ipcRenderer.on('objeto', (_e, t: string) => f(t)); },
+  alLeerObjeto: f => { ipcRenderer.on('objeto', (_e, t: string, con: Lectura) => f(t, con)); },
   alCambiarPanel: f => { ipcRenderer.on('panel', (_e, p: Paneles) => f(p)); },
 };
 contextBridge.exposeInMainWorld('vigia', puente);

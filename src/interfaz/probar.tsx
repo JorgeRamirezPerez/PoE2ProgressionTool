@@ -10,7 +10,7 @@ import { FichaObjeto, Icono, Mini, Tecla, Titulo } from './visual.tsx';
 export function Probar({ ctx, abrir }: { ctx: Contexto; abrir(t: string): void }) {
   const { p, prueba, estado } = ctx;
   const [texto, setTexto] = useState(''), [filtro, setFiltro] = useState('');
-  const guardados = useMemo(() => Object.values(p.objetos).filter(o => ranurasPara(o.clase).length && o.clase !== 'flask' && o.clase !== 'charm' && `${o.nombre} ${o.base ?? ''} ${o.mods.map(m => m.texto).join(' ')}`.toLowerCase().includes(filtro.toLowerCase())), [p.objetos, filtro]);
+  const guardados = useMemo(() => tenidos(p).filter(o => ranurasPara(o.clase).length && o.clase !== 'flask' && o.clase !== 'charm' && `${o.nombre} ${o.base ?? ''} ${o.mods.map(m => m.texto).join(' ')}`.toLowerCase().includes(filtro.toLowerCase())), [p.objetos, filtro]);
   return <div class="dos">
     <section class="tarjeta pila">
       <Titulo i="probar">Elige un objeto</Titulo>

@@ -4,6 +4,8 @@ export interface FichaPermiso { id: string; nombre: string; para: string; accede
 export const PERMISOS = [
   { id: 'portapapeles', nombre: 'Leer el objeto que copias', para: 'Para decirte si una pieza te mejora y guardar tu alijo.',
     accede: 'Lee lo que tengas copiado una sola vez, cuando pulsas tu tecla o un botón. Nunca lo vigila.', sin: 'Tendrás que pegar tú los objetos en la ventana.' },
+  { id: 'copiar', nombre: 'Copiar el objeto por ti al pulsar tu tecla', para: 'Para que baste con poner el ratón encima y pulsar una tecla.',
+    accede: 'Cuando pulsas la tecla con Path of Exile 2 delante, envía al juego un solo Ctrl+Alt+C. Nada más, y nunca sin que pulses tú. Las normas de GGG piden que cada pulsación haga una sola acción en el juego.', sin: 'Tendrás que copiar tú con Ctrl+Alt+C y pulsar la tecla después.' },
   { id: 'registro', nombre: 'Seguir tu nivel y tu zona', para: 'Para saber tu nivel mientras juegas y avisarte de piezas mejores.',
     accede: 'Lee el registro que escribe el juego (LatestClient.txt). Ese archivo también contiene el chat, pero la app solo se queda con tu nivel y tu zona.', sin: 'Tendrás que cambiar el nivel a mano o volver a importar tu personaje.' },
   { id: 'precios', nombre: 'Bajar precios y recomendaciones', para: 'Para enseñarte precios del día y lo que aconsejan otras guías.',

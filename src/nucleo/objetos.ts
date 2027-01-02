@@ -27,6 +27,8 @@ export interface Objeto {
   huella: string;
   donde: string | null;
   nota: string | null;
+  /** Ya no lo tienes. Se guarda para el historial y porque tu panel puede depender de él. */
+  fuera: { como: 'vendido' | 'quitado'; fecha: string; precio: string | null } | null;
 }
 
 const CLASES: [RegExp, ClaseObjeto][] = [
@@ -62,7 +64,7 @@ function huella(o: Objeto): string {
 
 export function objetoVacio(id = ''): Objeto {
   return { id, texto: '', clase: null, rareza: null, nombre: '', base: null, ilvl: null, calidad: null, req: { lvl: null, s: null, d: null, i: null },
-    props: {}, mods: [], sinLeer: [], stats: {}, pdps: null, edps: null, avisos: [], sinIdentificar: false, corrupto: false, huella: '', donde: null, nota: null };
+    props: {}, mods: [], sinLeer: [], stats: {}, pdps: null, edps: null, avisos: [], sinIdentificar: false, corrupto: false, huella: '', donde: null, nota: null, fuera: null };
 }
 
 export function leerObjeto(entrada: string, id = ''): Objeto {

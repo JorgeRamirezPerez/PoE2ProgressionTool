@@ -2,6 +2,8 @@
 import { leerModificador, type Ambito, type Clave } from './modificadores.ts';
 import { ambitoDe, leerObjeto, type ClaseObjeto, type Objeto, type Propiedades } from './objetos.ts';
 
+import type { Runa } from './runas.ts';
+
 export interface Fuente { nombre: string; url: string; licencia: string; aporta: string }
 export interface Base {
   id: string; en: string; es: string | null; clase: ClaseObjeto; tipo: string; tipoEs: string | null;
@@ -18,7 +20,7 @@ export interface Tier { t: number; nivel: number; nombre: string | null; en: str
 export interface Afijo { id: string; tipo: 'prefijo' | 'sufijo'; grupo: string; mercado: (string | null)[]; tiers: Tier[] }
 export interface Unico { en: string; es: string | null; base: string; nivel: number; lineas: string[]; lineasEs: (string | null)[]; origen: string | null; obtenible: boolean; variantes: boolean; arte: string | null }
 export interface Zona { id: string; nombre: string; en: string; acto: number; nivel: number; punto: boolean }
-export interface Catalogo { version: string; fecha: string; fuentes: Fuente[]; bases: Base[]; afijos: Afijo[]; grupos: number[][]; unicos: Unico[]; zonas: Zona[]; gemas: Record<string, string> }
+export interface Catalogo { version: string; fecha: string; fuentes: Fuente[]; bases: Base[]; afijos: Afijo[]; grupos: number[][]; unicos: Unico[]; zonas: Zona[]; gemas: Record<string, string>; /** Falta en los catálogos generados antes de la 0.14. */ runas?: Runa[] }
 
 const igual = (a: string | null | undefined, b: string) => !!a && a.toLowerCase() === b.toLowerCase();
 export const buscarBase = (c: Catalogo, nombre: string): Base | null => c.bases.find(b => igual(b.en, nombre) || igual(b.es, nombre)) ?? null;

@@ -1,7 +1,7 @@
 // Cambiar una pieza: copiada del juego, del alijo o hecha a mano, con lo que suma cada propiedad.
 import { BotonCopiado } from './permisos.tsx';
 import { useEffect, useMemo, useState } from 'preact/hooks';
-import { INVENTADA, NOMBRE_RANURA, RANURAS, type Personaje, type Ranura } from '../nucleo/personaje.ts';
+import { guardados, INVENTADA, NOMBRE_RANURA, RANURAS, type Personaje, type Ranura } from '../nucleo/personaje.ts';
 import { redondear } from '../nucleo/modificadores.ts';
 import { otraArma } from '../nucleo/recomendar.ts';
 import { leerObjeto, separarObjetos, type Objeto } from '../nucleo/objetos.ts';
@@ -33,7 +33,7 @@ export function Editor({ ctx, r, de, poner, cerrar }: { ctx: Contexto; r: Ranura
   const [modo, setModo] = useState<Modo>('mano'), [partida, setPartida] = useState<Objeto | null>(de), [o, setO] = useState<Objeto | null>(null), [pegado, setPegado] = useState('');
   useEffect(() => { document.querySelector('.cuerpo')?.scrollTo(0, 0); }, []);
   const medir = useMemo(() => medirEn(p, etapa, r, DATOS), [p, etapa, r]);
-  const suyas = useMemo(() => { const puesto = new Set(RANURAS.map(x => p.equipo[x])); return Object.values(p.objetos).filter(x => !puesto.has(x.id) && encaja(x, r) && !otraArma(p, x)).map(x => ({ x, v: medir(x) })).sort((a, b) => b.v.valor - a.v.valor); }, [p, r, medir]);
+  const suyas = useMemo(() => { const puesto = new Set(RANURAS.map(x => p.equipo[x])); return guardados(p).filter(x => !puesto.has(x.id) && encaja(x, r) && !otraArma(p, x)).map(x => ({ x, v: medir(x) })).sort((a, b) => b.v.valor - a.v.valor); }, [p, r, medir]);
   const leido = useMemo(() => pegado.trim() ? nombrar(CATALOGO, leerObjeto(separarObjetos(pegado)[0] ?? pegado)) : null, [pegado]);
   const ir = (m: Modo) => { setModo(m); if (m !== 'mano') setO(null); };
   useEffect(() => { if (modo === 'copiar') setO(leido?.clase && encaja(leido, r) ? leido : null); }, [leido, modo]);

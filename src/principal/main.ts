@@ -1,5 +1,5 @@
 // Proceso principal: ventana, panel sobre el juego, teclas y archivo de datos.
-// Normas de GGG: se lee el portapapeles una vez por pulsación y no se envía nada al juego.
+// Normas de GGG: cada pulsación hace como mucho una copia en el juego y una lectura del portapapeles.
 import { CARPETA_DATOS, MARCA } from '../marca.ts';
 import { app, BrowserWindow, clipboard, dialog, globalShortcut, ipcMain, Menu, screen, shell, type IpcMainInvokeEvent } from 'electron';
 import { copyFile, mkdir, open, readdir, readFile, rename, stat } from 'node:fs/promises';
@@ -10,7 +10,7 @@ import { leerBuild } from '../nucleo/build.ts';
 import { abrirEstado, conEtapas, estadoInicial, etapaActual, importarPersonaje, type Estado, type NombrePanel, type Teclas } from '../nucleo/estado.ts';
 import { comoEste, enlaceMercado } from '../nucleo/buscador.ts';
 import { nombrar, nombrarTodo } from '../nucleo/catalogo.ts';
-import { completar } from '../nucleo/personaje.ts';
+import { completar, ranurasPara } from '../nucleo/personaje.ts';
 import { mejoras } from '../nucleo/mejoras.ts';
 import { leerObjeto, separarObjetos, type Objeto } from '../nucleo/objetos.ts';
 import { mejorHueco } from '../nucleo/tiers.ts';
@@ -19,6 +19,7 @@ import { actualizar, leerGuardados, usar } from './diarios.ts';
 import { buscarNeverSink, escribirFiltro, leerMio } from './filtros.ts';
 import { hacerFiltro, montarFiltro, planDe, reglas } from '../nucleo/filtro.ts';
 import { almacen } from './imagenes.ts';
+import { copiarDelJuego, puedeCopiar } from './copiar.ts';
 import { buscarRegistro, esRegistro, seguir } from './registro.ts';
 import type { Permiso } from '../nucleo/permisos.ts';
 import catalogo from '../datos/catalogo.json';
@@ -27,7 +28,7 @@ import recomendados from '../datos/recomendados.json';
 import arbol from '../datos/arbol.json';
 import habilidades from '../datos/habilidades.json';
 import { valorar } from '../nucleo/veredicto.ts';
-import type { Arranque, ArchivoAbierto, DatosDelDia, EnJuego, EnMercado, EstadoDelFiltro, Leido, VistaPanel } from './contrato.ts';
+import type { Arranque, ArchivoAbierto, DatosDelDia, EnJuego, AvisoPanel, EnMercado, EstadoDelFiltro, Lectura, Leido, VistaPanel } from './contrato.ts';
 
 const DATOS = { arbol, habilidades, catalogo, precios, recomendados } as unknown as Datos;
 let falloDatos = false;
@@ -43,7 +44,7 @@ const archivo = () => path.join(app.getPath('userData'), 'vigia.json');
 const aqui = (f: string) => path.join(import.meta.dirname ?? __dirname, f);
 let ventana: BrowserWindow | null = null;
 let estado: Estado = estadoInicial();
-let movible = false, leido: Leido | null = null, mercado: EnMercado | null = null, reloj: NodeJS.Timeout | undefined;
+let movible = false, leido: Leido | null = null, mercado: EnMercado | null = null, aviso: AvisoPanel | null = null, reloj: NodeJS.Timeout | undefined;
 
 // ---------- Datos ----------
 const conNombres = (e: Estado): Estado => e.personaje ? { ...e, personaje: nombrarTodo(DATOS.catalogo, e.personaje) } : e;
@@ -87,6 +88,8 @@ async function cargarPerfil() {
   }
   if (fallos.length) avisoCarga = [avisoCarga, `No se pudo leer parte del perfil. ${fallos.join(' ')}`].filter(Boolean).join(' ');
 }
+/** Una tecla basta: la app copia el objeto en el juego. */
+const copiaSola = () => puede('portapapeles') && puede('copiar') && puedeCopiar();
 const puede = (p: Permiso) => estado.ajustes.permisos[p] === true;
 const dirDatos = () => path.join(app.getPath('userData'), 'datos');
 async function datosDelDia() {
@@ -165,7 +168,7 @@ function pintar() {
   for (const k of PANELES) {
     const w = paneles[k];
     if (!w) continue;
-    const v: VistaPanel = { que: k, accion: m ? { titulo: m.titulo, corto: m.corto, cuanto: m.cuanto.slice(0, 3) } : null, leido, mercado, movible, opacidad: estado.ajustes.opacidad, teclas: estado.ajustes.teclas };
+    const v: VistaPanel = { que: k, accion: m ? { titulo: m.titulo, corto: m.corto, cuanto: m.cuanto.slice(0, 3) } : null, leido, mercado, aviso, copia: copiaSola(), movible, opacidad: estado.ajustes.opacidad, teclas: estado.ajustes.teclas };
     w.webContents.send('pintar', v);
     const ver = ajustesDe(k).visible || movible;
     // showInactive: aparece sin quitar el foco al juego.
@@ -176,15 +179,15 @@ function pintar() {
 
 // ---------- Teclas ----------
 let fallidas: string[] = [];
-const NOMBRES: Record<keyof Teclas, string> = { valorar: 'Valorar objeto', panel: 'Mostrar u ocultar el objeto', mercado: 'Buscar en el mercado', siguiente: 'Mostrar u ocultar lo siguiente', mover: 'Mover los paneles' };
+const NOMBRES: Record<keyof Teclas, string> = { valorar: 'Ver si me sirve', mercado: 'Ver su mercado', siguiente: 'Lo siguiente', quitar: 'Quitar todo', guardar: 'Guardar en el alijo', web: 'Abrir el mercado', mover: 'Mover los paneles' };
 /** Tras copiar con Ctrl+Alt+C es fácil seguir apretando Ctrl o Alt: una tecla F sola también responde así. */
-const conRestos = (t: string) => /^F\d+$/.test(t) ? ['Ctrl+', 'Alt+', 'Ctrl+Alt+'].map(m => m + t).filter(x => x !== 'Alt+F4') : [];
+const conRestos = (t: string) => !copiaSola() && /^F\d+$/.test(t) ? ['Ctrl+', 'Alt+', 'Ctrl+Alt+'].map(m => m + t).filter(x => x !== 'Alt+F4') : [];
 function registrarTeclas() {
   globalShortcut.unregisterAll();
   fallidas = [];
   const t = estado.ajustes.teclas, usadas = new Set<string>(Object.values(t));
-  const acciones: Record<keyof Teclas, () => void> = { valorar: () => void leerCopiado(valorarCopiado), mercado: () => void leerCopiado(alMercado), panel: () => verPanel('objeto', !ajustesDe('objeto').visible), siguiente: () => verPanel('siguiente', !ajustesDe('siguiente').visible), mover: () => moverPaneles(!movible) };
-  const registrar = (tecla: string, f: () => void) => { try { return globalShortcut.register(tecla, f); } catch { return false; } };
+  const acciones: Record<keyof Teclas, () => void> = { valorar: () => void leerCopiado('valorar'), mercado: () => void leerCopiado('mercado'), guardar: () => void leerCopiado('guardar'), web: () => void abrirWeb(), siguiente: () => verPanel('siguiente', !ajustesDe('siguiente').visible), quitar: quitarTodo, mover: () => moverPaneles(!movible) };
+  const registrar = (tecla: string, f: () => void) => { let antes = 0; try { return globalShortcut.register(tecla, () => { const ahora = Date.now(), repite = ahora - antes < 150; antes = ahora; if (!repite) f(); }); } catch { return false; } }; // Mantenerla apretada cuenta como una vez.
   for (const k of Object.keys(NOMBRES) as (keyof Teclas)[]) {
     if (!registrar(t[k], acciones[k])) fallidas.push(`${NOMBRES[k]} (${t[k]})`);
     // Si otro programa ya usa una de estas, se le deja.
@@ -204,36 +207,69 @@ function moverPaneles(si: boolean) {
 }
 const hora = () => new Date().toLocaleTimeString('es', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
 const sinVeredicto = (nombre: string, titulo: string, razon: string): Leido => ({ nombre, base: null, hora: hora(), v: { fallo: 'revisar', titulo, razones: [razon], cuidado: [], ranura: null, reemplaza: null, equipo: null, cambios: [], dps: null } });
-/** Una lectura por pulsación. Pase lo que pase, el panel sale y dice qué ha leído. */
-async function leerCopiado(usar: (texto: string, o: Objeto) => void | Promise<void>) {
-  const antes = ajustesDe('objeto').visible;
+const avisar = (titulo: string, texto: string, bien = false) => { leido = null; mercado = null; aviso = { titulo, texto, hora: hora(), bien }; };
+const sinObjeto = () => avisar('No hay un objeto', copiaSola() ? 'Pon el ratón encima de un objeto del juego y pulsa otra vez.' : 'Pon el ratón encima del objeto, pulsa Ctrl+Alt+C y después esta tecla.');
+/** Lo que enseña el panel: con qué tecla y qué objeto. La misma tecla sobre el mismo objeto lo quita. */
+let visto: { con: Lectura; huella: string } | null = null, ultimo: { texto: string; o: Objeto } | null = null, ocupado = false;
+function quitarTodo() {
+  leido = null; mercado = null; aviso = null; visto = null;
+  ajustesDe('siguiente').visible = false; moverPaneles(false); verPanel('objeto', false);
+}
+/** Cada pulsación: como mucho una copia en el juego y una lectura. Pase lo que pase, el panel sale y dice qué ha leído. */
+async function leerCopiado(con: Lectura) {
+  if (ocupado) return;
+  ocupado = true;
+  const visible = ajustesDe('objeto').visible;
+  let segundos = estado.ajustes.segundos;
   try {
-    if (!puede('portapapeles')) { leido = sinVeredicto('Sin permiso', 'No puedo leer lo copiado', `Permítelo en ${MARCA}, en Ajustes.`); mercado = null; }
-    else { const t = separarObjetos((await clipboard.readText()).slice(0, 20_000))[0] ?? ''; await usar(t, nombrar(DATOS.catalogo, leerObjeto(t))); }
-  } catch (e) { leido = sinVeredicto('No he podido leerlo', 'Algo ha fallado', (e as Error).message); mercado = null; }
+    if (!puede('portapapeles')) avisar('No puedo leer lo copiado', `Permítelo en ${MARCA}, en Ajustes.`);
+    else {
+      const copia = copiaSola() ? await copiarDelJuego() : 'no';
+      const texto = copia === 'nada' ? '' : separarObjetos((await clipboard.readText()).slice(0, 20_000))[0] ?? '';
+      let x = texto ? { texto, o: nombrar(DATOS.catalogo, leerObjeto(texto)) } : null;
+      // Sin nada debajo: la misma tecla quita el panel y otra sigue con el objeto que ya se ve.
+      if (!x && visible && visto && visto.con !== con) x = ultimo;
+      if (visible && con !== 'guardar' && visto?.con === con && (!x || visto.huella === x.o.huella)) { visto = null; verPanel('objeto', false); return; }
+      if (!x) sinObjeto();
+      else {
+        ultimo = x; aviso = null;
+        if (con === 'valorar') valorarCopiado(x.o); else if (con === 'mercado') alMercado(x.o); else { guardarCopiado(x.o); segundos ||= 4; }
+        ventana?.webContents.send('objeto', x.texto, con);
+      }
+      visto = { con, huella: x?.o.huella ?? '' };
+    }
+  } catch (e) { avisar('No he podido leerlo', (e as Error).message); } finally { ocupado = false; }
   ajustesDe('objeto').visible = true;
   clearTimeout(reloj);
-  if (estado.ajustes.segundos) reloj = setTimeout(() => verPanel('objeto', false), estado.ajustes.segundos * 1000);
-  if (!antes) avisarPanel();
+  if (segundos) reloj = setTimeout(() => verPanel('objeto', false), segundos * 1000);
+  if (!visible) avisarPanel();
   pintar();
 }
-function valorarCopiado(texto: string, o: Objeto) {
+function valorarCopiado(o: Objeto) {
   const p = estado.personaje, sitio = p && o.clase && !o.sinIdentificar ? mejorHueco(p, etapaActual(estado), o, DATOS) : null;
   mercado = null;
-  leido = !texto ? sinVeredicto('Sin objeto copiado', 'No hay un objeto copiado', 'Pon el ratón encima del objeto, pulsa Ctrl+Alt+C y después esta tecla.')
-    : !p ? sinVeredicto(o.nombre, 'Falta tu personaje', `Impórtalo en la ventana de ${MARCA}.`)
+  leido = !p ? sinVeredicto(o.nombre, 'Falta tu personaje', `Impórtalo en la ventana de ${MARCA}.`)
     : { nombre: o.nombre, base: o.base, hora: hora(), v: valorar(p, o), ...(sitio?.x.nivel ? { nota: { nivel: sitio.x.nivel, frase: `Da el ${sitio.x.pct} % del BIS. ${sitio.mia?.pct != null ? `La tuya, el ${sitio.mia.pct} %.` : ''}` } } : {}) };
-  if (texto) ventana?.webContents.send('objeto', texto);
 }
-/** La primera pulsación enseña la búsqueda; otra sobre el mismo objeto la abre en el navegador. La app no consulta el mercado. */
-let buscado = '';
-async function alMercado(texto: string, o: Objeto) {
-  const visible = mercado && ajustesDe('objeto').visible, x = texto && o.clase ? comoEste(DATOS.catalogo, o, estado.personaje?.nivel ?? 1) : null;
-  if (x && visible && buscado === o.huella) { await shell.openExternal(await enlaceMercado(x.busqueda)); return; }
-  const precio = x?.unico && DATOS.precios ? DATOS.precios.valores[`${x.unico.en}|${x.unico.base}`] : undefined;
-  buscado = x ? o.huella : ''; leido = null;
-  mercado = { nombre: o.nombre || 'Sin objeto copiado', hora: hora(), pide: x?.pide ?? [], bastan: x?.busqueda.bastan ?? null, precio: precio ? { texto: precio.texto, fecha: DATOS.precios!.fecha } : null,
-    fallo: !texto ? 'Pon el ratón encima del objeto, pulsa Ctrl+Alt+C y después esta tecla.' : x ? null : 'Solo sé buscar piezas de equipo.' };
+/** Lo guarda la ventana; aquí solo se cuenta qué va a pasar. */
+function guardarCopiado(o: Objeto) {
+  const p = estado.personaje, ya = p && Object.values(p.objetos).find(x => x.huella && x.huella === o.huella && !x.fuera);
+  if (!p) avisar('Falta tu personaje', `Impórtalo en la ventana de ${MARCA}.`);
+  else if (o.sinIdentificar || !ranurasPara(o.clase).length) avisar('No lo guardo', o.sinIdentificar ? 'Está sin identificar.' : 'No es una pieza de equipo.');
+  else avisar(ya ? 'Ya lo tenías guardado' : 'Guardado en tu alijo', o.nombre, true);
+}
+/** Enseña la búsqueda preparada. La app no consulta el mercado: lo abre el navegador. */
+const comoSeBusca = (o: Objeto) => o.clase ? comoEste(DATOS.catalogo, o, estado.personaje?.nivel ?? 1) : null;
+function alMercado(o: Objeto) {
+  const x = comoSeBusca(o), precio = x?.unico && DATOS.precios ? DATOS.precios.valores[`${x.unico.en}|${x.unico.base}`] : undefined;
+  leido = null;
+  mercado = { nombre: o.nombre, hora: hora(), pide: x?.pide ?? [], bastan: x?.busqueda.bastan ?? null, precio: precio ? { texto: precio.texto, fecha: DATOS.precios!.fecha } : null, fallo: x ? null : 'Solo sé buscar piezas de equipo.' };
+}
+async function abrirWeb() {
+  const x = ultimo && comoSeBusca(ultimo.o);
+  if (x) { await shell.openExternal(await enlaceMercado(x.busqueda)); return; }
+  avisar('Todavía no has leído un objeto', `Pulsa antes ${estado.ajustes.teclas.mercado} con el ratón encima.`);
+  visto = null; verPanel('objeto', true);
 }
 
 // ---------- Mensajes de la ventana ----------
@@ -241,12 +277,12 @@ const deVentana = (e: { sender: Electron.WebContents }) => !!ventana && e.sender
 function atender<T>(canal: string, f: (...a: unknown[]) => Promise<T> | T) {
   ipcMain.handle(canal, (e: IpcMainInvokeEvent, ...a: unknown[]) => { if (!deVentana(e)) throw new Error('Origen no permitido.'); return f(...a); });
 }
-atender('arrancar', (): Arranque => ({ estado: JSON.stringify(estado), aviso: avisoCarga, version: app.getVersion(), teclasFallidas: fallidas, imagenes, datos: delDia(), enJuego }));
+atender('arrancar', (): Arranque => ({ estado: JSON.stringify(estado), aviso: avisoCarga, version: app.getVersion(), teclasFallidas: fallidas, puedeCopiar: puedeCopiar(), imagenes, datos: delDia(), enJuego }));
 atender('guardar', async (texto) => {
   let nuevo: Estado;
   try { nuevo = abrirEstado(String(texto)); } catch (e) { return { teclasFallidas: fallidas, error: (e as Error).message }; }
   const activa = nuevo.ajustes.permisos.precios === true && !puede('precios');
-  const cambian = JSON.stringify(nuevo.ajustes.teclas) !== JSON.stringify(estado.ajustes.teclas);
+  const cambian = JSON.stringify(nuevo.ajustes.teclas) !== JSON.stringify(estado.ajustes.teclas) || nuevo.ajustes.permisos.copiar !== estado.ajustes.permisos.copiar || nuevo.ajustes.permisos.portapapeles !== estado.ajustes.permisos.portapapeles;
   // El panel lo gobierna este proceso: un guardado en camino no puede volver a mostrarlo ni moverlo.
   nuevo.ajustes.paneles = estado.ajustes.paneles;
   estado = conNombres(nuevo);
@@ -271,7 +307,7 @@ atender('exportar', async (nombre, texto) => {
 let artes: Set<string> | null = null, pedirImagen: ReturnType<typeof almacen> | null = null;
 atender('imagen', arte => {
   const c = DATOS.catalogo;
-  artes ??= new Set([...c.bases.map(b => b.arte), ...c.unicos.map(u => u.arte), ...Object.values(c.gemas)].filter(x => x !== null));
+  artes ??= new Set([...c.bases.map(b => b.arte), ...c.unicos.map(u => u.arte), ...Object.values(c.gemas), ...(c.runas ?? []).map(r => r.arte)].filter(x => x !== null));
   pedirImagen ??= almacen(path.join(dirDatos(), 'imagenes'), x => artes!.has(x));
   return puede('imagenes') ? pedirImagen(String(arte), !process.env.VIGIA_SIN_DESCARGAS) : null;
 });

@@ -12,10 +12,16 @@ export interface ArchivoAbierto { nombre: string; texto: string }
 export interface Leido { nombre: string; base: string | null; hora: string; v: Veredicto; nota?: { nivel: Nivel; frase: string } }
 /** pide: lo que lleva la búsqueda preparada. precio: el último guardado, solo para únicos. null si no se puede buscar. */
 export interface EnMercado { nombre: string; hora: string; pide: string[]; bastan: number | null; precio: { texto: string; fecha: string } | null; fallo: string | null }
+/** Un mensaje corto: guardado, nada bajo el ratón… */
+export interface AvisoPanel { titulo: string; texto: string; hora: string; bien: boolean }
+/** Con qué tecla se ha leído un objeto y, por tanto, dónde se enseña en la ventana. */
+export type Lectura = 'valorar' | 'mercado' | 'guardar';
 export interface VistaPanel {
   que: NombrePanel;
   accion: { titulo: string; corto: string; cuanto: Cuanto[] } | null;
-  leido: Leido | null; mercado: EnMercado | null;
+  leido: Leido | null; mercado: EnMercado | null; aviso: AvisoPanel | null;
+  /** Basta una tecla, sin copiar antes. */
+  copia: boolean;
   movible: boolean; opacidad: number; teclas: Teclas;
 }
 /** fallo: la última vez no se pudo bajar todo y se usa lo que había. */
@@ -24,7 +30,7 @@ export interface DatosDelDia { precios: Precios | null; recomendados: Recomendad
 export interface EstadoDelFiltro { origen: Origen | null; estado: 'falta' | 'al-dia' | 'cambia' | 'ajeno'; error: string | null }
 /** archivo: el registro que se lee; null si no se encuentra o no hay permiso. */
 export interface EnJuego extends Juego { archivo: string | null }
-export interface Arranque { enJuego: EnJuego; estado: string | null; aviso: string | null; version: string; teclasFallidas: string[]; imagenes: Record<string, string>; datos: DatosDelDia }
+export interface Arranque { /** Este ordenador puede copiar el objeto con una sola tecla. */ puedeCopiar: boolean; enJuego: EnJuego; estado: string | null; aviso: string | null; version: string; teclasFallidas: string[]; imagenes: Record<string, string>; datos: DatosDelDia }
 export interface Puente {
   arrancar(): Promise<Arranque>;
   guardar(estado: Estado): Promise<{ teclasFallidas: string[]; error: string | null }>;
@@ -50,7 +56,7 @@ export interface Puente {
   /** Se ha cambiado el programa por otra versión mientras estaba abierto. */
   alCambiarVersion(f: () => void): void;
   alCambiarDatos(f: (d: DatosDelDia) => void): void;
-  alLeerObjeto(f: (texto: string) => void): void;
+  alLeerObjeto(f: (texto: string, con: Lectura) => void): void;
   alCambiarPanel(f: (p: Paneles) => void): void;
 }
 export interface PuentePanel { alPintar(f: (v: VistaPanel) => void): void; listo(): void; alto(px: number): void; arrastrar(fase: 'coge' | 'mueve' | 'suelta'): void; dejar(): void }

@@ -8,8 +8,8 @@ import type { EnJuego } from '../principal/contrato.ts';
 import type { Contexto } from './comunes.tsx';
 import { Icono, Titulo } from './visual.tsx';
 
-const ICONO: Record<Permiso, string> = { portapapeles: 'probar', registro: 'nivel', precios: 'guia', imagenes: 'alijo', filtro: 'bolsa' };
-const NUNCA = ['Enviar tus datos, tu personaje o tu alijo a internet.', 'Entrar en tu cuenta de Path of Exile o pedirte la contraseña.', 'Pulsar teclas en el juego ni modificar el juego.', 'Guardar o enseñar el chat.'];
+const ICONO: Record<Permiso, string> = { portapapeles: 'probar', copiar: 'teclado', registro: 'nivel', precios: 'guia', imagenes: 'alijo', filtro: 'bolsa' };
+const NUNCA = ['Enviar tus datos, tu personaje o tu alijo a internet.', 'Entrar en tu cuenta de Path of Exile o pedirte la contraseña.', 'Jugar por ti, modificar el juego o enviarle algo más que esa copia.', 'Guardar o enseñar el chat.'];
 
 function Uno({ id, si, poner, children }: { id: Permiso; si: boolean; poner(x: boolean): void; children?: ComponentChildren }) {
   const x = PERMISOS.find(y => y.id === id)!;

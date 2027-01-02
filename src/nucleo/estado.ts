@@ -7,13 +7,20 @@ import { abrirFiltro, filtroInicial, type EstadoFiltro } from './filtro.ts';
 import { leerPermisos, type Permisos } from './permisos.ts';
 import { CATEGORIAS, REGLAS, type Categoria, type Reglas } from './reglas.ts';
 
-export interface Teclas { valorar: string; panel: string; mover: string; mercado: string; siguiente: string }
+export interface Teclas { valorar: string; mercado: string; siguiente: string; quitar: string; guardar: string; web: string; mover: string }
 /** Los dos recuadros sobre el juego: el del objeto que lees y el de lo que toca hacer. `pos` null: su sitio de siempre. */
 export type NombrePanel = 'objeto' | 'siguiente';
 export type Paneles = Record<NombrePanel, { visible: boolean; pos: { x: number; y: number } | null }>;
 export interface Ajustes { teclas: Teclas; reglas: Reglas; /** Segundos hasta que el panel del objeto se quita solo; 0, nunca. */ segundos: number; opacidad: number; paneles: Paneles; permisos: Permisos; /** Dónde está el registro del juego, si no está en el sitio habitual. */ registro: string | null }
 export interface Estado { formato: 'vigia-estado'; v: 1; personaje: Personaje | null; etapas: Etapa[]; etapaId: string | null; ajustes: Ajustes; bis: BisVisto | null; avisosBis: CambioBis[]; filtro: EstadoFiltro }
-export const TECLAS: Teclas = { valorar: 'F6', panel: 'F7', mover: 'F8', mercado: 'F9', siguiente: 'F10' };
+export const TECLAS: Teclas = { valorar: 'F6', mercado: 'F7', siguiente: 'F8', quitar: 'F9', guardar: 'F5', web: 'Shift+F7', mover: 'F10' };
+/** Las de la 0.13. Quien no las cambió pasa a las nuevas; lo que cambió se respeta si no choca con otra. */
+const TECLAS_13: Partial<Teclas> = { valorar: 'F6', mover: 'F8', mercado: 'F9', siguiente: 'F10' };
+function leerTeclas(t: Record<string, unknown>): Teclas {
+  const r = { ...TECLAS }, viejas = typeof t.quitar !== 'string';
+  for (const k of Object.keys(TECLAS) as (keyof Teclas)[]) { const x = t[k]; if (typeof x === 'string' && /^[\w+]{1,40}$/.test(x) && !(viejas && x === TECLAS_13[k])) r[k] = x; }
+  return new Set(Object.values(r)).size === Object.keys(r).length ? r : { ...TECLAS };
+}
 export const estadoInicial = (): Estado => ({ formato: 'vigia-estado', v: 1, personaje: null, etapas: [], etapaId: null, bis: null, avisosBis: [], filtro: filtroInicial(),
   ajustes: { teclas: { ...TECLAS }, reglas: structuredClone(REGLAS), segundos: 0, opacidad: 0.92, paneles: { objeto: { visible: false, pos: null }, siguiente: { visible: true, pos: null } }, permisos: {}, registro: null } });
 
@@ -38,7 +45,7 @@ export function abrirEstado(json: string): Estado {
   e.etapaId = typeof r.etapaId === 'string' ? r.etapaId : null;
   e.filtro = abrirFiltro(r.filtro);
   const a = dic(r.ajustes), t = dic(a.teclas), g = dic(a.reglas);
-  for (const k of Object.keys(TECLAS) as (keyof Teclas)[]) if (typeof t[k] === 'string' && /^[\w+]{1,40}$/.test(t[k])) e.ajustes.teclas[k] = t[k];
+  e.ajustes.teclas = leerTeclas(t);
   e.ajustes.segundos = a.paneles ? entre(a.segundos, 0, 120, 0) : 0; e.ajustes.opacidad = entre(a.opacidad, 0.4, 1, 0.92);
   // Hasta la 0.12 había un solo panel, que es el de lo siguiente.
   const ps = dic(a.paneles);
