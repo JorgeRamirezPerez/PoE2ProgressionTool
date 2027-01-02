@@ -4,6 +4,8 @@ Formato de [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y [versio
 
 ## [Sin publicar]
 
+## 0.12.0 - 2027-01-02
+
 ### Añadido
 
 - Filtro de botín: parte del filtro de NeverSink que sigues en el juego, resalta lo raro de tu build, atenúa las armas raras que no usas y oculta lo blanco y azul que no te sirve.
