@@ -8,16 +8,17 @@ import { Icono, ICONO_CATEGORIA, Mini, Titulo } from './visual.tsx';
 import { Gemas } from './gemas.tsx';
 import { Arbol } from './arbol.tsx';
 
-const CABECERA = { mejoras: ['mejoras', 'Qué mejorar'], gemas: ['gemas', 'Gemas y habilidades'], arbol: ['arbol', 'Árbol de pasivas'] } as const;
+/** Para mirar otra etapa de la guía. Va en la cabecera de las pantallas que la usan. */
+export function SelectorEtapa({ ctx }: { ctx: Contexto }) {
+  if (!ctx.etapa) return null;
+  return <label class="fila peq guia" data-info="Etapa de la guía|La guía cambia según tu nivel. La app elige sola la que te toca; cámbiala si quieres mirar otra.">Etapa de la guía
+        <select value={ctx.estado.etapaId ?? ''} onChange={e => { const v = e.currentTarget.value; ctx.cambiar(x => ({ ...x, etapaId: v || null })); }}>
+          <option value="">La de mi nivel</option>{ctx.estado.etapas.map(x => <option key={x.id} value={x.id}>{x.nombre}</option>)}
+        </select></label>;
+}
 export function MiBuild({ ctx, sub, importar }: { ctx: Contexto; sub: 'mejoras' | 'gemas' | 'arbol'; importar(): void }) {
-  const { estado, etapa } = ctx;
-  if (!etapa) return <div class="inicio"><h1>Falta la build</h1><p>Importa los archivos .build de la guía. Puedes elegir todas las etapas a la vez; la app usará la de tu nivel.</p><div><button class="fuerte" onClick={importar}>Importar la build</button></div></div>;
+  if (!ctx.etapa) return <div class="inicio panel"><h1>Falta la build</h1><p>Importa los archivos .build de la guía. Puedes elegir todas las etapas a la vez; la app usará la de tu nivel.</p><div><button class="fuerte" onClick={importar}>Importar la build</button></div></div>;
   return <>
-    <div class="fila"><div class="hueco"><Titulo i={CABECERA[sub][0]}>{CABECERA[sub][1]}</Titulo></div>
-      <label class="fila peq guia" data-info="Etapa de la guía|La guía cambia según tu nivel. La app elige sola la que te toca; cámbiala si quieres mirar otra."><Icono n="guia" t={18} />Etapa de la guía
-        <select value={estado.etapaId ?? ''} onChange={e => { const v = e.currentTarget.value; ctx.cambiar(x => ({ ...x, etapaId: v || null })); }}>
-          <option value="">La de mi nivel</option>{estado.etapas.map(x => <option key={x.id} value={x.id}>{x.nombre}</option>)}
-        </select></label></div>
     {sub === 'mejoras' ? <Equipo ctx={ctx} /> : sub === 'gemas' ? <Gemas ctx={ctx} /> : <Arbol ctx={ctx} />}
   </>;
 }

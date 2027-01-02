@@ -1,10 +1,10 @@
 {
   "name": "vigia-poe2",
-  "productName": "Vigia",
-  "version": "0.8.0",
+  "productName": "POETA",
+  "version": "0.9.0",
   "private": true,
   "description": "Compara tu personaje de Path of Exile 2 con la build que sigues y explica qué mejorar. Herramienta no oficial.",
-  "author": "Vigía",
+  "author": "POETA",
   "type": "module",
   "main": "dist/main.cjs",
   "scripts": {
@@ -38,10 +38,11 @@
       "en-US"
     ],
     "win": {
+      "icon": "recursos/icono.ico",
       "signAndEditExecutable": false
     },
     "portable": {
-      "artifactName": "Vigia-${version}-portable.exe"
+      "artifactName": "POETA-${version}-portable.exe"
     }
   },
   "devDependencies": {

@@ -60,7 +60,7 @@ function Mejor({ ctx, c, t, fuerte, poner }: { ctx: Contexto; c: Conjunto; t: st
   const { p, etapa, img } = ctx, n = c.piezas.length;
   return <div class={`mejor ${fuerte ? 'primera' : ''}`}><div class="mejor-i">{c.piezas.map(x => { const k = mejorHueco(p, etapa, x.objeto, DATOS); return <span class="cosa-i" key={x.objeto.id}><Mini o={x.objeto} img={img} t={66} />{k?.x.nivel && <Letra n={k.x.nivel} duda={k.x.dudas.length > 0} t={21} />}</span>; })}</div>
     <div class="hueco"><b>{t}</b><span class="suave peq">{c.piezas.map(x => x.objeto.nombre).join(', ').replace(/, ([^,]*)$/, ' y $1')}</span><span class="cambia">{[[c.aguante, 'aguante'] as const, [c.dano ?? 0, 'daño'] as const].sort((a, b) => b[0] - a[0]).filter(([v]) => v).map(([v, que]) => <Cifra key={que} n={v} que={que} />)}</span></div>
-    <button class={fuerte ? 'fuerte' : ''} onClick={() => poner(c)}>{n === 1 ? 'Ya me lo he puesto' : n === 2 ? 'Ya me he puesto los dos' : `Ya me he puesto los ${n}`}</button></div>;
+    <button class={fuerte ? 'fuerte' : ''} onClick={() => poner(c)}>{n === 1 ? 'Ya lo llevo' : 'Ya los llevo'}</button></div>;
 }
 /** El objeto elegido: dónde está, qué cambia y qué hacer con él. */
 function Elegido({ ctx, x, editar }: { ctx: Contexto; x: Guardado; editar(): void }) {

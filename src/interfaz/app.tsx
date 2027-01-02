@@ -5,8 +5,8 @@ import { abrirEstado, conEtapas, estadoInicial, etapaActual, importarPersonaje, 
 import { leerBuild, type Etapa } from '../nucleo/build.ts';
 import { guardarObjeto, NOMBRE_RANURA, ranurasPara } from '../nucleo/personaje.ts';
 import { leerObjeto, separarObjetos } from '../nucleo/objetos.ts';
-import { Aviso, type Contexto, type ModoAlijo, type Pantalla, type Prueba } from './comunes.tsx';
-import { MiBuild } from './mibuild.tsx';
+import { Aviso, Cabecera, type Contexto, type ModoAlijo, type Pantalla, type Prueba } from './comunes.tsx';
+import { MiBuild, SelectorEtapa } from './mibuild.tsx';
 import { Probar } from './probar.tsx';
 import { Numeros } from './numeros.tsx';
 import { Alijo } from './alijo.tsx';
@@ -17,10 +17,13 @@ import { CATALOGO, DATOS } from './datos.ts';
 import type { DatosDelDia } from '../principal/contrato.ts';
 import { bisDe, cambiosBis } from '../nucleo/tiers.ts';
 import { buscarBase } from '../nucleo/catalogo.ts';
-import { Globo, Icono, type Imagen } from './visual.tsx';
+import { Globo, type Imagen } from './visual.tsx';
 
 const PANTALLAS: [Pantalla, string, string, string?][] = [['personaje', 'Mi personaje', 'Lo que llevas puesto y tus estadísticas.'], ['dano', 'Mi daño', 'De dónde sale tu daño y cuánto aporta cada cosa.'], ['mejoras', 'Qué mejorar', 'Qué cambiar primero, por qué y cuánto ganas.'], ['gemas', 'Gemas y habilidades', 'Tus habilidades y soportes frente a los de la guía.', 'Gemas'], ['arbol', 'Árbol', 'Qué pasivas tienes y cuál va después.'],
   ['probar', 'Probar un objeto', 'Copia un objeto del juego y mira si te mejora.', 'Probar'], ['alijo', 'Mi alijo', 'Lee tu alijo objeto a objeto y mira cuáles te sirven.', 'Alijo'], ['numeros', 'Mis números', 'Qué significa cada cifra de tu panel.', 'Números'], ['ajustes', 'Ajustes', 'Teclas, panel sobre el juego y tus datos.']];
+
+/** Las demás ponen su propia cabecera. */
+const TITULADAS: Pantalla[] = ['mejoras', 'gemas', 'arbol', 'probar', 'numeros', 'ajustes'];
 
 function App() {
   const [estado, setEstado] = useState<Estado | null>(null);
@@ -129,7 +132,7 @@ function App() {
   if (!estado) return null;
   const avisos = aviso.length > 0 && <Aviso mal><div class="fila"><div class="hueco">{aviso.map(a => <p key={a}>{a}</p>)}</div><button onClick={() => setAviso([])}>Cerrar</button></div></Aviso>;
   return <>
-    {!ctx ? <div class="cuerpo"><div class="inicio">
+    {!ctx ? <div class="cuerpo portada"><div class="inicio panel">
       <h1>Compara tu personaje con tu build</h1>
       <p>{MARCA} te dice qué cambiar primero, por qué y cuánto mejora.</p>
       <ol><li>Importa tu personaje (.json) y los archivos .build de la guía. Puedes elegirlos todos a la vez.</li>
@@ -141,12 +144,13 @@ function App() {
       <Legal /></div></div>
       : <div class="app">
         <header class="barra-app">
-          <div class="marca-app"><Icono n="precision" t={24} /><b>{MARCA}</b></div>
-          <nav>{PANTALLAS.map(([id, n, que, corto]) => <button key={id} aria-label={n} aria-current={pantalla === id ? 'page' : undefined} data-info={`${n}|${que}`} onClick={() => setPantalla(id)}><Icono n={id} t={19} /><span>{corto ?? n}</span></button>)}</nav>
+          <div class="marca-app"><img src="piezas/emblema-diablo.webp" alt="" /><b>{MARCA}</b></div>
+          <nav>{PANTALLAS.map(([id, n, que, corto]) => <button key={id} aria-label={n} aria-current={pantalla === id ? 'page' : undefined} data-info={`${n}|${que}`} onClick={() => setPantalla(id)}>{corto ?? n}</button>)}</nav>
           <label class="marca peq" data-info={`Panel sobre el juego|Muestra u oculta el recuadro que ves mientras juegas. También con ${estado.ajustes.teclas.panel}.`}><input type="checkbox" aria-label="Panel sobre el juego" checked={estado.ajustes.panelVisible} onChange={e => window.vigia.panel(e.currentTarget.checked)} /> <span>Panel</span></label>
-          <button class="importar fuerte" aria-label="Importar" onClick={importar} data-info="Importar|Añade tu personaje (.json) o las etapas de la guía (.build)."><Icono n="bolsa" t={17} /><span>Importar</span></button>
+          <button class="importar fuerte" aria-label="Importar" onClick={importar} data-info="Importar|Añade tu personaje (.json) o las etapas de la guía (.build).">Importar</button>
         </header>
-        <main class="cuerpo" ref={cuerpo}><div class="ancho">
+        <main class="cuerpo" ref={cuerpo}><div class={`ancho p-${pantalla}`}>
+          {TITULADAS.includes(pantalla) && <Cabecera sobre={`${ctx.p.nombre}, nivel ${ctx.p.nivel}`} t={PANTALLAS.find(x => x[0] === pantalla)![1]}><div class="lema"><p>{PANTALLAS.find(x => x[0] === pantalla)![2]}</p>{['mejoras', 'gemas', 'arbol'].includes(pantalla) && <SelectorEtapa ctx={ctx} />}</div></Cabecera>}
           {avisos}
           {estado.avisosBis.length > 0 && <Aviso><div class="fila"><div class="hueco"><b>Ha cambiado el BIS de tu nivel</b>{estado.avisosBis.map(c => <p key={c.ranura}>{NOMBRE_RANURA[c.ranura]}: {c.soloGrados ? `${c.ahora}, que ya puede salir mejor.` : `antes ${c.antes}; ahora ${c.ahora}.`}</p>)}</div><button onClick={() => cambiar(e => ({ ...e, avisosBis: [] }))}>Entendido</button></div></Aviso>}
           {teclas.length > 0 && <Aviso mal>Otro programa ya usa estas teclas: {teclas.join(', ')}. <button class="enlace" onClick={() => setPantalla('ajustes')}>Elegir otras</button></Aviso>}
@@ -159,5 +163,5 @@ function App() {
     {tostada && <div class="tostada" role="status"><span>{tostada.texto}</span>{tostada.volver && <button onClick={() => { const v = tostada.volver!, a = estado.ajustes; setEstado({ ...v, ajustes: { ...v.ajustes, panelVisible: a.panelVisible, panelPos: a.panelPos } }); setTostada(null); }}>Deshacer</button>}</div>}
   </>;
 }
-const Legal = () => <p class="suave peq">Herramienta no oficial. This product isn't affiliated with or endorsed by Grinding Gear Games in any way. Iconos de Lorc, Delapouite y otros autores de game-icons.net (CC BY 3.0). Letras Marcellus SC y Source Sans 3 (OFL).</p>;
+const Legal = () => <p class="suave peq">Herramienta no oficial. This product isn't affiliated with or endorsed by Grinding Gear Games in any way. Iconos de Lorc, Delapouite y otros autores de game-icons.net (CC BY 3.0). Letras Cinzel, Alegreya y Alegreya Sans (OFL).</p>;
 render(<App />, document.getElementById('raiz')!);

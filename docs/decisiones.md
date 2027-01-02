@@ -58,7 +58,7 @@ En Linux la misma prueba pasa en Ubuntu 24.04 y falla en la imagen Ubuntu 26.04 
 
 ## Precios del día (0.5.1)
 
-- GitHub baja los precios una vez al día y los deja en la rama `datos`. Vigía los recoge al abrirse, así no hace falta tener el ordenador encendido.
+- GitHub baja los precios una vez al día y los deja en la rama `datos`. La app los recoge al abrirse, así no hace falta tener el ordenador encendido.
 - Solo se piden dos direcciones fijas, desde el proceso principal, sin redirecciones, con 10 segundos de espera y 2 MB como máximo. Las ventanas siguen sin poder conectarse.
 - El archivo se comprueba antes de usarlo y solo vale si es más nuevo. Si falla, se usa la última copia buena y, si no hay, la incluida.
 - Con más de dos días se avisa de que los precios pueden haber cambiado.

@@ -8,7 +8,11 @@ import type { Nivel } from '../nucleo/tiers.ts';
 import type { Categoria } from '../nucleo/reglas.ts';
 
 const ICONOS: Record<string, string> = crudo;
+/** Iconos dibujados del tema. Por debajo de 18 px no se distinguen y se usa el símbolo liso. */
+const RELICARIO: Record<string, string> = { fuego: 'fuego', hielo: 'hielo', rayo: 'rayo', caos: 'caos', daga: 'daga', arma: 'daga', fisico: 'daga', dagas: 'dagas', dano: 'dagas', escudo: 'escudo', armadura: 'escudo', bloqueo: 'escudo', vida: 'corazon', regenerar: 'corazon', absorber: 'colmillos', mana: 'gota', sangre: 'sangre', velocidad: 'reloj', reloj: 'reloj', recarga: 'reloj', gema: 'gema', gemas: 'gema', joya: 'gema', anillo: 'anillo', guia: 'rollo', numeros: 'rollo', orden: 'rollo', mover: 'ala', evasion: 'ala', nivel: 'corona', mejoras: 'corona' };
 export function Icono({ n, t = 20, c = '' }: { n: string; t?: number; c?: string }) {
+  const r = t >= 18 && RELICARIO[n], w = Math.round(t * 1.2);
+  if (r) return <img class="ico" src={`relicario/${r}.webp`} width={w} height={w} alt="" />;
   return <svg class={`ico ${c}`} width={t} height={t} viewBox="0 0 512 512" aria-hidden="true"><path fill="currentColor" d={ICONOS[n] ?? ICONOS.objeto!} /></svg>;
 }
 
@@ -40,7 +44,7 @@ export const iconoGema = (n: string): string => GEMAS.find(([r]) => r.test(n))?.
 export const Gema = ({ n, src, t }: { n: string; src: string | null; t: number }) => src ? <img class="gema-img" src={src} alt="" width={t} height={t} /> : <Icono n={iconoGema(n)} t={Math.round(t * 0.7)} />;
 
 /** La letra del nivel. Con «?», falta un dato y puede valer más o menos. */
-export const Letra = ({ n, duda, t = 30 }: { n: Nivel | null; duda?: boolean; t?: number }) => <span class={`letra l-${n ?? 'nada'}`} style={{ minWidth: `${t}px`, height: `${t}px`, fontSize: `${Math.round(t * (n === 'BIS' ? 0.46 : 0.56))}px` }} aria-label={n ? `Tier ${n}${duda ? ', con un dato sin calcular' : ''}` : 'Sin puntuar'}>{n ?? '·'}{duda && n && <sup>?</sup>}</span>;
+export const Letra = ({ n, duda, t = 30 }: { n: Nivel | null; duda?: boolean; t?: number }) => <span class={`letra l-${n ?? 'nada'}`} style={{ width: `${t}px` }} role="img" aria-label={n ? `Tier ${n}${duda ? ', con un dato sin calcular' : ''}` : 'Sin puntuar'}>{n ? <img src={`piezas/letra-${n}.webp`} alt="" /> : '·'}{duda && n && <sup>?</sup>}</span>;
 
 // ---------- Objetos ----------
 export type Imagen = (o: Objeto | null | undefined) => string | null;

@@ -4,7 +4,16 @@ Formato de [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y [versio
 
 ## [Sin publicar]
 
-- Nombre y temas, en curso.
+- Iconos de los soportes, por hacer.
+
+## 0.9.0 - 2027-01-02
+
+### Cambiado
+
+- La app pasa a llamarse POETA, Path of Exile Tool Analysis. La carpeta de datos no cambia, así que nada de lo guardado se pierde.
+- Aspecto nuevo en todas las pantallas: biblioteca en sombras, marcos y botones labrados, letras de tier en relieve e iconos pintados.
+- Mi personaje en tres columnas: tu equipo, el inventario como en el juego y la pieza elegida.
+- El selector de etapa de la guía está en la cabecera de las pantallas que lo usan.
 
 ## 0.8.0 - 2027-01-02
 

@@ -31,4 +31,4 @@ jobs:
       - run: npm run humo
       - run: npm run windows
       - uses: actions/upload-artifact@v4
-        with: { name: Vigia-Windows, path: salida/*.exe, retention-days: 30 }
+        with: { name: POETA-Windows, path: salida/*.exe, retention-days: 30 }

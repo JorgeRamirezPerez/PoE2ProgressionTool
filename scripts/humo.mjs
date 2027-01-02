@@ -28,18 +28,18 @@ try {
   await foto(w, '0-inicio');
   await app.evaluate(({ dialog }, f) => { dialog.showOpenDialog = async () => ({ canceled: false, filePaths: f }); }, archivos);
   await w.getByRole('button', { name: 'Importar archivos' }).click();
-  await w.getByText('Cómo está tu equipo').waitFor();
+  await w.getByText('Tu equipo').waitFor();
   assert.ok(await w.locator('.equipo-l button').count() > 2); assert.ok(await w.locator('.mejora').count() > 0);
   await foto(w, '1-personaje');
   await w.getByRole('button', { name: /^Casco/ }).last().hover(); await w.locator('.globo-app .objeto').waitFor(); await foto(w, '1b-ficha');
   await w.getByRole('button', { name: /^Casco/ }).last().click(); await w.getByRole('button', { name: 'Ver ficha' }).click(); await w.locator('.tarjeta .objeto').waitFor(); await w.mouse.move(5, 5); await foto(w, '1c-pieza');
   // Los tiers de un hueco: el BIS primero, la tuya dentro y, al pulsar una, qué cambia y por qué.
-  await w.getByRole('button', { name: /^Anillo derecho/ }).last().click(); assert.ok(await w.locator('.carta').count() > 1); assert.equal(await w.locator('.tier-l').first().textContent(), 'BIS'); assert.equal(await w.locator('.carta.puesta-op').count(), 1);
+  await w.getByRole('button', { name: /^Anillo derecho/ }).last().click(); assert.ok(await w.locator('.carta').count() > 1); assert.equal(await w.locator('.tier-l').first().getAttribute('aria-label'), 'Tier BIS'); assert.equal(await w.locator('.carta.puesta-op').count(), 1);
   await w.getByRole('button', { name: 'En mi alijo' }).click(); await w.getByRole('button', { name: 'Todos', exact: true }).click();
   await w.locator('.carta').first().click(); await w.locator('.detalle-t .motivo').first().waitFor(); assert.equal(await w.locator('.tabla-est').count(), 0);
   await w.getByRole('button', { name: /Ver el detalle completo/ }).click(); await w.locator('.tabla-est').waitFor(); await foto(w, '1a-detalle');
   // La vista avanzada compara la tuya con cada paso.
-  await w.getByRole('button', { name: 'Avanzada' }).click(); await w.locator('.compara tbody tr').first().waitFor(); assert.ok(await w.locator('.compara thead th').count() > 2); await w.locator('.encaja .motivo').first().waitFor(); await foto(w, '1e-avanzada');
+  await w.getByRole('button', { name: 'Avanzada' }).click(); await w.locator('.compara tbody tr').first().waitFor(); assert.ok(await w.locator('.compara thead th').count() > 2); await w.locator('.avanzada .motivo').first().waitFor(); await foto(w, '1e-avanzada');
   await w.getByRole('button', { name: 'Sencilla' }).click();
   await w.getByRole('button', { name: 'Cambiar pieza' }).click(); await w.getByRole('tab', { name: 'Hacerla a mano' }).click();
   await w.getByLabel('Base', { exact: true }).fill('Topaz Ring'); await w.getByRole('button', { name: 'Raro', exact: true }).click(); await w.getByLabel('Añadir prefijo').selectOption({ label: '+# a la vida máxima' });
@@ -49,7 +49,7 @@ try {
   await w.getByRole('button', { name: 'Mi personaje' }).click();
   await w.locator('.mejora').first().click(); await w.locator('.ficha').waitFor(); await foto(w, '1d-mejoras');
   // En una ventana estrecha el menú solo enseña iconos, pero cada botón conserva su nombre.
-  await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().find(x => x.getTitle() === 'Vigía').setContentSize(1000, 720)); await w.waitForTimeout(300);
+  await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().find(x => x.getTitle() === 'POETA').setContentSize(1000, 720)); await w.waitForTimeout(300);
   await w.getByRole('button', { name: 'Gemas y habilidades' }).click(); await foto(w, '2-gemas');
   await w.getByRole('button', { name: 'Árbol', exact: true }).click(); await w.waitForTimeout(400); await foto(w, '3-arbol');
   if (personaje) {
@@ -86,11 +86,11 @@ try {
     await pulsar('F6');
     await panel.getByText('Lazo de prueba').waitFor(); await foto(panel, '7-panel-veredicto');
     assert.equal(await foco(), antes, 'el panel no debe cambiar el foco');
-    const visible = () => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().find(x => x.getTitle() === 'Vigía: panel').isVisible());
+    const visible = () => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().find(x => x.getTitle() === 'POETA: panel').isVisible());
     // Un guardado de la ventana en camino no debe volver a mostrar el panel.
     await w.getByRole('button', { name: 'Ajustes', exact: true }).click();
     await w.getByRole('button', { name: 'Subir Detalles' }).click();
-    await app.evaluate(({ BrowserWindow }) => { globalThis.eventos = []; const t = Date.now(), x = BrowserWindow.getAllWindows().find(v => v.getTitle() === 'Vigía: panel'); for (const e of ['show', 'hide']) x.on(e, () => globalThis.eventos.push(`${e} ${Date.now() - t} ms`)); });
+    await app.evaluate(({ BrowserWindow }) => { globalThis.eventos = []; const t = Date.now(), x = BrowserWindow.getAllWindows().find(v => v.getTitle() === 'POETA: panel'); for (const e of ['show', 'hide']) x.on(e, () => globalThis.eventos.push(`${e} ${Date.now() - t} ms`)); });
     for (const quiere of [false, true]) {
       await pulsar('F7');
       for (let i = 0; i < 30 && await visible() !== quiere; i++) await w.waitForTimeout(100);
@@ -109,17 +109,26 @@ try {
   assert.ok(Object.values(guardado.personaje.objetos).some(o => o.nombre === 'Anillo de topacio'));
   await app.close();
   ({ app, w, panel } = await abrir());
-  await w.getByText('Cómo está tu equipo').waitFor(); // los cambios siguen tras reiniciar
-  if (capturas) for (const [a, h] of [[1366, 768], [960, 700]]) { await app.evaluate(({ BrowserWindow }, t) => BrowserWindow.getAllWindows().find(x => x.getTitle() === 'Vigía').setContentSize(t[0], t[1]), [a, h]); await w.waitForTimeout(300); await foto(w, `9-equipo-${a}`); }
+  await w.getByText('Tu equipo').waitFor(); // los cambios siguen tras reiniciar
+  if (capturas) for (const [a, h] of [[1366, 768], [960, 700]]) { await app.evaluate(({ BrowserWindow }, t) => BrowserWindow.getAllWindows().find(x => x.getTitle() === 'POETA').setContentSize(t[0], t[1]), [a, h]); await w.waitForTimeout(300); await foto(w, `9-equipo-${a}`); }
   await app.close();
   // Con una carpeta «perfil», la primera vez se abre con el personaje y la build puestos.
   const perfil = path.join(datos, 'perfil'); await mkdir(path.join(perfil, 'imagenes'), { recursive: true });
   await writeFile(path.join(perfil, 'personaje.json'), JSON.stringify(ejemplo())); await writeFile(path.join(perfil, 'prueba.build'), BUILD);
   await writeFile(path.join(perfil, 'imagenes', 'casco.png'), Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64'));
   ({ app, w, panel } = await abrir({ VIGIA_DATOS: path.join(datos, 'nuevo'), VIGIA_PERFIL: perfil }));
-  await w.getByText('Cómo está tu equipo').waitFor();
+  await w.getByText('Tu equipo').waitFor();
   assert.equal(await w.getByRole('heading', { level: 1 }).textContent(), 'Ejemplo');
-  assert.equal(await w.locator('.hueco-obj img').count(), 1);
+  assert.equal(await w.locator('.hueco-obj img[src^="data:"]').count(), 1);
+  await app.close();
+  // Quien viene de una versión con el nombre anterior encuentra lo suyo: la carpeta de datos no cambia. En Windows esa carpeta es la real, así que solo se prueba en Linux.
+  if (process.platform === 'linux') {
+    const casa = path.join(datos, 'casa'); await mkdir(path.join(casa, 'Vigia'), { recursive: true });
+    await writeFile(path.join(casa, 'Vigia', 'vigia.json'), JSON.stringify({ ...guardado, personaje: { ...guardado.personaje, nombre: 'Veterano' } }));
+    ({ app, w, panel } = await abrir({ VIGIA_DATOS: undefined, XDG_CONFIG_HOME: casa }));
+    await w.getByRole('heading', { level: 1, name: 'Veterano' }).waitFor();
+    assert.equal(await app.evaluate(({ app: a }) => a.getPath('userData')), path.join(casa, 'Vigia'));
+  }
   assert.deepEqual(errores, []);
   console.log('Prueba de humo correcta.');
 } finally { await app.close().catch(() => {}); await rm(datos, { recursive: true, force: true }); }

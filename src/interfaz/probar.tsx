@@ -11,7 +11,7 @@ export function Probar({ ctx, abrir }: { ctx: Contexto; abrir(t: string): void }
   const [texto, setTexto] = useState(''), [filtro, setFiltro] = useState('');
   const guardados = useMemo(() => Object.values(p.objetos).filter(o => ranurasPara(o.clase).length && o.clase !== 'flask' && o.clase !== 'charm' && `${o.nombre} ${o.base ?? ''} ${o.mods.map(m => m.texto).join(' ')}`.toLowerCase().includes(filtro.toLowerCase())), [p.objetos, filtro]);
   return <div class="dos">
-    <section class="pila">
+    <section class="tarjeta pila">
       <Titulo i="probar">Elige un objeto</Titulo>
       <ol class="pasos"><li><Icono n="precision" t={24} /><span>Pon el cursor sobre el objeto</span></li><li><Tecla>Ctrl+C</Tecla><span>Cópialo</span></li><li><Tecla>{estado.ajustes.teclas.valorar}</Tecla><span>Mira el veredicto</span></li></ol>
       <textarea rows={5} placeholder="O pega aquí el texto copiado del juego" value={texto} onInput={e => setTexto(e.currentTarget.value)} />
@@ -20,7 +20,7 @@ export function Probar({ ctx, abrir }: { ctx: Contexto; abrir(t: string): void }
       <input placeholder="Filtrar por nombre o propiedad" value={filtro} onInput={e => setFiltro(e.currentTarget.value)} />
       <div class="lista">{guardados.map(o => { const r = RANURAS.find(x => p.equipo[x] === o.id); return <button key={o.id} aria-pressed={prueba?.objeto?.id === o.id} onClick={() => ctx.probar({ objeto: o, equipo: null, titulo: o.nombre })}><Mini o={o} img={ctx.img} t={42} /><span><Nombre o={o} /><br /><span class="suave peq">{r ? `puesto: ${NOMBRE_RANURA[r].toLowerCase()}` : o.donde ?? ''}</span></span></button>; })}{!guardados.length && <p class="suave">Nada con ese texto.</p>}</div>
     </section>
-    <section>{!prueba ? <div class="vacio"><Icono n="probar" t={64} /><p>Aquí verás si el objeto te mejora, con el antes y el después.</p></div> : prueba.equipo ? <Conjunto ctx={ctx} /> : <Resultado ctx={ctx} key={prueba.objeto!.huella + prueba.objeto!.id} />}</section>
+    <section class="tarjeta">{!prueba ? <div class="vacio"><Icono n="probar" t={64} /><p>Aquí verás si el objeto te mejora, con el antes y el después.</p></div> : prueba.equipo ? <Conjunto ctx={ctx} /> : <Resultado ctx={ctx} key={prueba.objeto!.huella + prueba.objeto!.id} />}</section>
   </div>;
 }
 function Conjunto({ ctx }: { ctx: Contexto }) {

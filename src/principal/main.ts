@@ -1,6 +1,6 @@
 // Proceso principal: ventana, panel sobre el juego, teclas y archivo de datos.
 // Normas de GGG: se lee el portapapeles una vez por pulsación y no se envía nada al juego.
-import { MARCA } from '../marca.ts';
+import { CARPETA_DATOS, MARCA } from '../marca.ts';
 import { app, BrowserWindow, clipboard, dialog, globalShortcut, ipcMain, Menu, screen, shell, type IpcMainInvokeEvent } from 'electron';
 import { copyFile, mkdir, open, readdir, readFile, rename, stat } from 'node:fs/promises';
 import path from 'node:path';
@@ -29,7 +29,7 @@ for (const x of ['disable-component-update', 'disable-background-networking']) a
 // Los datos del día los baja este proceso aparte, en diarios.ts.
 app.commandLine.appendSwitch('host-resolver-rules', 'MAP * ~NOTFOUND');
 app.commandLine.appendSwitch('no-proxy-server');
-if (process.env.VIGIA_DATOS) app.setPath('userData', process.env.VIGIA_DATOS);
+app.setPath('userData', process.env.VIGIA_DATOS ?? path.join(app.getPath('appData'), CARPETA_DATOS));
 const archivo = () => path.join(app.getPath('userData'), 'vigia.json');
 const aqui = (f: string) => path.join(import.meta.dirname ?? __dirname, f);
 let ventana: BrowserWindow | null = null, panel: BrowserWindow | null = null;
@@ -104,7 +104,8 @@ function proteger(w: BrowserWindow) {
   w.webContents.on('will-navigate', e => e.preventDefault());
 }
 function crearVentana() {
-  ventana = new BrowserWindow({ width: 1360, height: 860, minWidth: 940, minHeight: 600, backgroundColor: '#0d0d0e', title: `${MARCA}`, show: false, webPreferences: { ...WEB, preload: aqui('preload.cjs') } });
+  const zona = screen.getPrimaryDisplay().workArea;
+  ventana = new BrowserWindow({ width: Math.min(1620, zona.width), height: Math.min(980, zona.height), minWidth: 940, minHeight: 600, backgroundColor: '#080706', icon: aqui(process.platform === 'win32' ? 'icono.ico' : 'piezas/icono.png'), title: `${MARCA}`, show: false, webPreferences: { ...WEB, preload: aqui('preload.cjs') } });
   proteger(ventana);
   ventana.once('ready-to-show', () => ventana?.show());
   ventana.on('closed', () => { ventana = null; app.quit(); });

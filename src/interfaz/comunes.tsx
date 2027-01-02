@@ -33,6 +33,8 @@ const SIGNO: Record<EstadoLinea, [string, string, string]> = { cumple: ['✓', '
 /** Cada propiedad de la guía con su barra: lo que tienes sobre lo que pide. */
 export const LineasGuia = ({ f }: { f: FilaPieza }) => <div class="lineas">{f.lineas.map(l => { const [s, c, t] = SIGNO[l.estado], i = l.claves[0] ? iconoClave(l.claves[0]) : iconoTexto(l.texto); return <div key={l.texto} title={l.texto}>
   <Icono n={i} t={18} c={`c-${i}`} /><span>{l.etiqueta}</span><span class="num peq">{l.estado === 'sin-leer' ? '' : <><b>{l.tuyo}</b> <span class="guia">/ {l.pide}</span></>}</span><span class={`signo ${c}`} aria-label={t} title={t}>{s}</span>{l.estado !== 'sin-leer' && <Barra v={l.proporcion} max={1} c={c} />}</div>; })}</div>;
+/** Cabecera de una pantalla, sobre la escena. Los botones van a la derecha. */
+export const Cabecera = ({ sobre, t, children }: { sobre?: ComponentChildren; t: string; children?: ComponentChildren }) => <header class="quien"><div>{sobre && <span class="suave">{sobre}</span>}<h1>{t}</h1></div><span class="hueco" />{children}</header>;
 export const Nombre = ({ o }: { o: Objeto }) => <span class={`rareza-${o.rareza ?? 'normal'}`}>{o.nombre}</span>;
 export const Aviso = ({ children, mal }: { children: ComponentChildren; mal?: boolean }) => <div class={`aviso ${mal ? 'mal' : ''}`}><Icono n="aviso" t={18} /><div>{children}</div></div>;
 export const hoy = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };

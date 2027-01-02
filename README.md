@@ -1,4 +1,4 @@
-# Vigía para Path of Exile 2
+# POETA, Path of Exile Tool Analysis
 
 Compara tu personaje con la build que sigues y te dice qué cambiar primero, por qué y cuánto mejora. Es una app de Windows con una ventana completa, pensada para la segunda pantalla, y un panel pequeño sobre el juego.
 
@@ -21,14 +21,14 @@ Todavía no lee capturas ni filtros. No hay precios de objetos raros porque ning
 
 ## Usarla
 
-1. Abre `Vigia.exe`. Windows puede avisar de que el programa no está firmado.
+1. Abre `POETA.exe`. Windows puede avisar de que el programa no está firmado.
 2. Pulsa **Importar archivos** y elige tu personaje (`.json`) y los `.build` de la guía, todos a la vez.
 3. Pon el juego en ventana sin bordes.
 4. Cursor sobre un objeto, cópialo con Ctrl+C y pulsa **F6**. **F7** muestra u oculta el panel y **F8** permite moverlo. Se cambian en Ajustes.
 
 ## Abrirla con un perfil ya cargado
 
-Crea una carpeta `perfil` junto a `Vigia.exe`. Solo se usa para lo que falte: nunca pisa lo que ya tengas guardado.
+Crea una carpeta `perfil` junto a `POETA.exe`. Solo se usa para lo que falte: nunca pisa lo que ya tengas guardado.
 
 ```
 perfil/
