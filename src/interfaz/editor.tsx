@@ -1,4 +1,5 @@
 // Cambiar una pieza: copiada del juego, del alijo o hecha a mano, con lo que suma cada propiedad.
+import { BotonCopiado } from './permisos.tsx';
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import { INVENTADA, NOMBRE_RANURA, RANURAS, type Personaje, type Ranura } from '../nucleo/personaje.ts';
 import { traducir } from '../nucleo/traducir.ts';
@@ -45,7 +46,7 @@ export function Editor({ ctx, r, de, poner, cerrar }: { ctx: Contexto; r: Ranura
     <div class="editor-z"><div class="pila">
       {modo === 'copiar' && <section class="tarjeta pila"><p>En el juego, pon el cursor sobre la pieza y pulsa Ctrl+Alt+C, que copia también los grados. Ctrl+C también sirve.</p>
         <textarea rows={7} aria-label="Texto de la pieza" placeholder="Pega aquí el texto" value={pegado} onInput={e => setPegado(e.currentTarget.value)} />
-        <div class="fila"><button onClick={async () => setPegado(await window.vigia.leerPortapapeles())}>Usar lo último copiado</button>{o && <button onClick={retocar}>Retocarla a mano</button>}</div>
+        <div class="fila"><BotonCopiado ctx={ctx} t="Usar lo último copiado" leer={setPegado} />{o && <button onClick={retocar}>Retocarla a mano</button>}</div>
         {leido && !o && <Aviso mal>{leido.clase ? 'Esa pieza no va en este hueco.' : 'No reconozco el texto. Cópialo desde el juego con el cursor sobre el objeto.'}</Aviso>}{o && <FichaObjeto o={o} img={img} />}</section>}
       {modo === 'alijo' && (suyas.length ? <div class="cartas dos-c">{suyas.map(({ x, v }) => <button key={x.id} class="carta" aria-pressed={o?.id === x.id} onClick={() => setO(x)}><Mini o={x} img={img} t={52} /><span class="carta-t"><b class={`rareza-${x.rareza ?? 'normal'}`}>{x.nombre}</b><span class="cambia">{v.partes.dano ? <span><b>{conSigno(v.partes.dano)}</b> daño</span> : null}{v.partes.aguante ? <span><b>{conSigno(v.partes.aguante)}</b> aguante</span> : null}{!v.partes.dano && !v.partes.aguante && <span class="suave">Ni daño ni aguante</span>}</span>{x.donde && <span class="peq suave">{x.donde}</span>}</span></button>)}</div>
         : <p class="suave">No tienes ninguna guardada para este hueco. Añádelas en Alijo.</p>)}

@@ -1,4 +1,5 @@
 // Mi alijo: lees un objeto por pulsación y la app dice cuáles mejoran lo que llevas.
+import { BotonCopiado } from './permisos.tsx';
 import { useMemo, useState } from 'preact/hooks';
 import { conPieza, NOMBRE_RANURA, quitarObjeto, RANURAS, ranurasPara, sitioDe, type Ranura } from '../nucleo/personaje.ts';
 import { medirEn, mejorGuardado, mejorHueco, type Conjunto, type EnHueco } from '../nucleo/tiers.ts';
@@ -40,7 +41,7 @@ export function Alijo({ ctx, leer }: { ctx: Contexto; leer(t: string): void }) {
   return <>
     <header class="quien"><div><span class="suave">{todos.length === 1 ? '1 objeto leído' : `${todos.length} objetos leídos`}, {utiles === 1 ? '1 mejora' : `${utiles} mejoran`} lo que llevas</span><h1>Mi alijo</h1></div><span class="hueco" />
       <button onClick={() => ctx.ir('personaje')}>Volver a mi personaje</button><button class={alijo.activo ? '' : 'fuerte'} aria-pressed={alijo.activo} onClick={() => ctx.ponerAlijo({ activo: !alijo.activo, ...(alijo.activo ? {} : { leidos: 0, ultimo: null }) })}><Icono n="alijo" t={18} /> {alijo.activo ? 'Terminar' : 'Leer más objetos'}</button></header>
-    {alijo.activo && <div class="modo-alijo activo"><div class="fila"><label class="marca">Pestaña <input value={alijo.pestana} placeholder="Opcional" onInput={e => ctx.ponerAlijo({ pestana: e.currentTarget.value })} /></label><b class="naranja">{alijo.leidos === 1 ? '1 leído' : `${alijo.leidos} leídos`}</b><span class="hueco" role="status">{alijo.ultimo ?? `Copia un objeto en el juego con Ctrl+C y pulsa ${ctx.estado.ajustes.teclas.valorar}.`}</span><button onClick={async () => leer(await window.vigia.leerPortapapeles())}>Guardar lo último copiado</button></div></div>}
+    {alijo.activo && <div class="modo-alijo activo"><div class="fila"><label class="marca">Pestaña <input value={alijo.pestana} placeholder="Opcional" onInput={e => ctx.ponerAlijo({ pestana: e.currentTarget.value })} /></label><b class="naranja">{alijo.leidos === 1 ? '1 leído' : `${alijo.leidos} leídos`}</b><span class="hueco" role="status">{alijo.ultimo ?? `Copia un objeto en el juego con Ctrl+C y pulsa ${ctx.estado.ajustes.teclas.valorar}.`}</span><BotonCopiado ctx={ctx} t="Guardar lo último copiado" leer={leer} /></div></div>}
     {(mejores.aguantar || mejores.pegar) && <section class="pila"><h2>Lo mejor que ya tienes guardado</h2><div class="mejores">
       {igual ? <Mejor ctx={ctx} c={mejores.aguantar!} t="Para aguantar y pegar más" fuerte poner={poner} /> : <>{mejores.aguantar && <Mejor ctx={ctx} c={mejores.aguantar} t="Para aguantar más" fuerte poner={poner} />}{mejores.pegar && <Mejor ctx={ctx} c={mejores.pegar} t="Para pegar más" fuerte={!mejores.aguantar} poner={poner} />}</>}</div></section>}
     <div class="alijo-z"><div class="pila">

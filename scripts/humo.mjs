@@ -3,7 +3,7 @@
 import { gunzipSync } from 'node:zlib';
 import { _electron } from 'playwright-core';
 import assert from 'node:assert/strict';
-import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { appendFile, mkdir, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { execFileSync } from 'node:child_process';
 import os from 'node:os';
 import path from 'node:path';
@@ -15,18 +15,25 @@ const propio = path.join(datos, 'ejemplo.json'), laBuild = path.join(datos, 'pru
 await writeFile(propio, JSON.stringify(ejemplo())); await writeFile(laBuild, BUILD);
 const archivos = personaje ? [personaje, ...(await readdir(builds)).map(f => path.join(builds, f))] : [propio, laBuild];
 if (capturas) await mkdir(capturas, { recursive: true });
-const juego = path.join(datos, 'juego'); await mkdir(path.join(juego, 'OnlineFilters'), { recursive: true }); await writeFile(path.join(juego, 'OnlineFilters', 'abc'), NEVERSINK);
+const filtros = path.join(datos, 'juego'); await mkdir(path.join(filtros, 'OnlineFilters'), { recursive: true }); await writeFile(path.join(filtros, 'OnlineFilters', 'abc'), NEVERSINK);
 const errores = [];
 async function abrir(extra = {}) {
-  const app = await _electron.launch({ args: [...(process.platform === 'linux' ? ['--no-sandbox'] : []), '.'], env: { ...process.env, NODE_OPTIONS: '', VIGIA_DATOS: datos, VIGIA_SIN_DESCARGAS: '1', VIGIA_JUEGO: juego, VIGIA_PERFIL: path.join(datos, 'sin-perfil'), ...extra } });
+  const app = await _electron.launch({ args: [...(process.platform === 'linux' ? ['--no-sandbox'] : []), '.'], env: { ...process.env, NODE_OPTIONS: '', VIGIA_DATOS: datos, VIGIA_JUEGO: path.join(datos, 'programas'), VIGIA_CARPETA_POE2: filtros, VIGIA_SIN_DESCARGAS: '1', VIGIA_PERFIL: path.join(datos, 'sin-perfil'), ...extra } });
   const esperar = async t => { for (let i = 0; i < 100; i++) { const w = app.windows().find(x => x.url().endsWith(t)); if (w) return w; await new Promise(r => setTimeout(r, 100)); } throw new Error(`No se abrió ${t}`); };
   const w = await esperar('index.html'), panel = await esperar('panel.html');
   for (const x of [w, panel]) { x.setDefaultTimeout(8000); x.on('pageerror', e => errores.push(e.message)); x.on('console', m => m.type() === 'error' && errores.push(m.text())); }
   return { app, w, panel };
 }
 const foto = async (x, n) => { if (capturas) await x.screenshot({ path: path.join(capturas, n + '.png') }); };
+const juego = path.join(datos, 'programas'), registro = path.join(juego, 'Steam', 'steamapps', 'common', 'Path of Exile 2', 'logs', 'LatestClient.txt');
+const linea = (t, tipo = 'INFO') => `2027/01/01 15:54:16 18953484 2caa061b [${tipo} Client 37508] ${t}\r\n`;
+await mkdir(path.dirname(registro), { recursive: true }); await writeFile(registro, linea('Generating level 47 area "G4_2_2" with seed 6', 'DEBUG') + linea('[SCENE] Set Source [El final del viaje]'));
 let { app, w, panel } = await abrir();
 try {
+  // Sin aceptar nada, la app no lee lo copiado. Luego se permite en el panel y ya no se vuelve a preguntar.
+  await w.getByRole('heading', { name: /Tú decides a qué accede/ }).waitFor(); await foto(w, '0-permisos');
+  assert.equal(await w.locator('.permiso input:checked').count(), 0); assert.equal(await w.evaluate(() => window.vigia.leerPortapapeles()), null);
+  await w.getByRole('button', { name: 'Permitir todo' }).click(); await w.getByRole('button', { name: 'Importar archivos' }).waitFor();
   await foto(w, '0-inicio');
   await app.evaluate(({ dialog }, f) => { dialog.showOpenDialog = async () => ({ canceled: false, filePaths: f }); }, archivos);
   await w.getByRole('button', { name: 'Importar archivos' }).click();
@@ -78,11 +85,17 @@ try {
   // El filtro de botín se escribe al pulsar, avisa si queda viejo y no toca el de NeverSink.
   await w.getByRole('button', { name: 'Filtro de botín' }).click(); await w.getByText('Todavía no lo has creado.').waitFor(); await foto(w, '4d-filtro');
   await w.getByRole('button', { name: 'Crear mi filtro' }).click(); await w.getByText('Está al día.').waitFor();
-  assert.match(await readFile(path.join(juego, 'POETA.filter'), 'utf8'), /armas-ajenas/); assert.equal(await readFile(path.join(juego, 'OnlineFilters', 'abc'), 'utf8'), NEVERSINK);
+  assert.match(await readFile(path.join(filtros, 'POETA.filter'), 'utf8'), /armas-ajenas/); assert.equal(await readFile(path.join(filtros, 'OnlineFilters', 'abc'), 'utf8'), NEVERSINK);
   await w.getByLabel('Ocultar lo blanco y azul que no usas').uncheck(); await w.getByText(/Hay cambios sin aplicar/).waitFor();
-  await w.getByRole('button', { name: 'Rehacer mi filtro' }).click(); await w.getByText('Está al día.').waitFor(); assert.doesNotMatch(await readFile(path.join(juego, 'POETA.filter'), 'utf8'), /armas-ajenas/); await foto(w, '4e-filtro-hecho');
+  await w.getByRole('button', { name: 'Rehacer mi filtro' }).click(); await w.getByText('Está al día.').waitFor(); assert.doesNotMatch(await readFile(path.join(filtros, 'POETA.filter'), 'utf8'), /armas-ajenas/); await foto(w, '4e-filtro-hecho');
   await w.getByRole('button', { name: 'Mis números' }).click(); await foto(w, '5-numeros');
-  await w.getByRole('button', { name: 'Ajustes' }).click(); await foto(w, '6-ajustes');
+  await w.getByRole('button', { name: 'Ajustes' }).click(); await w.getByText(/^Leyendo .*LatestClient\.txt/).waitFor(); await foto(w, '6-ajustes');
+  // El registro del juego: la zona y el nivel se siguen; sin permiso, se dejan de leer al momento.
+  await w.getByRole('button', { name: 'Mi personaje' }).click(); await w.getByText('Última zona: El final del viaje, nivel 47').waitFor();
+  const suyo = JSON.parse(await readFile(path.join(datos, 'vigia.json'), 'utf8')).personaje, sube = async n => appendFile(registro, linea(`: ${suyo.nombre} (Monje) es ahora nivel ${n}`));
+  await sube(suyo.nivel + 1); await w.getByText(`Has subido al nivel ${suyo.nivel + 1}.`).waitFor();
+  await w.getByRole('button', { name: 'Ajustes' }).click(); await w.getByLabel('Seguir tu nivel y tu zona').uncheck(); await w.waitForTimeout(600); await sube(suyo.nivel + 2); await w.waitForTimeout(2500);
+  await w.getByRole('button', { name: 'Mi personaje' }).click(); assert.equal(await w.getByText(/Última zona/).count(), 0); assert.equal(await w.getByText(`nivel ${suyo.nivel + 2}`).count(), 0);
   // Teclas globales pulsadas de verdad: en Windows con la API del sistema y en Linux con xdotool.
   let hayTecla = process.platform === 'win32';
   if (process.platform === 'linux') try { execFileSync('which', ['xdotool']); hayTecla = true; } catch { /* sin xdotool */ }
@@ -132,6 +145,7 @@ try {
   await writeFile(path.join(perfil, 'personaje.json'), JSON.stringify(ejemplo())); await writeFile(path.join(perfil, 'prueba.build'), BUILD);
   await writeFile(path.join(perfil, 'imagenes', 'casco.png'), Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64'));
   ({ app, w, panel } = await abrir({ VIGIA_DATOS: path.join(datos, 'nuevo'), VIGIA_PERFIL: perfil }));
+  await w.getByRole('button', { name: 'Seguir sin permitir nada' }).click();
   await w.getByText('Tu equipo').waitFor();
   assert.equal(await w.getByRole('heading', { level: 1 }).textContent(), 'Ejemplo');
   assert.equal(await w.locator('.hueco-obj img[src^="data:"]').count(), 1);

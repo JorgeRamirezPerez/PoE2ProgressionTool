@@ -43,9 +43,10 @@ perfil/
 
 - Lee el portapapeles una sola vez por cada pulsación tuya. No lo vigila.
 - No envía teclas al juego ni lee su memoria.
-- De la carpeta del juego solo lee los filtros de objetos. Solo escribe `POETA.filter`, cuando pulsas el botón, y nunca encima de un archivo que no haya creado ella.
-- Al abrirse baja dos archivos públicos de la rama `datos` de este repositorio: precios y recomendaciones. No envía nada tuyo y se apaga en Ajustes.
-- Baja las imágenes originales de los objetos que enseña desde `repoe-fork.github.io`, un proyecto de la comunidad, y las guarda en tu ordenador. También se apaga en Ajustes. No hace ninguna otra conexión.
+- La primera vez, un panel explica cada acceso y pide permiso: leer lo copiado, seguir el registro del juego, bajar precios, bajar imágenes y crear tu filtro de botín. Sin aceptar no se hace nada, y se cambia en Ajustes.
+- Con permiso, baja dos archivos públicos de la rama `datos` de este repositorio y las imágenes de los objetos que enseña, desde `repoe-fork.github.io`. No envía nada tuyo ni hace ninguna otra conexión.
+- Con permiso, lee `LatestClient.txt`, el registro que escribe el juego. Solo se queda con el nivel de tu personaje y la zona; descarta el chat.
+- Con permiso, lee los filtros de objetos de la carpeta del juego y escribe ahí `POETA.filter`, solo cuando pulsas el botón y nunca encima de un archivo que no haya creado ella.
 - El buscador usa el catálogo que lleva la app. El mercado oficial se abre en tu navegador con la búsqueda hecha: la app no lo consulta ni usa tu cuenta.
 - Tus datos se guardan en `%APPDATA%\Vigia\vigia.json`, con una copia anterior al lado.
 

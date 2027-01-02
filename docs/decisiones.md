@@ -56,6 +56,14 @@ En Linux la misma prueba pasa en Ubuntu 24.04 y falla en la imagen Ubuntu 26.04 
 - Los soportes de las gemas no se calculan. La diferencia con lo medido en el juego se enseña como tal.
 - El nombre visible sale de `src/marca.ts` y el aspecto de `src/interfaz/tema.css`. Los identificadores internos (`vigia.json`, `window.vigia`) no cambian con el nombre. Antes de cambiar `productName` hay que fijar la carpeta `userData`, o se perderían los datos guardados.
 
+## Permisos y registro del juego (0.11)
+
+- Cada acceso se explica y se acepta antes. Nada viene marcado. El proceso principal es quien se niega; la pantalla solo lo enseña. La lista está en `src/nucleo/permisos.ts` y un permiso nuevo se pregunta solo al abrir.
+- El registro se lee cada dos segundos, sin escribir en él, y solo `Client.txt` o `LatestClient.txt`. GGG lo acepta si el jugador sabe para qué se usa.
+- Se usa el registro de la última partida, no el antiguo, porque guarda personajes viejos que pueden llamarse igual.
+- Solo valen las líneas que escribe el juego. El chat lleva el nombre de quien habla delante de los dos puntos y no puede fingirlas.
+- El registro solo sube el nivel, nunca lo baja.
+
 ## Imágenes y buscador (0.10)
 
 - El arte es de Grinding Gear Games. No va en el repositorio ni en el programa: cada ordenador baja de `repoe-fork.github.io` solo lo que enseña y lo guarda en `datos/imagenes`.
