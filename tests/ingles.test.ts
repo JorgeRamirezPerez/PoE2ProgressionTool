@@ -43,7 +43,7 @@ test('pone en inglés lo copiado en español, y una segunda vez no cambia nada',
 });
 test('prepara la búsqueda de un objeto copiado', () => {
   const x = comoEste(C, nombrar(C, leerObjeto(AVANZADO)), 49)!;
-  assert.equal(x.busqueda.categoria, 'accessory.ring'); assert.equal(x.busqueda.afijos!.length, 2); assert.equal(x.pide.length, 2); assert.match(x.pide[0]!, /to maximum Life \(T\d+\)$/);
+  assert.equal(x.ancha!.categoria, 'accessory.ring'); assert.ok(x.busqueda.base); assert.equal(x.busqueda.afijos!.length, 2); assert.equal(x.pide.length, 2); assert.match(x.pide[0]!, /to maximum Life \(\d+ o más\)$/);
   assert.equal(comoEste(C, leerObjeto('hola'), 49), null);
   const u = C.unicos.find(y => y.obtenible)!, o = nombrar(C, leerObjeto(`Item Class: ${C.bases.find(b => b.en === u.base)!.tipo}\nRarity: Unique\n${u.en}\n${u.base}`));
   assert.equal(comoEste(C, o, 49)!.busqueda.unico!.en, u.en);
