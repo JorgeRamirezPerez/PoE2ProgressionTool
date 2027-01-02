@@ -33,7 +33,8 @@ try {
   // Sin aceptar nada, la app no lee lo copiado. Luego se permite en el panel y ya no se vuelve a preguntar.
   await w.getByRole('heading', { name: /Tú decides a qué accede/ }).waitFor(); await foto(w, '0-permisos');
   assert.equal(await w.locator('.permiso input:checked').count(), 0); assert.equal(await w.evaluate(() => window.vigia.leerPortapapeles()), null);
-  await w.getByRole('button', { name: 'Permitir todo' }).click(); await w.getByRole('button', { name: 'Importar archivos' }).waitFor();
+  // El primer arranque en una máquina recién creada puede tardar en pintar.
+  await w.getByRole('button', { name: 'Permitir todo' }).click({ timeout: 40000 }); await w.getByRole('button', { name: 'Importar archivos' }).waitFor();
   await foto(w, '0-inicio');
   await app.evaluate(({ dialog }, f) => { dialog.showOpenDialog = async () => ({ canceled: false, filePaths: f }); }, archivos);
   await w.getByRole('button', { name: 'Importar archivos' }).click();
