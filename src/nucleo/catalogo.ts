@@ -10,13 +10,15 @@ export interface Base {
   req: { s: number | null; d: number | null; i: number | null };
   props: Propiedades; implicitos: string[]; implicitosEs: string[]; etiquetas: string[];
   grupo: number;              // índice en `grupos`: qué afijos admite
+  arte: string | null;        // ruta de su imagen en el juego, sin extensión
 }
 export interface Tier { t: number; nivel: number; nombre: string | null; en: string; es: string | null; rangos: [number, number][]; claves: (Clave | null)[] }
 /** T1 es el mejor. Los grados son los de esa clase de pieza: un anillo llega a menos vida que un cinturón. */
-export interface Afijo { id: string; tipo: 'prefijo' | 'sufijo'; grupo: string; tiers: Tier[] }
-export interface Unico { en: string; es: string | null; base: string; nivel: number; lineas: string[]; lineasEs: (string | null)[]; origen: string | null; obtenible: boolean; variantes: boolean }
+/** `mercado` lleva, por cada línea del texto, su identificador en el mercado oficial. */
+export interface Afijo { id: string; tipo: 'prefijo' | 'sufijo'; grupo: string; mercado: (string | null)[]; tiers: Tier[] }
+export interface Unico { en: string; es: string | null; base: string; nivel: number; lineas: string[]; lineasEs: (string | null)[]; origen: string | null; obtenible: boolean; variantes: boolean; arte: string | null }
 export interface Zona { id: string; nombre: string; en: string; acto: number; nivel: number; punto: boolean }
-export interface Catalogo { version: string; fecha: string; fuentes: Fuente[]; bases: Base[]; afijos: Afijo[]; grupos: number[][]; unicos: Unico[]; zonas: Zona[] }
+export interface Catalogo { version: string; fecha: string; fuentes: Fuente[]; bases: Base[]; afijos: Afijo[]; grupos: number[][]; unicos: Unico[]; zonas: Zona[]; gemas: Record<string, string> }
 
 const igual = (a: string | null | undefined, b: string) => !!a && a.toLowerCase() === b.toLowerCase();
 export const buscarBase = (c: Catalogo, nombre: string): Base | null => c.bases.find(b => igual(b.en, nombre) || igual(b.es, nombre)) ?? null;

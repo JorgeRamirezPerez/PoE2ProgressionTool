@@ -11,10 +11,12 @@ const REPOE = '2f27d8a1646f35eb5160a4469fecce9e4214fd35'; // «Version 1.0.1.2.3
 const POB = 'fcd1c1804309f949c2f6d117757f3b172666729e';   // Path of Building PoE2, 1 ene 2027
 const SHA = {
   repoe: 'a14cd0ca92b261c35108b5a576adfc2dcfcb2aee3a46c9cc61da10030e863e94',
-  pob: '2eb504728861978830fc749fc97becc011dca1fd72aeba845c378e866668f634',
+  pob: '5ebbb1b43630f3d187b8c115561b75b497711185fa0faf04ea17aa63efb64f0f',
 };
 const ARMAS = ['axe', 'bow', 'claw', 'crossbow', 'dagger', 'flail', 'mace', 'quarterstaff', 'sceptre', 'spear', 'staff', 'sword', 'talisman', 'traptool', 'wand'];
 const UNICOS = [...ARMAS, 'amulet', 'belt', 'body', 'boots', 'buckler', 'crestshield', 'flask', 'focus', 'gloves', 'helmet', 'quiver', 'ring', 'targe', 'towershield'];
+// De aquí sale el número con el que el mercado oficial conoce cada afijo.
+const MODS = ['ModItem', 'ModFlask', 'ModCharm'];
 
 async function bajar(nombre, url, rutas) {
   const textos = await Promise.all(rutas.map(async r => {
@@ -31,10 +33,10 @@ async function bajar(nombre, url, rutas) {
 const [[...json], lua] = await Promise.all([
   bajar('repoe', `https://raw.githubusercontent.com/repoe-fork/poe2/${REPOE}/data/`,
     ['base_items.json', 'Spanish/base_items.json', 'mods.json', 'Spanish/mods.json', 'mods_by_base.json', 'item_classes.json', 'Spanish/item_classes.json', 'uniques.json', 'Spanish/uniques.json', 'world_areas.json', 'Spanish/world_areas.json']),
-  bajar('pob', `https://raw.githubusercontent.com/PathOfBuildingCommunity/PathOfBuilding-PoE2/${POB}/src/Data/`, [...ARMAS.map(a => `Bases/${a}.lua`), ...UNICOS.map(u => `Uniques/${u}.lua`)]),
+  bajar('pob', `https://raw.githubusercontent.com/PathOfBuildingCommunity/PathOfBuilding-PoE2/${POB}/src/Data/`, [...ARMAS.map(a => `Bases/${a}.lua`), ...UNICOS.map(u => `Uniques/${u}.lua`), ...MODS.map(m => `${m}.lua`)]),
 ]);
 const [bases, basesEs, mods, modsEs, porBase, clases, clasesEs, unicos, unicosEs, zonas, zonasEs] = json.map(t => JSON.parse(t));
-const luaBases = lua.slice(0, ARMAS.length), luaUnicos = lua.slice(ARMAS.length);
+const luaBases = lua.slice(0, ARMAS.length), luaUnicos = lua.slice(ARMAS.length, ARMAS.length + UNICOS.length), luaMods = lua.slice(-MODS.length);
 
 // «[Clave|texto]» y «[texto]» → texto; «<if:MS>{malvado}<elif:…» → primera forma.
 const limpio = s => s == null ? null : s.replace(/<if:\w+>\{([^}]*)\}(?:<(?:elif:\w+|else)>\{[^}]*\})*/g, '$1').replace(/\[(?:[^\]|]*\|)?([^\]]*)\]/g, '$1').replace(/ +/g, ' ').trim();
@@ -73,6 +75,21 @@ const traducir = l => {
   return v.replace(/#/g, () => n[i++] ?? '#');
 };
 
+// ---------- Imágenes ----------
+// Ruta de la imagen en los archivos del juego, sin extensión. Aquí solo va la ruta: la imagen es de GGG y no se sube al repositorio.
+const arteDe = x => x?.visual_identity?.dds_file?.match(/^(Art\/[\w\/ .-]+)\.dds$/)?.[1] ?? null;
+const arteUnico = new Map();
+for (const u of Object.values(unicos)) if (arteDe(u) && (!arteUnico.has(u.name) || !u.is_alternate_art && !u.renamed_version)) arteUnico.set(u.name, arteUnico.get(u.name) ?? arteDe(u));
+const gemas = {};
+for (const b of Object.values(bases)) if (/^(Active|Support|Meta) Skill Gem$/.test(b.item_class) && arteDe(b) && !/\[(DNT|UNUSED)/.test(b.name)) gemas[b.name] ??= arteDe(b);
+
+// ---------- Mercado ----------
+const sinTirada = t => t.replace(RANGO, '#').replace(/\+#/g, '#');
+const enMercado = new Map(luaMods.flatMap(t => [...t.matchAll(/^\t\["([^"]+)"\] = (\{.*)$/gm)]).map(([, id, resto]) =>
+  [id, new Map([...resto.matchAll(/\[(\d+)\] = \{ ((?:"(?:[^"\\]|\\.)*",? ?)+)\}/g)].flatMap(m => [...m[2].matchAll(/"((?:[^"\\]|\\.)*)"/g)].map(x => [sinTirada(x[1]), `explicit.stat_${m[1]}`])))]));
+/** Un identificador por línea del afijo; null si el mercado no lo tiene o no se reconoce. */
+const mercadoDe = (id, en) => en.split('\n').map(l => enMercado.get(id)?.get(sinTirada(l)) ?? null);
+
 // ---------- Afijos ----------
 const afijos = [], indice = new Map(), grupos = [], grupoDe = {};
 for (const [clase, juegos] of Object.entries(porBase)) for (const juego of Object.values(juegos)) {
@@ -94,7 +111,7 @@ for (const [clase, juegos] of Object.entries(porBase)) for (const juego of Objec
       let i = indice.get(clave);
       if (i === undefined) {
         i = afijos.length; indice.set(clave, i);
-        afijos.push({ id: `${ids.at(-1)}:${ids.length}:${ambito}`, tipo, grupo, tiers: ids.map((id, n) => {
+        afijos.push({ id: `${ids.at(-1)}:${ids.length}:${ambito}`, tipo, grupo, mercado: mercadoDe(ids.at(-1), limpio(mods[ids.at(-1)].text)), tiers: ids.map((id, n) => {
           const en = limpio(mods[id].text);
           return { t: n + 1, nivel: mods[id].required_level, nombre: limpio(modsEs[id]?.name) || null, en, es: limpio(modsEs[id]?.text), rangos: rangosDe(en), claves: clavesDe(en, ambito) };
         }) });
@@ -126,7 +143,7 @@ for (const [id, b] of Object.entries(bases)) {
   salidaBases.push({
     id, en: b.name, es: es?.name ?? null, clase, tipo: clases[b.item_class].name, tipoEs: clasesEs[b.item_class]?.name ?? null, nivel: r?.level ?? b.drop_level, cae: b.drop_level,
     req: { s: r?.strength || null, d: r?.dexterity || null, i: r?.intelligence || null }, props, implicitos: textos(mods, mods), implicitosEs: textos(modsEs, mods),
-    etiquetas: b.tags.filter(t => t !== 'default'), grupo: grupoDe[id],
+    etiquetas: b.tags.filter(t => t !== 'default'), grupo: grupoDe[id], arte: arteDe(b),
   });
 }
 
@@ -137,7 +154,7 @@ const zonaEs = new Map(Object.entries(zonas).map(([k, z]) => [z.name, zonasEs[k]
 const salidaUnicos = [], sinBase = [];
 for (const t of luaUnicos) for (const [, cuerpo] of t.matchAll(/\[\[\n?([\s\S]*?)\]\]/g)) {
   const ls = cuerpo.split('\n').map(l => l.trim()).filter(Boolean), en = ls[0];
-  const u = { en, es: nombreEs.get(en) || null, base: '', nivel: 0, lineas: [], lineasEs: [], origen: null, obtenible: true, variantes: false };
+  const u = { en, es: nombreEs.get(en) || null, base: '', nivel: 0, lineas: [], lineasEs: [], origen: null, obtenible: true, variantes: false, arte: arteUnico.get(en) ?? null };
   const listas = { variant: [], version: [] };
   let quedan = 0;
   const resto = [];
@@ -184,10 +201,10 @@ for (const [id, z] of Object.entries(zonas)) {
 const catalogo = {
   version: VERSION, fecha: FECHA,
   fuentes: [
-    { nombre: 'RePoE (repoe-fork/poe2)', url: `https://github.com/repoe-fork/poe2/tree/${REPOE}`, licencia: 'MIT; datos del juego © Grinding Gear Games', aporta: 'Bases, prefijos, sufijos, zonas y textos en español' },
-    { nombre: 'Path of Building PoE2', url: `https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2/tree/${POB}`, licencia: 'MIT; datos del juego © Grinding Gear Games', aporta: 'Objetos únicos y daño elemental de las bases' },
+    { nombre: 'RePoE (repoe-fork/poe2)', url: `https://github.com/repoe-fork/poe2/tree/${REPOE}`, licencia: 'MIT; datos del juego © Grinding Gear Games', aporta: 'Bases, prefijos, sufijos, zonas, textos en español y la ruta de cada imagen' },
+    { nombre: 'Path of Building PoE2', url: `https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2/tree/${POB}`, licencia: 'MIT; datos del juego © Grinding Gear Games', aporta: 'Objetos únicos, daño elemental de las bases y número de cada afijo en el mercado' },
   ],
-  bases: salidaBases, afijos, grupos, unicos: salidaUnicos, zonas: salidaZonas,
+  bases: salidaBases, afijos, grupos, unicos: salidaUnicos, zonas: salidaZonas, gemas,
 };
 await writeFile(new URL('../src/datos/catalogo.json', import.meta.url), JSON.stringify(catalogo));
 const lineas = salidaUnicos.flatMap(u => u.lineasEs);
