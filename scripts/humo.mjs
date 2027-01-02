@@ -144,7 +144,8 @@ try {
     await pulsar('F8'); await panel.getByText('Arrástrame').waitFor(); await hasta(SIG, true); await foto(panel, '8c-panel-mover');
     if (process.platform === 'linux') {
       const sitio = () => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().find(x => x.getTitle() === 'POETA: objeto').getBounds()), a = await sitio(), raton = (...x) => execFileSync('xdotool', x.map(String));
-      raton('mousemove', a.x + 60, a.y + 60); await w.waitForTimeout(200); raton('mousedown', 1); await w.waitForTimeout(150); for (const d of [20, 80, 150]) { raton('mousemove', a.x + 60 - d, a.y + 60 + d); await w.waitForTimeout(120); } raton('mouseup', 1); await w.waitForTimeout(300);
+      // Sin gestor de ventanas, Xvfb no respeta «siempre encima» y en 1280 de ancho la principal tapa el borde izquierdo: se coge por la derecha.
+      raton('mousemove', a.x + 200, a.y + 60); await w.waitForTimeout(200); raton('mousedown', 1); await w.waitForTimeout(150); for (const d of [20, 80, 150]) { raton('mousemove', a.x + 200 - d, a.y + 60 + d); await w.waitForTimeout(120); } raton('mouseup', 1); await w.waitForTimeout(300);
       const b = await sitio(); assert.deepEqual([b.x - a.x, b.y - a.y], [-150, 150], 'el panel sigue al ratón');
     }
     await panel.getByRole('button', { name: 'Dejar aquí' }).click(); await panel.getByText('Arrástrame').waitFor({ state: 'detached' });
