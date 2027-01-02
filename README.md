@@ -16,7 +16,7 @@ Compara tu personaje con la build que sigues y te dice qué cambiar primero, por
 - **Árbol:** el árbol oficial con tu ruta, los siguientes puntos y lo que no va en la build.
 - **Probar un objeto:** vida, resistencias, atributos y daño de arma, antes y después.
 - **Filtro de botín:** crea un filtro a partir del de NeverSink que sigues, con lo que usa tu build y lo que has ido descartando.
-- **Panel sobre el juego:** copias un objeto, pulsas F6 y ves si te mejora.
+- **Panel sobre el juego:** pones el ratón encima de un objeto, pulsas F6 y ves si te mejora.
 
 Todavía no lee capturas. No hay precios de objetos raros porque ninguna fuente fiable los publica, y el cálculo de daño no incluye venenos, sangrados ni efectos temporales.
 
@@ -25,11 +25,12 @@ Todavía no lee capturas. No hay precios de objetos raros porque ninguna fuente 
 1. Abre `POETA.exe`. Windows puede avisar de que el programa no está firmado.
 2. Pulsa **Importar archivos** y elige tu personaje (`.json`) y los `.build` de la guía, todos a la vez.
 3. Pon el juego en ventana sin bordes.
-4. Cursor sobre un objeto, cópialo con Ctrl+C y pulsa **F6**. **F7** muestra u oculta el panel y **F8** permite moverlo. Se cambian en Ajustes.
+4. Pon el cursor sobre un objeto y pulsa **F6** para saber si te mejora, **F7** para buscarlo en el mercado o **F5** para guardarlo en el alijo de la app. Cada pulsación envía un solo Ctrl+Alt+C al juego, si lo has permitido; si no, cópialo tú antes de pulsar.
+5. **F8** enseña lo siguiente que te conviene. La misma tecla lo quita y **F9** quita todo. **F10** deja mover los dos paneles. Se cambian en Ajustes.
 
 ## Abrirla con un perfil ya cargado
 
-Crea una carpeta `perfil` junto a `POETA.exe`. Solo se usa para lo que falte: nunca pisa lo que ya tengas guardado.
+Crea una carpeta `perfil` junto a `POETA.exe`. Solo se usa para lo que falte y no pisa lo que ya tengas guardado, salvo las pasivas: las de un `personaje.json` nuevo se ponen una vez.
 
 ```
 perfil/
@@ -48,7 +49,7 @@ perfil/
 - Con permiso, lee `LatestClient.txt`, el registro que escribe el juego. Solo se queda con el nivel de tu personaje y la zona; descarta el chat.
 - Con permiso, lee los filtros de objetos de la carpeta del juego y escribe ahí `POETA.filter`, solo cuando pulsas el botón y nunca encima de un archivo que no haya creado ella.
 - El buscador usa el catálogo que lleva la app. El mercado oficial se abre en tu navegador con la búsqueda hecha: la app no lo consulta ni usa tu cuenta.
-- Tus datos se guardan en `%APPDATA%\Vigia\vigia.json`, con una copia anterior al lado.
+- Tus datos se guardan en `%APPDATA%\POETA\poeta.json`, con una copia anterior al lado.
 
 ## Desarrollo
 

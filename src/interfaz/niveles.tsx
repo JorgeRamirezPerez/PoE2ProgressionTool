@@ -11,7 +11,7 @@ import { Icono } from './visual.tsx';
 
 const es = (n: number, d = 2) => redondear(n, d).toLocaleString('es', { useGrouping: 'always' } as Intl.NumberFormatOptions);
 const conSigno = (n: number) => `${n > 0 ? '+' : '−'}${es(Math.abs(n), 1)} %`;
-const DE: Record<Enlace['tipo'], [string, string]> = { pasiva: ['Tu pasiva', 'arbol'], pieza: ['Tu pieza', 'anillo'], habilidad: ['Tu habilidad', 'gema'], guia: ['La guía', 'guia'], tu: ['Tú', 'personaje'] };
+const DE: Record<Enlace['tipo'], [string, string]> = { pasiva: ['Tu pasiva', 'arbol'], pieza: ['Tu pieza', 'anillo'], soporte: ['Gema de soporte', 'gema'], habilidad: ['Tu habilidad', 'gema'], guia: ['La guía', 'guia'], tu: ['Tú', 'personaje'] };
 
 export const Regla = () => <details><summary class="peq">Cómo se decide la letra</summary><p class="peq suave" style="margin-top:8px">{REGLA} El aguante junta vida, escudo y resistencias. Con un «?», la pieza tiene un efecto que no sé calcular y puede valer más.</p></details>;
 

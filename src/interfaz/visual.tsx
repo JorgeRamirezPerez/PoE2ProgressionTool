@@ -1,7 +1,7 @@
 // Todo lo que da una referencia visual: iconos, miniaturas, fichas de objeto, barras y ayudas.
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import crudo from './iconos.json';
-import { ESTADISTICAS, redondear, type Clave, type Valores } from '../nucleo/modificadores.ts';
+import { ESTADISTICAS, redondear, type Clave, type Valores, nombreCifra } from '../nucleo/modificadores.ts';
 import type { ClaseObjeto, Objeto } from '../nucleo/objetos.ts';
 import { RANURAS, type Personaje, type Ranura } from '../nucleo/personaje.ts';
 import type { Nivel } from '../nucleo/tiers.ts';
@@ -24,8 +24,8 @@ const DE_CLAVE: Partial<Record<Clave, string>> = {
 };
 export const iconoClave = (k: Clave): string => DE_CLAVE[k] ?? 'dano';
 const POR_TEXTO: [RegExp, string][] = [
-  [/rareza/, 'rareza'], [/absorci/, 'absorber'], [/al matar/, 'matar'], [/regenera/, 'regenerar'], [/fuego/, 'fuego'], [/hielo|congel/, 'hielo'], [/rayo/, 'rayo'], [/caos|veneno/, 'caos'], [/resistencia/, 'escudo'], [/espíritu/, 'espiritu'], [/escudo/, 'escudo'], [/evasi/, 'evasion'], [/armadura/, 'armadura'], [/frasco|cargas/, 'frasco'], [/viales/, 'vial'],
-  [/maná/, 'mana'], [/vida/, 'vida'], [/fuerza/, 'fuerza'], [/destreza/, 'destreza'], [/inteligencia|atributo/, 'inteligencia'], [/crític/, 'critico'], [/velocidad/, 'velocidad'], [/precisi/, 'precision'], [/habilidad|nivel/, 'gema'], [/dps|físico|daño/, 'dano'],
+  [/rareza|rarity/, 'rareza'], [/absorci|leech/, 'absorber'], [/al matar|enemy killed|on kill/, 'matar'], [/regenera/, 'regenerar'], [/fuego|\bfire|ignite/, 'fuego'], [/hielo|congel|\bcold|freeze|frozen|chill/, 'hielo'], [/rayo|lightning|shock/, 'rayo'], [/caos|veneno|chaos|poison/, 'caos'], [/resistencia|resistance/, 'escudo'], [/espíritu|\bspirit/, 'espiritu'], [/escudo|energy shield/, 'escudo'], [/evasi/, 'evasion'], [/armadura|armour/, 'armadura'], [/frasco|cargas|flask|charges/, 'frasco'], [/viales|charms?\b/, 'vial'],
+  [/maná|\bmana\b/, 'mana'], [/vida|\blife\b/, 'vida'], [/fuerza|strength/, 'fuerza'], [/destreza|dexterity/, 'destreza'], [/inteligencia|atributo|intelligence|attribute/, 'inteligencia'], [/crític|critical/, 'critico'], [/velocidad|speed/, 'velocidad'], [/precisi|accuracy/, 'precision'], [/habilidad|nivel|skills?\b|level/, 'gema'], [/dps|físico|daño|damage|physical/, 'dano'],
 ];
 export const iconoTexto = (t: string): string => POR_TEXTO.find(([r]) => r.test(t.toLowerCase()))?.[1] ?? 'libro';
 export const ICONO_CATEGORIA: Record<Categoria, string> = { bloqueo: 'bloqueo', supervivencia: 'escudo', habilidades: 'gemas', armas: 'dagas', detalles: 'nivel' };
@@ -48,43 +48,54 @@ export const Letra = ({ n, duda, t = 30 }: { n: Nivel | null; duda?: boolean; t?
 
 // ---------- Objetos ----------
 export type Imagen = (o: Objeto | null | undefined) => string | null;
+export interface VistaEngarce { nombre: string; src: string | null }
+/** Lo que pone la ventana principal: necesita el catálogo y la guía, que el panel no carga. */
+export const EXTRA: { engarces(o: Objeto): { puestas: VistaEngarce[]; vacios: number; huecos: number | null }; sirve(k: Clave): boolean } = { engarces: () => ({ puestas: [], vacios: 0, huecos: null }), sirve: () => false };
+/** Los huecos sobre la pieza, como en el juego: cada uno con su runa o vacío. */
+export function Engarces({ o, t }: { o: Objeto; t: number }) {
+  const { puestas, vacios } = EXTRA.engarces(o);
+  if (!puestas.length && !vacios) return null;
+  return <span class="engarces" style={{ '--e': `${t}px` }} role="img" aria-label={[...puestas.map(x => x.nombre), ...(vacios ? [`${vacios} ${vacios === 1 ? 'hueco vacío' : 'huecos vacíos'}`] : [])].join(', ')}>{puestas.map((x, i) => <span key={i} title={x.nombre}>{x.src ? <img src={x.src} alt="" /> : <Icono n="runas" t={Math.round(t * 0.6)} />}</span>)}{Array.from({ length: vacios }, (_, i) => <span key={`v${i}`} class="vacio-e" />)}</span>;
+}
 export function Mini({ o, img, ranura, t = 44 }: { o: Objeto | null; img: Imagen; ranura?: Ranura; t?: number }) {
   const src = img(o);
   return <span class={`mini r-${o?.rareza ?? 'nada'}`} style={{ width: `${t}px`, height: `${t}px` }} data-objeto={o?.id || undefined}>
-    {src ? <img src={src} alt="" /> : <Icono n={o?.clase ? DE_CLASE[o.clase] : ranura ? DE_RANURA[ranura] : 'objeto'} t={Math.round(t * 0.62)} />}</span>;
+    {src ? <img src={src} alt="" /> : <Icono n={o?.clase ? DE_CLASE[o.clase] : ranura ? DE_RANURA[ranura] : 'objeto'} t={Math.round(t * 0.62)} />}{o && t >= 58 && <Engarces o={o} t={Math.round(t * 0.3)} />}</span>;
 }
 const n = (x: number) => String(redondear(x, 2)).replace('.', ',');
-const RAREZA: Record<string, string> = { normal: 'Normal', magic: 'Mágico', rare: 'Raro', unique: 'Único', currency: 'Divisa', gem: 'Gema' };
+const RAREZA: Record<string, string> = { normal: 'Normal', magic: 'Magic', rare: 'Rare', unique: 'Unique', currency: 'Currency', gem: 'Gem' };
 function lineasDe(v: Valores): [Clave, string][] {
-  return (Object.entries(v) as [Clave, number][]).filter(([, x]) => x).map(([k, x]) => [k, `${x > 0 ? '+' : ''}${n(x)}${ESTADISTICAS[k].u} ${ESTADISTICAS[k].es.toLowerCase()}`]);
+  return (Object.entries(v) as [Clave, number][]).filter(([, x]) => x).map(([k, x]) => [k, `${x > 0 ? '+' : ''}${n(x)}${ESTADISTICAS[k].u} ${nombreCifra(k)}`]);
 }
 /** La ficha de un objeto, con el mismo orden que la del juego. */
 export function FichaObjeto({ o, img, pie }: { o: Objeto; img: Imagen; pie?: string }) {
   const p = o.props, src = img(o);
   const props: [string, string, string][] = [];
-  if (p.phys) props.push(['fisico', 'Daño físico', p.phys.map(n).join('-')]);
-  if (p.ele) props.push(['fuego', 'Daño elemental', p.ele.map(x => x.map(n).join('-')).join(', ')]);
+  if (p.phys) props.push(['fisico', 'Physical Damage', p.phys.map(n).join('-')]);
+  if (p.ele) props.push(['fuego', 'Elemental Damage', p.ele.map(x => x.map(n).join('-')).join(', ')]);
   if (o.pdps != null) props.push(['dano', 'DPS físico', n(o.pdps)]);
-  if (p.crit) props.push(['critico', 'Crítico', `${n(p.crit)} %`]);
-  if (p.aps) props.push(['velocidad', 'Ataques por segundo', n(p.aps)]);
-  if (p.ar) props.push(['armadura', 'Armadura', n(p.ar)]);
-  if (p.ev) props.push(['evasion', 'Evasión', n(p.ev)]);
-  if (p.es) props.push(['escudo', 'Escudo de energía', n(p.es)]);
-  const pide = ([['lvl', 'Nivel'], ['s', 'Fue'], ['d', 'Des'], ['i', 'Int']] as const).filter(([k]) => o.req[k] != null).map(([k, t]) => `${t} ${o.req[k]}`);
+  if (p.crit) props.push(['critico', 'Critical Hit Chance', `${n(p.crit)} %`]);
+  if (p.aps) props.push(['velocidad', 'Attacks per Second', n(p.aps)]);
+  if (p.ar) props.push(['armadura', 'Armour', n(p.ar)]);
+  if (p.ev) props.push(['evasion', 'Evasion Rating', n(p.ev)]);
+  if (p.es) props.push(['escudo', 'Energy Shield', n(p.es)]);
+  const pide = ([['lvl', 'Level'], ['s', 'Str'], ['d', 'Dex'], ['i', 'Int']] as const).filter(([k]) => o.req[k] != null).map(([k, t]) => `${t} ${o.req[k]}`);
   const fijos = o.mods.filter(m => m.tipo === 'implícito' || m.tipo === 'runa'), resto = o.mods.filter(m => !fijos.includes(m));
-  const Linea = ({ texto, k }: { texto: string; k: string }) => <div class="lin"><Icono n={k} t={15} c={`c-${k}`} /><span>{texto}</span></div>;
-  const mod = (m: Objeto['mods'][number]) => { const k = (Object.keys({ ...m.stats, ...m.locales }) as Clave[])[0]; return <Linea key={m.texto} texto={m.texto.replace(/ \((implícito|runa)\)$/, '')} k={k ? iconoClave(k) : iconoTexto(m.texto)} />; };
+  const Linea = ({ texto, k, build }: { texto: string; k: string; build?: boolean }) => <div class={`lin ${build ? 'de-build' : ''}`}><Icono n={k} t={15} c={`c-${k}`} /><span>{texto}</span>{build && <span class="marca-build" title="La busca tu build" aria-label="La busca tu build">◆</span>}</div>;
+  const { puestas, vacios } = EXTRA.engarces(o);
+  const mod = (m: Objeto['mods'][number]) => { const ks = Object.keys({ ...m.stats, ...m.locales }) as Clave[], k = ks[0]; return <Linea build={ks.some(EXTRA.sirve)} key={m.texto} texto={m.texto.replace(/ \((implícito|runa)\)$/, '')} k={k ? iconoClave(k) : iconoTexto(m.texto)} />; };
   return <div class={`objeto r-${o.rareza ?? 'normal'}`}>
     <header><b>{o.nombre || 'Sin nombre'}</b>{o.base && o.base !== o.nombre && <span>{o.base}</span>}</header>
     <div class="objeto-cuerpo">
-      <div class="objeto-arriba">{src && <img src={src} alt="" />}<div class="objeto-props">
+      <div class="objeto-arriba">{src && <span class="objeto-i"><img src={src} alt="" /><Engarces o={o} t={26} /></span>}<div class="objeto-props">
         <div class="suave peq">{RAREZA[o.rareza ?? 'normal']}{o.calidad ? ` · calidad +${o.calidad} %` : ''}{o.ilvl ? ` · nivel de objeto ${o.ilvl}` : ''}</div>
         {props.map(([k, t, v]) => <div class="lin" key={t}><Icono n={k} t={15} c={`c-${k}`} /><span class="suave">{t}</span><b>{v}</b></div>)}
-        {pide.length > 0 && <div class="suave peq">Requiere {pide.join(', ')}</div>}</div></div>
+        {pide.length > 0 && <div class="suave peq">Requires {pide.join(', ')}</div>}</div></div>
+      {(puestas.length > 0 || vacios > 0) && <div class="runas">{puestas.map((x, i) => <span key={i}>{x.src && <img src={x.src} alt="" />}{x.nombre}</span>)}{vacios > 0 && <span class="suave">{vacios === 1 ? '1 hueco vacío' : `${vacios} huecos vacíos`}</span>}</div>}
       {fijos.length > 0 && <div class="mods">{fijos.map(mod)}</div>}
       {resto.length > 0 && <div class="mods">{resto.map(mod)}</div>}
       {!o.mods.length && Object.keys(o.stats).length > 0 && <div class="mods">{lineasDe(o.stats).map(([k, t]) => <Linea key={k} texto={t} k={iconoClave(k)} />)}</div>}
-      {!o.mods.length && !Object.keys(o.stats).length && <p class="suave peq">Solo conozco el nombre. Cópialo en el juego con Ctrl+C y valóralo para completarlo.</p>}
+      {!o.mods.length && !Object.keys(o.stats).length && <p class="suave peq">Solo conozco el nombre. Cópialo en el juego con Ctrl+Alt+C y valóralo para completarlo.</p>}
       {(pie ?? o.donde) && <div class="suave peq">{pie ?? o.donde}</div>}
     </div></div>;
 }

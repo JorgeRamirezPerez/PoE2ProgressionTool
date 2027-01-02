@@ -8,8 +8,8 @@ import type { EnJuego } from '../principal/contrato.ts';
 import type { Contexto } from './comunes.tsx';
 import { Icono, Titulo } from './visual.tsx';
 
-const ICONO: Record<Permiso, string> = { portapapeles: 'probar', registro: 'nivel', precios: 'guia', imagenes: 'alijo', filtro: 'bolsa' };
-const NUNCA = ['Enviar tus datos, tu personaje o tu alijo a internet.', 'Entrar en tu cuenta de Path of Exile o pedirte la contraseña.', 'Pulsar teclas en el juego ni modificar el juego.', 'Guardar o enseñar el chat.'];
+const ICONO: Record<Permiso, string> = { portapapeles: 'probar', copiar: 'teclado', registro: 'nivel', precios: 'guia', imagenes: 'alijo', filtro: 'bolsa' };
+const NUNCA = ['Enviar tus datos, tu personaje o tu alijo a internet.', 'Entrar en tu cuenta de Path of Exile o pedirte la contraseña.', 'Jugar por ti, modificar el juego o enviarle algo más que esa copia.', 'Guardar o enseñar el chat.'];
 
 function Uno({ id, si, poner, children }: { id: Permiso; si: boolean; poner(x: boolean): void; children?: ComponentChildren }) {
   const x = PERMISOS.find(y => y.id === id)!;
@@ -35,7 +35,7 @@ export function Privacidad({ ctx, poner }: { ctx: Contexto; poner(x: Partial<Aju
   const a = ctx.estado.ajustes;
   return <section class="pila"><Titulo i="escudo" sub={`Lo que apagues deja de funcionar al momento. Tus datos se guardan solo en este ordenador.`}>Privacidad y permisos</Titulo>
     {PERMISOS.map(x => <Uno key={x.id} id={x.id} si={a.permisos[x.id] === true} poner={si => poner({ permisos: { ...a.permisos, [x.id]: si } })}>
-      {x.id === 'registro' && a.permisos.registro && <Registro j={ctx.enJuego} elegir={async () => { const f = await window.vigia.elegirRegistro(); if (f) poner({ registro: f }); }} />}</Uno>)}
+      {x.id === 'registro' && a.permisos.registro && <Registro j={ctx.enJuego} elegir={async () => { const f = await window.poeta.elegirRegistro(); if (f) poner({ registro: f }); }} />}</Uno>)}
     <Nunca />
     <p class="suave peq">Al bajar algo, GitHub recibe tu dirección de internet, como al abrir cualquier página.</p></section>;
 }
@@ -48,4 +48,4 @@ function Pedir({ ctx, p }: { ctx: Contexto; p: Permiso }) {
 }
 /** Lo de dentro, o la petición del permiso si aún no se ha dado. */
 export const ConPermiso = ({ ctx, p, children }: { ctx: Contexto; p: Permiso; children: ComponentChildren }) => ctx.estado.ajustes.permisos[p] ? <>{children}</> : <Pedir ctx={ctx} p={p} />;
-export const BotonCopiado = ({ ctx, t, leer }: { ctx: Contexto; t: string; leer(texto: string): void }) => <ConPermiso ctx={ctx} p="portapapeles"><button onClick={async () => { const x = await window.vigia.leerPortapapeles(); if (x !== null) leer(x); }}>{t}</button></ConPermiso>;
+export const BotonCopiado = ({ ctx, t, leer }: { ctx: Contexto; t: string; leer(texto: string): void }) => <ConPermiso ctx={ctx} p="portapapeles"><button onClick={async () => { const x = await window.poeta.leerPortapapeles(); if (x !== null) leer(x); }}>{t}</button></ConPermiso>;

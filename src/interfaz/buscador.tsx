@@ -1,7 +1,7 @@
 // Buscador de objetos del juego. Busca en el catálogo, sin conexión, y abre el mercado oficial con lo elegido.
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import { bastantes, buscar, categoriaDe, filtrosDe, tiposDe, type Hallazgo } from '../nucleo/buscador.ts';
-import { afijosDe, conTirada, montar, type Afijo, type Tier } from '../nucleo/catalogo.ts';
+import { afijosDe, ambos, sinCifras, conTirada, montar, type Afijo, type Tier } from '../nucleo/catalogo.ts';
 import { evaluar, otraArma } from '../nucleo/recomendar.ts';
 import { NOMBRE_RANURA, ranurasPara } from '../nucleo/personaje.ts';
 import { medirEn, mejorHueco } from '../nucleo/tiers.ts';
@@ -30,8 +30,8 @@ function Foto({ h, t }: { h: Hallazgo; t: number }) {
 }
 /** El objeto como saldría en el juego, con una tirada media. */
 const objetoDe = (h: Hallazgo): Objeto => h.unico
-  ? { ...montar(h.base, 'Unique', h.en, h.unico.lineas.map(l => ({ texto: conTirada(l) })), '', h.nivel), nombre: h.nombre }
-  : { ...montar(h.base, 'Normal', h.en, [], ''), nombre: h.nombre };
+  ? montar(h.base, 'Unique', h.nombre, h.unico.lineas.map(l => ({ texto: conTirada(l) })), '', h.nivel)
+  : montar(h.base, 'Normal', h.nombre, [], '');
 
 export function Buscador({ ctx }: { ctx: Contexto }) {
   const { p } = ctx, [f, setF] = useState(antes.f), [sel, setSel] = useState(antes.sel), [tope, setTope] = useState(TANDA), [editar, setEditar] = useState<Objeto | null>(null);
@@ -54,7 +54,7 @@ export function Buscador({ ctx }: { ctx: Contexto }) {
         {filtrado && <button class="enlace" onClick={() => poner(VACIO)}>Quitar filtros</button>}</div></section>
     <div class="alijo-z"><div class="pila">
       <p class="suave" role="status">{total === 0 ? 'No hay ningún objeto así. Prueba con menos palabras o quita algún filtro.' : total === 1 ? '1 objeto' : `${total.toLocaleString('es')} objetos`}</p>
-      <div class="cosas cosas-b">{hallazgos.map(h => <button key={h.id} class="cosa" aria-pressed={uno === h} onClick={() => setSel(h.id)}><Foto h={h} t={92} /><span class={`rareza-${h.que === 'unico' ? 'unique' : 'normal'}`}>{h.nombre}</span><span class="suave peq">{h.base.tipoEs ?? h.base.tipo}, nivel {h.nivel}</span></button>)}</div>
+      <div class="cosas cosas-b">{hallazgos.map(h => <button key={h.id} class="cosa" aria-pressed={uno === h} onClick={() => setSel(h.id)}><Foto h={h} t={92} /><span class={`rareza-${h.que === 'unico' ? 'unique' : 'normal'}`}>{h.nombre}</span>{h.es && h.es !== h.nombre && <span class="suave peq">{h.es}</span>}<span class="suave peq">{h.base.tipo}, nivel {h.nivel}</span></button>)}</div>
       {total > hallazgos.length && <div class="fila"><button onClick={() => setTope(tope + TANDA)}>Ver más</button><span class="suave peq">Ves {hallazgos.length} de {total.toLocaleString('es')}</span></div>}</div>
       <aside class="pila">{uno && <Elegido key={uno.id} ctx={ctx} h={uno} editar={setEditar} />}</aside></div>
   </>;
@@ -62,7 +62,7 @@ export function Buscador({ ctx }: { ctx: Contexto }) {
 
 function Elegido({ ctx, h, editar }: { ctx: Contexto; h: Hallazgo; editar(o: Objeto): void }) {
   const { p, etapa } = ctx, { base, unico: u } = h;
-  const o = useMemo(() => objetoDe(h), [h]), otra = otraArma(p, o), lineas = u ? u.lineas.map((l, i) => u.lineasEs[i] ?? l) : [], precio = u && DATOS.precios?.valores[`${u.en}|${u.base}`];
+  const o = useMemo(() => objetoDe(h), [h]), otra = otraArma(p, o), lineas = u ? u.lineas : [], precio = u && DATOS.precios?.valores[`${u.en}|${u.base}`];
   const x = useMemo(() => {
     if (!u || otra || h.nivel > p.nivel || /^(flask|charm)$/.test(base.clase)) return null;
     const y = mejorHueco(p, etapa, o, DATOS), r = y?.ranura ?? ranurasPara(base.clase)[0];
@@ -71,8 +71,8 @@ function Elegido({ ctx, h, editar }: { ctx: Contexto; h: Hallazgo; editar(o: Obj
   const pide = ([['s', 'fuerza'], ['d', 'destreza'], ['i', 'inteligencia']] as const).flatMap(([k, n]) => base.req[k] ? [`${base.req[k]} de ${n}`] : []), mia = x && p.objetos[p.equipo[x.r] ?? ''];
   return <section class="tarjeta pila elegido">
     <Foto h={h} t={170} />
-    <div class="cabeza"><div class="hueco"><h2 class={u ? 'rareza-unique' : ''}>{h.nombre}</h2><p class="suave peq">{h.en !== h.nombre && `${h.en}. `}{u ? `${base.es ?? base.en}, ` : ''}{u ? (base.tipoEs ?? base.tipo).toLowerCase() : base.tipoEs ?? base.tipo}. Pide nivel {h.nivel}{pide.length > 0 && `, ${pide.join(' y ')}`}.</p></div>{x?.y?.x.nivel && <Letra n={x.y.x.nivel} duda={x.v.dudas.length > 0} t={46} />}</div>
-    {[...base.implicitos.map((l, i) => base.implicitosEs[i] ?? l), ...lineas].length > 0 && <div class="props-b">{base.implicitos.map((l, i) => <Linea key={`i${i}`} t={base.implicitosEs[i] ?? l} />)}{base.implicitos.length > 0 && lineas.length > 0 && <div class="separador" />}{lineas.map((l, i) => <Linea key={i} t={l} />)}</div>}
+    <div class="cabeza"><div class="hueco"><h2 class={u ? 'rareza-unique' : ''}>{h.nombre}</h2><p class="suave peq">{h.es && h.es !== h.nombre && `${h.es}. `}{u ? `${base.en}, ` : ''}{ambos(base.tipo, base.tipoEs)}. Pide nivel {h.nivel}{pide.length > 0 && `, ${pide.join(' y ')}`}.</p></div>{x?.y?.x.nivel && <Letra n={x.y.x.nivel} duda={x.v.dudas.length > 0} t={46} />}</div>
+    {[...base.implicitos, ...lineas].length > 0 && <div class="props-b">{base.implicitos.map((l, i) => <Linea key={`i${i}`} t={l} />)}{base.implicitos.length > 0 && lineas.length > 0 && <div class="separador" />}{lineas.map((l, i) => <Linea key={i} t={l} />)}</div>}
     {u && <p class="peq suave">{precio ? <><b class="naranja">{precio.texto}</b> en el último precio guardado. </> : 'No tengo precio. '}{!u.obtenible ? 'Ya no se puede conseguir.' : u.origen ? `${u.origen}.` : 'No consta que lo suelte un jefe concreto.'}{u.variantes && ' Tiene varias versiones; ves la primera.'}</p>}
     {x && <><p class="suave peq">{mia ? `Si lo cambias por tu ${mia.nombre}, con una tirada media` : `En ${NOMBRE_RANURA[x.r].toLowerCase()}, que llevas vacío`}</p><Efecto p={p} x={x} o={o} /></>}
     {otra && <p class="suave">Tu build usa otro tipo de arma.</p>}{u && !otra && h.nivel > p.nivel && <p class="medio">Te faltan {h.nivel - p.nivel} niveles para llevarlo.</p>}
@@ -83,7 +83,7 @@ function Elegido({ ctx, h, editar }: { ctx: Contexto; h: Hallazgo; editar(o: Obj
 const Linea = ({ t }: { t: string }) => <>{t.split('\n').map(l => { const i = iconoTexto(l); return <p key={l} class="lin"><Icono n={i} t={18} c={`c-${i}`} /><span>{l}</span></p>; })}</>;
 
 const cifras = (t: Tier) => t.rangos.map(([x, y]) => x === y ? `${x}` : `${x} a ${y}`).join(' y ') || texto(t);
-const texto = (t: Tier) => (t.es ?? t.en).replace(/\n/g, ' · '), visible = (a: Afijo) => texto(a.tiers[0]!).replace(/\([^)]*\)|\d+(?:[.,]\d+)?/g, '#');
+const texto = (t: Tier) => t.en.replace(/\n/g, ' · '), visible = (a: Afijo) => sinCifras(a.tiers[0]!.en);
 /** Propiedades que quieres en una pieza de esa base, con su grado mínimo, para pedirlas en el mercado. */
 function AlMercado({ ctx, h, editar }: { ctx: Contexto; h: Hallazgo; editar: (() => void) | null }) {
   const nivel = ctx.p.nivel, { base } = h, afijos = useMemo(() => afijosDe(CATALOGO, base).filter(a => a.mercado.some(Boolean)).sort((a, b) => visible(a).localeCompare(visible(b), 'es')), [base]);
@@ -95,7 +95,7 @@ function AlMercado({ ctx, h, editar }: { ctx: Contexto; h: Hallazgo; editar: (()
   return <>
     {grupos.length > 0 && <div class="pila quiero"><h3>Qué le pides</h3>
       {xs.map(x => { const a = deAfijo(x.afijo); return <div key={x.afijo} class="quiero-l"><span>{visible(a)}</span><select aria-label={`Grado mínimo de ${visible(a)}`} value={x.t} onChange={e => { const t = Number(e.currentTarget.value); setXs(y => y.map(z => z.afijo === x.afijo ? { ...z, t } : z)); }}>{a.tiers.map(t => <option key={t.t} value={t.t}>T{t.t}: {cifras(t)}</option>)}</select><button aria-label={`Quitar ${visible(a)}`} onClick={() => { setXs(y => y.filter(z => z.afijo !== x.afijo)); setBastan(null); }}>✕</button></div>; })}
-      {xs.length < MAX_PROPIEDADES && <select aria-label="Añadir propiedad" value="" onChange={e => { anadir(e.currentTarget.value); e.currentTarget.value = ''; }}><option value="">Añadir una propiedad</option>{grupos.map(g => <optgroup key={g.k} label={g.k === 'prefijo' ? 'Prefijos' : 'Sufijos'}>{g.as.map(a => <option key={a.id} value={a.id}>{visible(a)}</option>)}</optgroup>)}</select>}
+      {xs.length < MAX_PROPIEDADES && <select aria-label="Añadir propiedad" value="" onChange={e => { anadir(e.currentTarget.value); e.currentTarget.value = ''; }}><option value="">Añadir una propiedad</option>{grupos.map(g => <optgroup key={g.k} label={g.k === 'prefijo' ? 'Prefijos' : 'Sufijos'}>{g.as.map(a => <option key={a.id} value={a.id}>{ambos(visible(a), a.tiers[0]!.es && sinCifras(a.tiers[0]!.es))}</option>)}</optgroup>)}</select>}
       {xs.length > 1 && <label class="marca peq">Que tenga al menos <select value={cuantas} onChange={e => setBastan(Number(e.currentTarget.value))}>{xs.map((_, i) => <option key={i} value={i + 1}>{i + 1}</option>)}</select> de {xs.length}</label>}
       {xs.length > 0 && categoria && <label class="marca peq"><input type="checkbox" checked={exacta} onChange={e => setExacta(e.currentTarget.checked)} /> Solo con esta base</label>}</div>}
     <div class="botones"><button class="fuerte" onClick={abrir}>Buscar en el mercado oficial</button>{editar && <button onClick={editar}>Abrirla en el editor</button>}</div>

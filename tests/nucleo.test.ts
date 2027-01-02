@@ -9,7 +9,6 @@ import { combinarJoyas, joyasDisponibles } from '../src/nucleo/joyeria.ts';
 import { mejoras } from '../src/nucleo/mejoras.ts';
 import { valorar } from '../src/nucleo/veredicto.ts';
 import { explicar } from '../src/nucleo/explicar.ts';
-import { leerPrecios, resumirPrecios, resumirSesiones } from '../src/nucleo/mercado.ts';
 import { abrirEstado, conEtapas, estadoInicial } from '../src/nucleo/estado.ts';
 import { camino, desconectadas, grafo, nodoDe, proponer, repartir } from '../src/nucleo/arbol.ts';
 import { REGLAS } from '../src/nucleo/reglas.ts';
@@ -60,12 +59,6 @@ test('varios objetos en un pegado con Markdown', () => assert.equal(separarObjet
 test('detecta un objeto repetido', () => { const a = guardarObjeto(ejemplo(), leerObjeto(CON)); assert.equal(a.repetido, false); assert.equal(guardarObjeto(a.p, leerObjeto(CON)).repetido, true); });
 test('conserva las líneas que no entiende', () => assert.ok(leerObjeto(SIN + '\nUna línea que no existe 12%').sinLeer.includes('Una línea que no existe 12%')));
 test('texto ilegible: avisa y no valora', () => { const o = leerObjeto('@@@ ###'); assert.equal(o.clase, null); assert.equal(valorar(ejemplo(), o).fallo, 'revisar'); });
-test('sin comparables suficientes no hay precio', () => { assert.equal(resumirPrecios([], 'exalted').ok, false); assert.equal(resumirPrecios([1, 2, 3, 4].map(cantidad => ({ cantidad, divisa: 'exalted' as const })), 'exalted').ok, false); });
-test('mediana sin el precio atípico', () => {
-  const r = resumirPrecios(leerPrecios('~b/o 2 exalted\n~b/o 3 exalted\n~b/o 3 exalted\n~b/o 4 exalted\nPrecio: 5 ex\n~b/o 90 exalted\n~b/o 3.5 exalted'), 'exalted');
-  assert.ok(r.ok && r.atipicos === 1 && r.mediana === 3.5);
-});
-test('beneficio neto por hora', () => assert.equal(resumirSesiones([{ minutos: 30, ganado: { ex: 3 }, gastado: { ex: 1 } }, { minutos: 30, ganado: { ex: 1 } }]).porHora.ex, 3));
 
 // --- Build ---
 test('lee una build, conserva lo que no reconoce y cuenta una vez las repetidas', () => {

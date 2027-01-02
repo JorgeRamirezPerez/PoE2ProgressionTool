@@ -53,6 +53,6 @@ test('encuentra el juego en otra biblioteca de Steam', async () => {
 test('nada está permitido hasta que se acepta, y lo que se apagó sigue apagado', () => {
   assert.equal(sinContestar(estadoInicial().ajustes.permisos).length, PERMISOS.length);
   assert.deepEqual(leerPermisos({ precios: true, registro: 'sí', raro: true }), { precios: true });
-  const viejo = JSON.stringify({ formato: 'vigia-estado', v: 1, ajustes: { datosDiarios: false, imagenes: true } });
+  const viejo = JSON.stringify({ formato: 'poeta-estado', v: 1, ajustes: { datosDiarios: false, imagenes: true } });
   assert.deepEqual(abrirEstado(viejo).ajustes.permisos, { precios: false });
 });

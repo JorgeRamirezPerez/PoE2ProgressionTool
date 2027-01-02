@@ -2,7 +2,7 @@
 // Van después de las reglas de valor de NeverSink, así que solo deciden sobre equipo corriente de la campaña.
 import { MARCA } from '../marca.ts';
 import type { Etapa } from './build.ts';
-import { buscarBase, buscarUnico, type Base, type Catalogo } from './catalogo.ts';
+import { baseDe, buscarBase, buscarUnico, type Base, type Catalogo } from './catalogo.ts';
 import type { Objeto } from './objetos.ts';
 import type { Personaje, Ranura } from './personaje.ts';
 import type { Fallo } from './veredicto.ts';
@@ -33,14 +33,6 @@ export function abrirFiltro(x: unknown): EstadoFiltro {
 const ARMADURA = ['Body Armours', 'Boots', 'Gloves', 'Helmets'], JOYAS = ['Amulets', 'Belts', 'Rings'];
 const ARMAS = ['Bows', 'Bucklers', 'Crest Shields', 'Crossbows', 'Daggers', 'Foci', 'One Hand Maces', 'One Hand Swords', 'Quarterstaves', 'Quivers', 'Sceptres', 'Spears', 'Staves', 'Talismans', 'Targes', 'Tower Shields', 'Traps', 'Two Hand Maces', 'Two Hand Swords', 'Wands'];
 const EQUIPO = new Set([...ARMAS, ...ARMADURA, ...JOYAS]);
-/** La base de una pieza. Los objetos normales y mágicos la llevan dentro del nombre: «Anillo de topacio corpulento». */
-export function baseDe(c: Catalogo, o: Objeto): Base | null {
-  if (o.base) return buscarBase(c, o.base);
-  const n = ` ${o.nombre.toLowerCase()} `;
-  let mejor: Base | null = null, largo = 0;
-  for (const b of c.bases) for (const x of [b.en, b.es]) if (x && x.length > largo && n.includes(` ${x.toLowerCase()} `)) { mejor = b; largo = x.length; }
-  return mejor;
-}
 const claveDe = (b: Base, r: RarezaFiltro) => `${b.en}|${r}`;
 export function partes(c: Catalogo, clave: string): { base: Base; rareza: RarezaFiltro } | null {
   const [en, r] = clave.split('|'), base = c.bases.find(b => b.en === en);

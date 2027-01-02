@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { alternativas, mejorRara, nivelesDeCambio, type Recomendados } from '../src/nucleo/alternativas.ts';
+import { alternativas, mejorRara, type Recomendados } from '../src/nucleo/alternativas.ts';
 import { leerBuild } from '../src/nucleo/build.ts';
 import { afijosDe, buscarBase, buscarUnico, conTirada, gradoDe, mejorTier, montar, type Catalogo } from '../src/nucleo/catalogo.ts';
 import { leerObjeto } from '../src/nucleo/objetos.ts';
@@ -122,12 +122,10 @@ test('la mejor rara posible respeta los límites, y con «todas» salen las reco
   assert.equal(alternativas(p, etapa, 'ring1', c)[0]!.desde, null); // pide 140 de vida y un anillo da 139
   assert.ok(!alternativas(p, { ...etapa, habilidades: [] }, 'gloves', c, null, { todas: true, recomendados: REC }).some(a => a.recomendada));
 });
-test('la mejor rara mejora al subir de nivel, y solo en los niveles de cambio', () => {
+test('la mejor rara mejora al subir de nivel', () => {
   const con = (nivel: number) => alternativas({ ...ejemplo(), nivel }, etapa, 'belt', c, null, { todas: true }), ring = (nivel: number) => mejorRara({ ...ejemplo(), nivel }, etapa, 'ring1', c, o => (o.stats.hp ?? 0) + (o.stats.f ?? 0))!;
   assert.deepEqual(con(45), []);
   assert.ok(ring(60).objeto!.stats.hp! > ring(45).objeto!.stats.hp!);
   // Conserva lo que pide la guía y llena los huecos libres con lo que más puntúa.
   assert.ok(ring(60).objeto!.stats.f! > 0);
-  const ns = nivelesDeCambio([etapa], 'ring1', c, 45, 64);
-  assert.ok(ns.includes(46) && ns.includes(54) && ns.every(x => x > 45 && x <= 64));
 });

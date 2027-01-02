@@ -9,10 +9,10 @@ import { CATALOGO, cuando } from './datos.ts';
 import { Tecla, Titulo } from './visual.tsx';
 
 const TIPO: Record<string, string> = { 'Body Armours': 'pecheras', Boots: 'botas', Gloves: 'guantes', Helmets: 'cascos', Daggers: 'dagas' };
-const RAREZA: Record<RarezaFiltro, string> = { normal: 'normal', magic: 'mágico', rare: 'raro' };
+const RAREZA: Record<RarezaFiltro, string> = { normal: 'Normal', magic: 'Magic', rare: 'Rare' };
 const NIVEL: Record<string, string> = { '0-SOFT': 'suave', '1-REGULAR': 'normal', '2-SEMI-STRICT': 'semiestricto', '3-STRICT': 'estricto', '4-VERY-STRICT': 'muy estricto' };
 const unir = (xs: string[]) => xs.join(', ').replace(/, ([^,]*)$/, ' y $1');
-const nombre = (k: string) => { const x = partes(CATALOGO, k); return x ? `${x.base.es ?? x.base.en} (${RAREZA[x.rareza]})` : k; };
+const nombre = (k: string) => { const x = partes(CATALOGO, k); return x ? `${x.base.en} (${RAREZA[x.rareza]})` : k; };
 
 export function Filtro({ ctx }: { ctx: Contexto }) {
   const f = ctx.estado.filtro, plan = planDe(ctx.p, ctx.estado.etapas, CATALOGO), ideas = propuestas(f, CATALOGO);
@@ -21,8 +21,8 @@ export function Filtro({ ctx }: { ctx: Contexto }) {
   const permitido = ctx.estado.ajustes.permisos.filtro === true;
   const sello = JSON.stringify([permitido, f.resaltar, f.atenuar, f.ocultar, f.aceptados, plan]);
   // El proceso principal guarda los cambios 200 ms después; se le pregunta cuando ya los tiene.
-  useEffect(() => { if (!permitido) { setHay(null); return; } let vivo = true; const r = setTimeout(() => void window.vigia.verFiltro().then(x => { if (vivo) setHay(x); }), 500); return () => { vivo = false; clearTimeout(r); }; }, [sello]);
-  const hacer = async () => { setOcupado(true); const x = await window.vigia.hacerFiltro(); setHay(x); setHecho(!x.error); setOcupado(false); };
+  useEffect(() => { if (!permitido) { setHay(null); return; } let vivo = true; const r = setTimeout(() => void window.poeta.verFiltro().then(x => { if (vivo) setHay(x); }), 500); return () => { vivo = false; clearTimeout(r); }; }, [sello]);
+  const hacer = async () => { setOcupado(true); const x = await window.poeta.hacerFiltro(); setHay(x); setHecho(!x.error); setOcupado(false); };
   const suyas = unir([...plan.armas.map(t => TIPO[t] ?? t), ...plan.armadura.map(a => TIPO[a.clase]!)]);
   const MODOS: ['resaltar' | 'atenuar' | 'ocultar', string, string][] = [
     ['resaltar', 'Resaltar lo que puede servirte', suyas ? `Piezas raras de tu build: ${suyas}, desde el nivel ${plan.desde}.` : 'Importa tu build para saber qué resaltar.'],
@@ -42,7 +42,7 @@ export function Filtro({ ctx }: { ctx: Contexto }) {
       {MODOS.map(([k, n, que]) => <div key={k}><label class="marca"><input type="checkbox" checked={f[k]} onChange={e => poner({ [k]: e.currentTarget.checked })} /> <b>{n}</b></label><p class="suave peq">{que}</p></div>)}</section>
     <section class="pila"><Titulo i="libro" sub={`Cada objeto que lees con ${ctx.estado.ajustes.teclas.valorar} cuenta. Si ${MINIMO} distintos del mismo tipo no te sirven, te propongo quitarlo del medio.`}>Lo que va aprendiendo</Titulo>
       {ideas.length ? <table><tbody>{ideas.slice(0, 30).map(x => <tr key={x.clave}><td>{nombre(x.clave)}<div class="suave peq">{x.veces} leídos y ninguno te servía</div></td><td class="n"><button onClick={() => poner({ aceptados: [...f.aceptados, x.clave] }, `${nombre(x.clave)}: ${x.rareza === 'rare' ? 'se atenuará' : 'se ocultará'} al rehacer el filtro.`)}>{x.rareza === 'rare' ? 'Atenuar' : 'Ocultar'}</button> <button class="enlace" onClick={() => poner({ rechazados: [...f.rechazados, x.clave] })}>Seguir viéndolo</button></td></tr>)}</tbody></table>
-        : <p class="suave">Nada que proponer todavía. Copia objetos con <Tecla>Ctrl+C</Tecla> y pulsa <Tecla>{ctx.estado.ajustes.teclas.valorar}</Tecla>.</p>}
+        : <p class="suave">Nada que proponer todavía. Copia objetos con <Tecla>Ctrl+Alt+C</Tecla> y pulsa <Tecla>{ctx.estado.ajustes.teclas.valorar}</Tecla>.</p>}
       {f.aceptados.length > 0 && <><h3>Ya quitados del medio</h3><table><tbody>{f.aceptados.map(k => <tr key={k}><td>{nombre(k)}</td><td class="n"><button class="enlace" aria-label={`Volver a ver ${nombre(k)}`} onClick={() => poner({ aceptados: f.aceptados.filter(x => x !== k), rechazados: [...f.rechazados, k] })}>Volver a verlo</button></td></tr>)}</tbody></table></>}</section>
   </>;
 }

@@ -50,7 +50,13 @@ test('el perfil completa lo que falta sin pisar lo del jugador', () => {
   const perfil = medir(p(), p().panel, 'Golpe', 100, '', 'x'), q = p(); q.pasivas = {};
   const r = completar(q, perfil); assert.deepEqual(r.pasivas, { a1: 0 }); assert.equal(r.mediciones.length, 1);
   assert.equal(completar(r, perfil), r); assert.equal(completar({ ...q, nombre: 'Otra persona' }, perfil).mediciones.length, 0);
-  const suya = completar({ ...medir(q, q.panel, 'Golpe', 200, '', 'y'), pasivas: { a2: 1 } }, perfil); assert.deepEqual(suya.pasivas, { a2: 1 }); assert.deepEqual(suya.mediciones.map(m => m.dps), [200]);
+  // La primera vez se suman a las que marcó a mano. Después, lo que cambie se respeta hasta que llegue otro perfil.
+  const suya = completar({ ...medir(q, q.panel, 'Golpe', 200, '', 'y'), pasivas: { a2: 1 } }, perfil); assert.deepEqual(suya.pasivas, { a1: 0, a2: 1 }); assert.deepEqual(suya.mediciones.map(m => m.dps), [200]);
+  const quita = { ...suya, pasivas: { a2: 1 as const } }; assert.equal(completar(quita, perfil), quita);
+  assert.deepEqual(completar(quita, { ...perfil, pasivas: { a1: 0, a3: 0 } }).pasivas, { a1: 0, a3: 0 });
+  // Los soportes solo se ponen donde no hay ninguno.
+  const con = (soportes: string[]) => ({ ...suya, habilidades: [{ nombre: 'Golpe', nivel: 1, soportes }] });
+  assert.deepEqual(completar(con([]), con(['Brutality II'])).habilidades[0]!.soportes, ['Brutality II']); assert.deepEqual(completar(con(['Otro']), con(['Brutality II'])).habilidades[0]!.soportes, ['Otro']);
 });
 test('montar una pieza a mano aplica la calidad y lee líneas en español', () => {
   const C = JSON.parse(readFileSync(new URL('../src/datos/catalogo.json', import.meta.url), 'utf8')) as Catalogo, b = buscarBase(C, 'Obsidian Dagger')!;

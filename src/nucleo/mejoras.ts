@@ -1,5 +1,5 @@
 // La lista ordenada: qué cambiar, por qué, cuánto mejora, dónde se consigue y cuándo.
-import { ESTADISTICAS, redondear, type Clave } from './modificadores.ts';
+import { ESTADISTICAS, redondear, type Clave, nombreCifra } from './modificadores.ts';
 import { ATRIBUTO, calcular, cambios, NOMBRE_RANURA, requisitos, type Equipo, type Personaje, type Ranura, type Totales } from './personaje.ts';
 import { combinarJoyas, mejorGuardada, puntuar } from './joyeria.ts';
 import { compararEquipo, compararHabilidades, espiritu } from './comparar.ts';
@@ -22,7 +22,7 @@ const conUnidad = (k: Clave, n: number) => ESTADISTICAS[k].u === '%' ? pct(n) : 
 const lista = (xs: string[]) => xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} y ${xs.at(-1)}`;
 
 export function cuantoDe(p: Personaje, antes: Equipo, despues: Equipo): Cuanto[] {
-  return cambios(p, antes, despues).map(c => ({ que: ESTADISTICAS[c.clave].es, antes: conUnidad(c.clave, c.antes), despues: conUnidad(c.clave, c.despues), certeza: 'calculado', bueno: c.despues > c.antes }));
+  return cambios(p, antes, despues).map(c => ({ que: nombreCifra(c.clave), antes: conUnidad(c.clave, c.antes), despues: conUnidad(c.clave, c.despues), certeza: 'calculado', bueno: c.despues > c.antes }));
 }
 /** Daño que recibes de un golpe elemental de 100. */
 export const golpe = (res: number, tope = 75) => redondear(100 * (1 - Math.min(res, tope) / 100), 0);

@@ -12,6 +12,7 @@ privado/
 capturas/
 img/
 *.build
+*.poeta.json
 *.vigia.json
 vigia-*.json
 *.log

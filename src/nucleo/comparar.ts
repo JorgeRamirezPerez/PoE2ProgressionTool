@@ -1,5 +1,5 @@
 // Pieza a pieza y habilidad a habilidad: lo que tienes frente a lo que pide la guía.
-import { ESTADISTICAS, redondear, type Clave, type Valores } from './modificadores.ts';
+import { ESTADISTICAS, redondear, type Clave, type Valores, nombreCifra } from './modificadores.ts';
 import { cifrasComparables, esArma, pdpsCon, type Objeto } from './objetos.ts';
 import { RANURAS, type Equipo, type FichaGema, type Personaje, type Ranura } from './personaje.ts';
 import { COSTE_ESPIRITU } from './reglas.ts';
@@ -25,11 +25,11 @@ export function compararLinea(l: LineaGuia, v: Valores): FilaLinea {
     const [a, b] = claves as [Clave, Clave];
     pideN = (l.valores[a]! + l.valores[b]!) / 2; tuyoN = ((v[a] ?? 0) + (v[b] ?? 0)) / 2;
     tuyo = tuyoN ? `${fmt(v[a] ?? 0)} a ${fmt(v[b] ?? 0)}` : '0'; pide = `${fmt(l.valores[a]!)} a ${fmt(l.valores[b]!)}`;
-    etiqueta = a === 'lo' ? 'Físico añadido a ataques' : 'Físico añadido al arma';
+    etiqueta = a === 'lo' ? 'Physical Damage to Attacks (físico añadido a ataques)' : 'Weapon Physical Damage (físico añadido al arma)';
   } else {
     pideN = l.valores[claves[0]!]!; tuyoN = Math.min(...claves.map(k => v[k] ?? 0));
     tuyo = `${fmt(tuyoN)}${u}`; pide = `${fmt(pideN)}${u}`;
-    etiqueta = claves.length === 3 && claves.includes('s') ? 'Todos los atributos' : claves.length === 3 ? 'Resistencias elementales' : ESTADISTICAS[claves[0]!].es;
+    etiqueta = claves.length === 3 && claves.includes('s') ? 'All Attributes (todos los atributos)' : claves.length === 3 ? 'Elemental Resistances (resistencias elementales)' : nombreCifra(claves[0]!);
   }
   const proporcion = pideN ? Math.max(0, tuyoN / pideN) : 1;
   return { texto: l.texto, etiqueta, claves, tuyo, pide, proporcion, estado: proporcion >= 1 ? 'cumple' : proporcion > 0 ? 'parcial' : 'falta' };

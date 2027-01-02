@@ -30,7 +30,7 @@ interface Habilidad { nombre: string; nivel: number | null; soportes: string[] }
 export interface FichaGema { espiritu?: number; s?: number; d?: number; i?: number }
 interface Medicion { fecha: string; habilidad: string; dps: number | null; panel: Panel; calculado: Panel; nota: string; equipo?: Equipo; pasivas?: Personaje['pasivas'] }
 export interface Personaje {
-  formato: 'vigia-personaje'; v: 1;
+  formato: 'poeta-personaje'; v: 1;
   nombre: string; nivel: number; clase: string; ascendencia: string; acto: number | null;
   panel: Panel;                 // lo que marca el juego…
   equipoPanel: Equipo;          // …con estas piezas puestas
@@ -41,13 +41,15 @@ export interface Personaje {
   gemas: Record<string, FichaGema>;      // datos que el jugador lee en la ficha de la gema
   pasivas: Record<string, 0 | 1 | 2>;    // 0 común, 1 y 2 set de armas
   puntosLibres: number;
+  /** Huella de las pasivas del perfil ya puestas: así solo se ponen una vez y lo que cambies después se respeta. */
+  pasivasPerfil?: string;
   mediciones: Medicion[];
   avisos: string[];
 }
 
 export function personajeVacio(): Personaje {
   const panel = Object.fromEntries(CLAVES_PANEL.map(k => [k, 0])) as Panel;
-  return { formato: 'vigia-personaje', v: 1, nombre: 'Mi personaje', nivel: 1, clase: 'Shadow', ascendencia: '', acto: null, panel, equipoPanel: {}, equipo: {},
+  return { formato: 'poeta-personaje', v: 1, nombre: 'Mi personaje', nivel: 1, clase: 'Shadow', ascendencia: '', acto: null, panel, equipoPanel: {}, equipo: {},
     original: { panel: { ...panel }, equipo: {} }, objetos: {}, habilidades: [], gemas: {}, pasivas: {}, puntosLibres: 0, mediciones: [], avisos: [] };
 }
 
@@ -125,7 +127,12 @@ let contador = 0;
 const nuevoId = () => 'o' + Date.now().toString(36) + (contador++).toString(36);
 export function guardarObjeto(p: Personaje, o: Objeto): { p: Personaje; id: string; repetido: boolean } {
   const igual = Object.values(p.objetos).find(x => x.huella && x.huella === o.huella);
-  if (igual) return { p, id: igual.id, repetido: true };
+  if (igual) {
+    // Si vuelve a aparecer es que lo tienes; y si lo lees en otra pestaña, es que lo has movido.
+    const donde = o.donde && o.donde !== 'Alijo' && !RANURAS.some(r => p.equipo[r] === igual.id) ? o.donde : igual.donde;
+    const q = igual.fuera || donde !== igual.donde ? { ...p, objetos: { ...p.objetos, [igual.id]: { ...igual, donde, fuera: null } } } : p;
+    return { p: q, id: igual.id, repetido: !igual.fuera };
+  }
   const id = nuevoId();
   return { p: { ...p, objetos: { ...p.objetos, [id]: { ...o, id } } }, id, repetido: false };
 }
@@ -136,14 +143,26 @@ export const inventada = (o: Objeto): boolean => o.donde === INVENTADA;
 /** La pestaña o el sitio donde está un objeto. Vacío si no consta. */
 export const sitioDe = (o: Objeto): string => inventada(o) ? 'Para comparar' : /pestaña ([^(·]+)/.exec(o.donde ?? '')?.[1]?.trim() ?? /^Alijo · ([^·(]+)/.exec(o.donde ?? '')?.[1]?.trim() ?? (/^Inventario/.test(o.donde ?? '') ? 'Inventario' : '');
 
-/** Quita un objeto que ya no tienes. Si hace falta para el cálculo de tu panel o de una medición, se conserva. */
+/** Lo que tienes de verdad: sin lo vendido ni lo quitado. */
+export const guardados = (p: Personaje): Objeto[] => Object.values(p.objetos).filter(o => !o.fuera);
+const puesto = (p: Personaje, id: string) => RANURAS.some(r => p.equipo[r] === id);
+const conObjeto = (p: Personaje, id: string, x: Partial<Objeto>): Personaje => p.objetos[id] ? { ...p, objetos: { ...p.objetos, [id]: { ...p.objetos[id]!, ...x, id } } } : p;
+const hoy = () => new Date().toISOString().slice(0, 10);
+/** Quita un objeto que ya no tienes. Si hace falta para el cálculo de tu panel o de una medición, deja de verse pero se conserva. */
 export function quitarObjeto(p: Personaje, id: string): Personaje {
-  const enUso = [p.equipo, p.equipoPanel, p.original.equipo, ...p.mediciones.map(m => m.equipo ?? {})].some(e => Object.values(e).includes(id));
-  if (enUso) return p;
+  if (puesto(p, id)) return p;
+  const enUso = [p.equipoPanel, p.original.equipo, ...p.mediciones.map(m => m.equipo ?? {})].some(e => Object.values(e).includes(id));
+  if (enUso) return conObjeto(p, id, { fuera: { como: 'quitado', fecha: hoy(), precio: null } });
   const objetos = { ...p.objetos };
   delete objetos[id];
   return { ...p, objetos };
 }
+
+/** Apunta que lo has vendido. El juego no avisa de las ventas: lo dices tú. */
+export const venderObjeto = (p: Personaje, id: string, precio: string): Personaje => puesto(p, id) ? p : conObjeto(p, id, { fuera: { como: 'vendido', fecha: hoy(), precio: precio.trim().slice(0, 60) || null } });
+export const devolverObjeto = (p: Personaje, id: string): Personaje => conObjeto(p, id, { fuera: null });
+/** Cambia dónde está, su nota o la pieza entera, sin perder su sitio en la lista. */
+export const cambiarObjeto = (p: Personaje, id: string, x: Partial<Objeto>): Personaje => conObjeto(p, id, x);
 
 // ---------- Importación ----------
 type Dic = Record<string, unknown>;
@@ -177,6 +196,8 @@ function objetoDe(id: string, x: unknown): Objeto {
   }
   r.donde = txt(o.donde ?? src.where) || null;
   r.nota = txt(o.nota ?? o.note) || null;
+  const f = dic(o.fuera);
+  r.fuera = f.como === 'vendido' || f.como === 'quitado' ? { como: f.como, fecha: txt(f.fecha), precio: txt(f.precio) || null } : null;
   return r;
 }
 
@@ -184,7 +205,7 @@ export function importarPersonaje(json: string): Personaje {
   if (json.length > 20_000_000) throw new Error('El archivo es demasiado grande.');
   let raiz: Dic;
   try { raiz = dic(JSON.parse(json.replace(/^\uFEFF/, ''))); } catch { throw new Error('El archivo no es un JSON válido.'); }
-  if (raiz.formato === 'vigia-personaje') return leerPropio(raiz);
+  if (raiz.formato === 'poeta-personaje' || raiz.formato === 'vigia-personaje') return leerPropio(raiz);
   if (raiz.app === 'grollono-vigia') return leerPrototipo(raiz);
   throw new Error(`No es un personaje de ${MARCA} ni una copia del prototipo.`);
 }
@@ -196,13 +217,19 @@ function pasivasDe(x: unknown): Personaje['pasivas'] {
   for (const [k, v] of Object.entries(dic(x))) if (v === 0 || v === 1 || v === 2) r[k] = v;
   return r;
 }
-/** Añade lo que el perfil sabe y el jugador aún no tiene apuntado: pasivas, si no hay ninguna, y mediciones de otras habilidades. */
+const huellaDe = (x: Personaje['pasivas']) => Object.entries(x).map(([k, s]) => `${k}:${s}`).sort().join(',');
+/** Añade lo que el perfil sabe: sus pasivas, una vez por cada perfil nuevo; los soportes sin apuntar y las mediciones de otras habilidades. */
 export function completar(p: Personaje, perfil: Personaje): Personaje {
   if (p.nombre !== perfil.nombre) return p;
   const medidas = new Set(p.mediciones.filter(m => m.dps != null).map(m => m.habilidad.toLowerCase()));
-  const nuevas = perfil.mediciones.filter(m => m.dps != null && !medidas.has(m.habilidad.toLowerCase())), sinPasivas = !Object.keys(p.pasivas).length && Object.keys(perfil.pasivas).length > 0;
-  if (!nuevas.length && !sinPasivas) return p;
-  return { ...p, mediciones: [...nuevas, ...p.mediciones], pasivas: sinPasivas ? perfil.pasivas : p.pasivas };
+  const nuevas = perfil.mediciones.filter(m => m.dps != null && !medidas.has(m.habilidad.toLowerCase()));
+  const huella = huellaDe(perfil.pasivas), ponerPasivas = huella !== '' && p.pasivasPerfil !== huella;
+  const soportesDe = (n: string) => perfil.habilidades.find(h => h.nombre.toLowerCase() === n.toLowerCase())?.soportes ?? [];
+  const faltan = p.habilidades.some(h => !h.soportes.length && soportesDe(h.nombre).length);
+  if (!nuevas.length && !ponerPasivas && !faltan) return p;
+  return { ...p, mediciones: [...nuevas, ...p.mediciones], habilidades: p.habilidades.map(h => h.soportes.length ? h : { ...h, soportes: soportesDe(h.nombre) }),
+    // La primera vez se suman a las que marcó a mano; después manda el perfil más nuevo.
+    ...(ponerPasivas && { pasivas: p.pasivasPerfil ? { ...perfil.pasivas } : { ...p.pasivas, ...perfil.pasivas }, pasivasPerfil: huella }) };
 }
 function leerPropio(r: Dic): Personaje {
   if (r.v !== 1) throw new Error(`Este archivo es de una versión más nueva de ${MARCA}.`);
@@ -214,6 +241,7 @@ function leerPropio(r: Dic): Personaje {
   p.habilidades = (Array.isArray(r.habilidades) ? r.habilidades : []).map(dic).filter(h => txt(h.nombre)).map(h => ({ nombre: txt(h.nombre), nivel: typeof h.nivel === 'number' ? h.nivel : null, soportes: Array.isArray(h.soportes) ? h.soportes.map(s => txt(s)).filter(Boolean) : [] }));
   for (const [k, v] of Object.entries(dic(r.gemas))) { const g = dic(v), f: FichaGema = {}; for (const c of ['espiritu', 's', 'd', 'i'] as const) if (typeof g[c] === 'number') f[c] = g[c]; p.gemas[k] = f; }
   p.pasivas = pasivasDe(r.pasivas);
+  if (typeof r.pasivasPerfil === 'string') p.pasivasPerfil = r.pasivasPerfil;
   p.mediciones = (Array.isArray(r.mediciones) ? r.mediciones : []).map(dic).map(m => ({ fecha: txt(m.fecha), habilidad: txt(m.habilidad), dps: typeof m.dps === 'number' ? m.dps : null, panel: panelDe(m.panel), calculado: panelDe(m.calculado), nota: txt(m.nota), ...(m.equipo ? { equipo: equipoDe(m.equipo, p.objetos) } : {}), ...(m.pasivas ? { pasivas: pasivasDe(m.pasivas) } : {}) }));
   p.avisos = Array.isArray(r.avisos) ? r.avisos.map(a => txt(a)).filter(Boolean) : [];
   return p;

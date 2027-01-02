@@ -27,6 +27,8 @@ export interface Objeto {
   huella: string;
   donde: string | null;
   nota: string | null;
+  /** Ya no lo tienes. Se guarda para el historial y porque tu panel puede depender de él. */
+  fuera: { como: 'vendido' | 'quitado'; fecha: string; precio: string | null } | null;
 }
 
 const CLASES: [RegExp, ClaseObjeto][] = [
@@ -62,7 +64,7 @@ function huella(o: Objeto): string {
 
 export function objetoVacio(id = ''): Objeto {
   return { id, texto: '', clase: null, rareza: null, nombre: '', base: null, ilvl: null, calidad: null, req: { lvl: null, s: null, d: null, i: null },
-    props: {}, mods: [], sinLeer: [], stats: {}, pdps: null, edps: null, avisos: [], sinIdentificar: false, corrupto: false, huella: '', donde: null, nota: null };
+    props: {}, mods: [], sinLeer: [], stats: {}, pdps: null, edps: null, avisos: [], sinIdentificar: false, corrupto: false, huella: '', donde: null, nota: null, fuera: null };
 }
 
 export function leerObjeto(entrada: string, id = ''): Objeto {
@@ -148,6 +150,13 @@ function leerRequisitos(s: string, r: Requisitos) {
   r.s = n(/(\d+)\s*(?:\([^)]*\)\s*)?(?:Fue|Str)/i) ?? r.s;
   r.d = n(/(\d+)\s*(?:\([^)]*\)\s*)?(?:Des|Dex)/i) ?? r.d;
   r.i = n(/(\d+)\s*(?:\([^)]*\)\s*)?Int/i) ?? r.i;
+}
+
+/** La misma pieza con esos huecos para runas, también en su texto. */
+export function conHuecos(o: Objeto, n: number): Objeto {
+  const ls = o.texto.split('\n').filter(l => !/^(?:Engarces|Sockets)\s*:/i.test(l)), i = ls.findIndex(l => /^-{4,}$/.test(l));
+  if (n > 0) ls.splice(i < 0 ? ls.length : i, 0, '--------', `Sockets: ${Array(n).fill('S').join(' ')}`);
+  return { ...leerObjeto(ls.join('\n'), o.id), base: o.base, donde: o.donde, nota: o.nota };
 }
 
 /** Cifras de la pieza comparables con la guía. Las runas no cuentan: se ponen aparte. */

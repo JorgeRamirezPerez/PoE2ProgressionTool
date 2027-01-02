@@ -1,7 +1,7 @@
 // Qué cambia al ponerte una pieza y por qué le sirve a esta build: motivos y con qué se combina cada estadística.
 // La letra de cada pieza está en tiers.ts.
 // Todo sale de números del personaje o de lo que pide la guía. Lo que no se sabe se dice y no baja la nota.
-import { ESTADISTICAS, redondear, type Clave } from './modificadores.ts';
+import { ESTADISTICAS, redondear, type Clave, nombreCifra } from './modificadores.ts';
 import { ATRIBUTO, calcular, conPieza, NOMBRE_RANURA, RANURAS, requisitos, type Equipo, type Personaje, type Ranura, type Totales } from './personaje.ts';
 import { cifrasComparables, type Objeto } from './objetos.ts';
 import { compararHabilidades, compararLinea } from './comparar.ts';
@@ -10,10 +10,10 @@ import type { Precios, Recomendados } from './alternativas.ts';
 import { nodoDe, type DatosArbol } from './arbol.ts';
 import { efectosPerdidos } from './veredicto.ts';
 import { traducir } from './traducir.ts';
-import type { Catalogo } from './catalogo.ts';
+import { ambos, type Catalogo } from './catalogo.ts';
 import type { Etapa } from './build.ts';
 
-export interface Enlace { tipo: 'pasiva' | 'pieza' | 'habilidad' | 'guia' | 'tu'; nombre: string; detalle: string }
+export interface Enlace { tipo: 'pasiva' | 'pieza' | 'soporte' | 'habilidad' | 'guia' | 'tu'; nombre: string; detalle: string }
 export interface Motivo {
   clave: string; que: string; icono: string; antes: string; despues: string; bueno: boolean;
   uso: 'mucho' | 'algo' | 'nada';   // cuánto lo aprovecha esta build
@@ -32,7 +32,8 @@ export interface Datos extends DatosDano { catalogo: Catalogo; precios: Precios 
 const RES = ['f', 'c', 'l'] as const, ELEMENTO = { f: 'fuego', c: 'hielo', l: 'rayo' } as const, TOPE = 75;
 const n = (x: number, d = 1) => String(redondear(x, d)).replace('.', ',').replace('-', '−');
 const signo = (x: number) => `${x > 0 ? '+' : ''}${n(x)}`;
-const enEs = (s: string) => traducir(s) ?? s;
+/** En inglés, como en el juego, con el español al lado si se sabe. */
+const conEs = (s: string) => ambos(s, traducir(s));
 const lista = (xs: string[]) => xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} y ${xs.at(-1)}`;
 const recibe = (r: number) => 1 - Math.min(r, TOPE) / 100;
 
@@ -64,7 +65,7 @@ function enlacesDano(x: Ctx, e: Efecto): Enlace[] {
   const out: Enlace[] = [], vistos = new Set<string>();
   for (const f of x.activas.filter(sirve)) {
     if (vistos.has(f.nombre) || f.origen === NOMBRE_RANURA[x.r]) continue;
-    vistos.add(f.nombre); out.push({ tipo: f.grupo, nombre: f.nombre, detalle: enEs(f.texto) });
+    vistos.add(f.nombre); out.push({ tipo: f.grupo, nombre: f.nombre, detalle: conEs(f.texto) });
     if (out.length === 3) break;
   }
   return out;
@@ -74,7 +75,7 @@ function pasivasDe(x: Ctx, re: RegExp, max = 2): Enlace[] {
   const vistos = new Set<string>(), out: Enlace[] = [];
   // «Item Energy Shield on Equipped Helmet» solo mira esa pieza.
   const ajena = (s: string) => (/Equipped Helmet/.test(s) && x.r !== 'helm') || (/Equipped Body Armour/.test(s) && x.r !== 'body');
-  for (const t of x.textos) if (re.test(t.texto) && !ajena(t.texto) && !vistos.has(t.nombre)) { vistos.add(t.nombre); out.push({ tipo: t.tengo ? 'pasiva' : 'guia', nombre: t.nombre, detalle: t.tengo ? enEs(t.texto) : `${enEs(t.texto)} (la guía la coge en esta etapa)` }); if (out.length === max) break; }
+  for (const t of x.textos) if (re.test(t.texto) && !ajena(t.texto) && !vistos.has(t.nombre)) { vistos.add(t.nombre); out.push({ tipo: t.tengo ? 'pasiva' : 'guia', nombre: t.nombre, detalle: t.tengo ? conEs(t.texto) : `${conEs(t.texto)} (la guía la coge en esta etapa)` }); if (out.length === max) break; }
   return out;
 }
 /** El daño físico también alimenta el veneno: solo cuenta si la build usa venenos. */
@@ -119,8 +120,8 @@ function pideAtributo(x: Ctx, k: 's' | 'd' | 'i'): { pide: number; nombre: strin
 }
 function motivoClave(x: Ctx, k: Clave): Motivo {
   const { a, b } = x, va = a[k] ?? 0, vb = b[k] ?? 0, sube = vb > va, u = ESTADISTICAS[k].u === '%' ? ' %' : ESTADISTICAS[k].u;
-  const m = (uso: Motivo['uso'], porque: string, con: Enlace[] = [], dano: number | null = null): Motivo => ({ clave: k, que: ESTADISTICAS[k].es, icono: ICONO[k] ?? 'nivel', antes: n(va) + u, despues: n(vb) + u, bueno: sube, uso, dano, porque, con });
-  const enGuia = (): Enlace[] => { const l = x.e?.equipo[x.r]?.lineas.find(l => l.valores[k] != null); return l ? [{ tipo: 'guia', nombre: 'La guía lo pide en este hueco', detalle: enEs(l.texto) }] : []; };
+  const m = (uso: Motivo['uso'], porque: string, con: Enlace[] = [], dano: number | null = null): Motivo => ({ clave: k, que: nombreCifra(k), icono: ICONO[k] ?? 'nivel', antes: n(va) + u, despues: n(vb) + u, bueno: sube, uso, dano, porque, con });
+  const enGuia = (): Enlace[] => { const l = x.e?.equipo[x.r]?.lineas.find(l => l.valores[k] != null); return l ? [{ tipo: 'guia', nombre: 'La guía lo pide en este hueco', detalle: conEs(l.texto) }] : []; };
   if (k === 'f' || k === 'c' || k === 'l') {
     const ra = Math.round(100 * recibe(va)), rb = Math.round(100 * recibe(vb)), baja = va === Math.min(...RES.map(r => a[r]));
     return m(ra === rb ? 'nada' : 'mucho', ra === rb ? `Ya estás en el máximo normal de ${TOPE} %: lo que pase de ahí no cuenta.` : `De un golpe de ${ELEMENTO[k]} de 100 pasas de recibir ${ra} a ${rb}.${baja ? ' Es tu resistencia más baja.' : ''}`,
@@ -222,7 +223,7 @@ export function tabla(p: Personaje, r: Ranura, o: Objeto | null, d: DatosDano): 
   }
   for (const w of ['w1', 'w2', 'w3', 'w4'] as const) { const x = p.objetos[p.equipo[w] ?? '']?.pdps ?? 0, y = q.objetos[equipo[w] ?? '']?.pdps ?? 0; if (x || y) dano.push({ clave: w, que: `DPS físico: ${NOMBRE_RANURA[w].replace(/^A/, 'a')}`, icono: 'daga', antes: x, despues: y, u: '' }); }
   dano.push({ clave: 'aguante', que: 'Daño elemental que aguantas', icono: 'escudo', antes: Math.round(aguante(a)), despues: Math.round(aguante(b)), u: '' });
-  const resto = GRUPOS.map(([nombre, ks]): GrupoTabla => ({ nombre, filas: ks.filter((k, i) => a[k] || b[k] || (i < 4 && /Def|Res|Atr/.test(nombre))).map(k => ({ clave: k, que: ESTADISTICAS[k].es, icono: ICONO[k] ?? 'nivel', antes: a[k] ?? 0, despues: b[k] ?? 0, u: ESTADISTICAS[k].u })) })).filter(g => g.filas.length);
+  const resto = GRUPOS.map(([nombre, ks]): GrupoTabla => ({ nombre, filas: ks.filter((k, i) => a[k] || b[k] || (i < 4 && /Def|Res|Atr/.test(nombre))).map(k => ({ clave: k, que: nombreCifra(k), icono: ICONO[k] ?? 'nivel', antes: a[k] ?? 0, despues: b[k] ?? 0, u: ESTADISTICAS[k].u })) })).filter(g => g.filas.length);
   const total = dano.pop()!;
   resto[0]!.filas.unshift(total, { clave: 'reserva', que: 'Vida y escudo juntos', icono: 'vida', antes: a.hp + a.es, despues: b.hp + b.es, u: '' });
   for (const k of RES) resto[0]!.filas.push({ clave: `recibe-${k}`, que: `Recibes de un golpe de ${ELEMENTO[k]} de 100`, icono: ELEMENTO[k], antes: Math.round(100 * recibe(a[k])), despues: Math.round(100 * recibe(b[k])), u: '', menos: true });

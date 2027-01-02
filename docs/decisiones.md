@@ -15,6 +15,15 @@
 | 2027-01-01 | Los porcentajes de «qué aporta cada cosa» no se reparten hasta sumar 100 | Los efectos se multiplican: cada cifra es cuánto sube el daño esa fuente con todo lo demás puesto |
 | 2027-01-01 | Sin DPS cuando una pieza trae un efecto de daño que la app no entiende | Es mejor no dar cifra que dar una falsa |
 
+## Copiar con una tecla (0.14)
+
+- Las [normas de GGG para programas de terceros](https://www.pathofexile.com/developer/docs) piden que cada macro la lance el usuario a mano, que tenga siempre la misma función, que haga una sola acción en el juego y que el portapapeles se lea una vez por pulsación.
+- Por eso cada pulsación envía un solo Ctrl+Alt+C y lee una vez. Solo ocurre con Path of Exile 2 delante y con el permiso «Copiar el objeto por ti» aceptado. Ninguna otra tecla envía nada al juego.
+- La app no abre el mercado del juego: sería otra acción. Mayús+F7 abre la búsqueda oficial en el navegador.
+- F4 no se usa para guardar: con el Alt de la copia, el juego recibiría Alt+F4.
+- Las llamadas a Windows van con [koffi](https://koffi.dev) (MIT), con la versión fijada.
+- El juego no avisa de lo que vendes. Lo vendido se apunta a mano o repasando una pestaña.
+
 ## Sin verificar
 
 - Que el panel se vea sobre PoE 2 sin quitarle el foco en Windows.
@@ -24,7 +33,7 @@
 
 ## Teclas globales en Linux
 
-La versión que se entrega es la de Windows, donde la prueba de humo pulsa F6 y F7 de verdad.
+La versión que se entrega es la de Windows, donde la prueba de humo pulsa de F5 a F10 de verdad.
 En Linux la misma prueba pasa en Ubuntu 24.04 y falla en la imagen Ubuntu 26.04 de GitHub: la primera tecla global llega y las siguientes no, también con un gestor de ventanas. No se conoce la causa. Por eso la comprobación de Linux usa 24.04. Hay que resolverlo antes de ofrecer una versión para Linux.
 
 ## Tiers de cada pieza (0.5)
@@ -54,7 +63,7 @@ En Linux la misma prueba pasa en Ubuntu 24.04 y falla en la imagen Ubuntu 26.04 
 - Lo que suma una propiedad es la diferencia entre la pieza entera y la misma pieza sin esa línea, medida como en los tiers.
 - Las sugerencias para un hueco libre usan el mejor grado del nivel del objeto con tirada media. Primero va lo que pide la guía y al final el daño elemental, que no ayuda al veneno.
 - Los soportes de las gemas no se calculan. La diferencia con lo medido en el juego se enseña como tal.
-- El nombre visible sale de `src/marca.ts` y el aspecto de `src/interfaz/tema.css`. Los identificadores internos (`vigia.json`, `window.vigia`) no cambian con el nombre. Antes de cambiar `productName` hay que fijar la carpeta `userData`, o se perderían los datos guardados.
+- El nombre visible sale de `src/marca.ts` y el aspecto de `src/interfaz/tema.css`. Desde la 0.14.1 los identificadores internos y la carpeta de datos también se llaman POETA: la app trae sola lo guardado en `Vigia` y sigue abriendo los archivos antiguos. Antes de cambiar `productName` hay que fijar la carpeta `userData`, o se perderían los datos guardados.
 
 ## Permisos y registro del juego (0.11)
 
