@@ -15,9 +15,10 @@ Compara tu personaje con la build que sigues y te dice qué cambiar primero, por
 - **Gemas:** cuáles tienes, cuáles te faltan y qué debes comprobar antes de cambiarlas.
 - **Árbol:** el árbol oficial con tu ruta, los siguientes puntos y lo que no va en la build.
 - **Probar un objeto:** vida, resistencias, atributos y daño de arma, antes y después.
+- **Filtro de botín:** crea un filtro a partir del de NeverSink que sigues, con lo que usa tu build y lo que has ido descartando.
 - **Panel sobre el juego:** copias un objeto, pulsas F6 y ves si te mejora.
 
-Todavía no lee capturas ni filtros. No hay precios de objetos raros porque ninguna fuente fiable los publica, y el cálculo de daño no incluye venenos, sangrados ni efectos temporales.
+Todavía no lee capturas. No hay precios de objetos raros porque ninguna fuente fiable los publica, y el cálculo de daño no incluye venenos, sangrados ni efectos temporales.
 
 ## Usarla
 
@@ -41,7 +42,8 @@ perfil/
 ## Reglas que respeta
 
 - Lee el portapapeles una sola vez por cada pulsación tuya. No lo vigila.
-- No envía teclas al juego, no lee su memoria ni toca sus archivos.
+- No envía teclas al juego ni lee su memoria.
+- De la carpeta del juego solo lee los filtros de objetos. Solo escribe `POETA.filter`, cuando pulsas el botón, y nunca encima de un archivo que no haya creado ella.
 - Al abrirse baja dos archivos públicos de la rama `datos` de este repositorio: precios y recomendaciones. No envía nada tuyo y se apaga en Ajustes.
 - Baja las imágenes originales de los objetos que enseña desde `repoe-fork.github.io`, un proyecto de la comunidad, y las guarda en tu ordenador. También se apaga en Ajustes. No hace ninguna otra conexión.
 - El buscador usa el catálogo que lleva la app. El mercado oficial se abre en tu navegador con la búsqueda hecha: la app no lo consulta ni usa tu cuenta.

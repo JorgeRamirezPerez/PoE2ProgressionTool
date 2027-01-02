@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'preact/hooks'
 import { abrirEstado, conEtapas, estadoInicial, etapaActual, importarPersonaje, nuevoPersonaje, type Estado } from '../nucleo/estado.ts';
 import { leerBuild, type Etapa } from '../nucleo/build.ts';
 import { guardarObjeto, NOMBRE_RANURA, ranurasPara } from '../nucleo/personaje.ts';
-import { leerObjeto, separarObjetos } from '../nucleo/objetos.ts';
+import { leerObjeto, separarObjetos, type Objeto } from '../nucleo/objetos.ts';
 import { Aviso, Cabecera, type Contexto, type ModoAlijo, type Pantalla, type Prueba } from './comunes.tsx';
 import { MiBuild, SelectorEtapa } from './mibuild.tsx';
 import { Probar } from './probar.tsx';
@@ -12,6 +12,9 @@ import { Numeros } from './numeros.tsx';
 import { Alijo } from './alijo.tsx';
 import { alLlegarImagen, arteDeGema, arteDeObjeto, imagenDe, olvidarImagenes } from './arte.ts';
 import { Buscador } from './buscador.tsx';
+import { Filtro } from './filtro.tsx';
+import { anotar } from '../nucleo/filtro.ts';
+import { valorar } from '../nucleo/veredicto.ts';
 import { Ajustes } from './ajustes.tsx';
 import { MiPersonaje } from './personaje.tsx';
 import { Dano } from './dano.tsx';
@@ -22,10 +25,10 @@ import { buscarBase } from '../nucleo/catalogo.ts';
 import { Globo, type Imagen } from './visual.tsx';
 
 const PANTALLAS: [Pantalla, string, string, string?][] = [['personaje', 'Mi personaje', 'Lo que llevas puesto y tus estadísticas.', 'Personaje'], ['dano', 'Mi daño', 'De dónde sale tu daño y cuánto aporta cada cosa.', 'Daño'], ['mejoras', 'Qué mejorar', 'Qué cambiar primero, por qué y cuánto ganas.', 'Mejorar'], ['gemas', 'Gemas y habilidades', 'Tus habilidades y soportes frente a los de la guía.', 'Gemas'], ['arbol', 'Árbol', 'Qué pasivas tienes y cuál va después.'],
-  ['probar', 'Probar un objeto', 'Copia un objeto del juego y mira si te mejora.', 'Probar'], ['alijo', 'Mi alijo', 'Lee tu alijo objeto a objeto y mira cuáles te sirven.', 'Alijo'], ['buscar', 'Buscador de objetos', 'Busca cualquier objeto del juego y míralo en el mercado.', 'Buscar'], ['numeros', 'Mis números', 'Qué significa cada cifra de tu panel.', 'Números'], ['ajustes', 'Ajustes', 'Teclas, panel sobre el juego y tus datos.']];
+  ['probar', 'Probar un objeto', 'Copia un objeto del juego y mira si te mejora.', 'Probar'], ['alijo', 'Mi alijo', 'Lee tu alijo objeto a objeto y mira cuáles te sirven.', 'Alijo'], ['buscar', 'Buscador de objetos', 'Busca cualquier objeto del juego y míralo en el mercado.', 'Buscar'], ['filtro', 'Filtro de botín', 'Qué se ve en el suelo mientras juegas.', 'Filtro'], ['numeros', 'Mis números', 'Qué significa cada cifra de tu panel.', 'Números'], ['ajustes', 'Ajustes', 'Teclas, panel sobre el juego y tus datos.']];
 
 /** Las demás ponen su propia cabecera. */
-const TITULADAS: Pantalla[] = ['mejoras', 'gemas', 'arbol', 'probar', 'numeros', 'ajustes'];
+const TITULADAS: Pantalla[] = ['mejoras', 'gemas', 'arbol', 'probar', 'filtro', 'numeros', 'ajustes'];
 
 function App() {
   const [estado, setEstado] = useState<Estado | null>(null);
@@ -94,18 +97,21 @@ function App() {
     setEstado(f(antes));
     if (mensaje) setTostada({ texto: mensaje, volver: antes });
   }, []);
+  /** Para el filtro: si lo leído le sirve o no, según lo que lleva ahora. */
+  const apuntar = (xs: Objeto[]) => cambiar(e => e.personaje ? { ...e, filtro: xs.reduce((f, o) => anotar(f, CATALOGO, o, valorar(e.personaje!, o).fallo), e.filtro) } : e);
   /** Una pulsación, una lectura: guarda lo copiado y sigue en el alijo. */
   function guardarEnAlijo(t: string) {
     const m = modo.current, xs = separarObjetos(t).map(x => leerObjeto(x)), sirven = xs.filter(o => ranurasPara(o.clase).length && !o.sinIdentificar);
     if (!sirven.length) { setAlijo(a => ({ ...a, ultimo: `${xs[0]?.sinIdentificar ? 'Está sin identificar' : 'No es una pieza de equipo'}. No lo guardo.` })); return; }
     let nuevos = 0;
-    cambiar(e => { let p = e.personaje; if (!p) return e; nuevos = 0; for (const o of sirven) { const g = guardarObjeto(p, { ...o, donde: m.pestana.trim() ? `Alijo, pestaña ${m.pestana.trim()}` : 'Alijo' }); p = g.p; if (!g.repetido) nuevos++; } return { ...e, personaje: p }; });
+    cambiar(e => { let p = e.personaje; if (!p) return e; nuevos = 0; for (const o of sirven) { const g = guardarObjeto(p, { ...o, donde: m.pestana.trim() ? `Alijo, pestaña ${m.pestana.trim()}` : 'Alijo' }); p = g.p; if (!g.repetido) nuevos++; } return { ...e, personaje: p, filtro: sirven.reduce((f, o) => anotar(f, CATALOGO, o, valorar(e.personaje!, o).fallo), e.filtro) }; });
     setAlijo(a => ({ ...a, leidos: a.leidos + nuevos, ultimo: nuevos ? `Guardado: ${sirven.map(o => o.nombre).join(', ')}.` : `${sirven[0]!.nombre} ya estaba guardado.` }));
   }
   function abrirObjeto(t: string) {
     if (modo.current.activo && actual.current?.personaje) { guardarEnAlijo(t); return; }
     const primero = separarObjetos(t)[0];
     const o = leerObjeto(primero ?? t);
+    apuntar([o]);
     setPrueba({ objeto: o, equipo: null, titulo: o.nombre }); setPantalla('probar');
   }
   async function importar() {
@@ -168,7 +174,7 @@ function App() {
           {estado.avisosBis.length > 0 && <Aviso><div class="fila"><div class="hueco"><b>Ha cambiado el BIS de tu nivel</b>{estado.avisosBis.map(c => <p key={c.ranura}>{NOMBRE_RANURA[c.ranura]}: {c.soloGrados ? `${c.ahora}, que ya puede salir mejor.` : `antes ${c.antes}; ahora ${c.ahora}.`}</p>)}</div><button onClick={() => cambiar(e => ({ ...e, avisosBis: [] }))}>Entendido</button></div></Aviso>}
           {teclas.length > 0 && <Aviso mal>Otro programa ya usa estas teclas: {teclas.join(', ')}. <button class="enlace" onClick={() => setPantalla('ajustes')}>Elegir otras</button></Aviso>}
           {alijo.activo && pantalla !== 'alijo' && <Aviso>Modo alijo activo: lo que copies se guarda en la lista. <button class="enlace" onClick={() => setPantalla('alijo')}>Ver mi alijo</button></Aviso>}
-          {pantalla === 'personaje' ? <MiPersonaje ctx={ctx} /> : pantalla === 'dano' ? <Dano ctx={ctx} /> : pantalla === 'probar' ? <Probar ctx={ctx} abrir={abrirObjeto} /> : pantalla === 'alijo' ? <Alijo ctx={ctx} leer={guardarEnAlijo} /> : pantalla === 'buscar' ? <Buscador ctx={ctx} /> : pantalla === 'numeros' ? <Numeros ctx={ctx} /> : pantalla === 'ajustes' ? <Ajustes ctx={ctx} version={version} datos={datos} /> : <MiBuild ctx={ctx} sub={pantalla} importar={importar} />}
+          {pantalla === 'personaje' ? <MiPersonaje ctx={ctx} /> : pantalla === 'dano' ? <Dano ctx={ctx} /> : pantalla === 'probar' ? <Probar ctx={ctx} abrir={abrirObjeto} /> : pantalla === 'alijo' ? <Alijo ctx={ctx} leer={guardarEnAlijo} /> : pantalla === 'buscar' ? <Buscador ctx={ctx} /> : pantalla === 'filtro' ? <Filtro ctx={ctx} /> : pantalla === 'numeros' ? <Numeros ctx={ctx} /> : pantalla === 'ajustes' ? <Ajustes ctx={ctx} version={version} datos={datos} /> : <MiBuild ctx={ctx} sub={pantalla} importar={importar} />}
           {pantalla === 'ajustes' && <Legal />}
         </div></main>
       </div>}

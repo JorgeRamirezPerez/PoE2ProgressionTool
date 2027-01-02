@@ -7,7 +7,7 @@ import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promis
 import { execFileSync } from 'node:child_process';
 import os from 'node:os';
 import path from 'node:path';
-import { BUILD, ejemplo, TEXTOS } from '../tests/ejemplo.ts';
+import { BUILD, ejemplo, NEVERSINK, TEXTOS } from '../tests/ejemplo.ts';
 
 const [capturas, personaje, builds] = process.argv.slice(2);
 const datos = await mkdtemp(path.join(os.tmpdir(), 'vigia-'));
@@ -15,9 +15,10 @@ const propio = path.join(datos, 'ejemplo.json'), laBuild = path.join(datos, 'pru
 await writeFile(propio, JSON.stringify(ejemplo())); await writeFile(laBuild, BUILD);
 const archivos = personaje ? [personaje, ...(await readdir(builds)).map(f => path.join(builds, f))] : [propio, laBuild];
 if (capturas) await mkdir(capturas, { recursive: true });
+const juego = path.join(datos, 'juego'); await mkdir(path.join(juego, 'OnlineFilters'), { recursive: true }); await writeFile(path.join(juego, 'OnlineFilters', 'abc'), NEVERSINK);
 const errores = [];
 async function abrir(extra = {}) {
-  const app = await _electron.launch({ args: [...(process.platform === 'linux' ? ['--no-sandbox'] : []), '.'], env: { ...process.env, NODE_OPTIONS: '', VIGIA_DATOS: datos, VIGIA_SIN_DESCARGAS: '1', VIGIA_PERFIL: path.join(datos, 'sin-perfil'), ...extra } });
+  const app = await _electron.launch({ args: [...(process.platform === 'linux' ? ['--no-sandbox'] : []), '.'], env: { ...process.env, NODE_OPTIONS: '', VIGIA_DATOS: datos, VIGIA_SIN_DESCARGAS: '1', VIGIA_JUEGO: juego, VIGIA_PERFIL: path.join(datos, 'sin-perfil'), ...extra } });
   const esperar = async t => { for (let i = 0; i < 100; i++) { const w = app.windows().find(x => x.url().endsWith(t)); if (w) return w; await new Promise(r => setTimeout(r, 100)); } throw new Error(`No se abrió ${t}`); };
   const w = await esperar('index.html'), panel = await esperar('panel.html');
   for (const x of [w, panel]) { x.setDefaultTimeout(8000); x.on('pageerror', e => errores.push(e.message)); x.on('console', m => m.type() === 'error' && errores.push(m.text())); }
@@ -74,6 +75,12 @@ try {
   assert.equal((await mercado('Verlo en el mercado oficial')).name, "Berek's Respite");
   await w.getByRole('button', { name: 'Quitar filtros' }).click(); await w.getByLabel('Buscar objetos').fill('topaz ring'); await w.getByRole('button', { name: 'Bases', exact: true }).click(); await w.getByLabel('Añadir propiedad').selectOption({ label: '+# a la vida máxima' });
   const pedida = await mercado('Buscar en el mercado oficial'); assert.equal(pedida.filters.type_filters.filters.category.option, 'accessory.ring'); assert.equal(pedida.stats[0].filters.length, 1); await foto(w, '4c-buscador');
+  // El filtro de botín se escribe al pulsar, avisa si queda viejo y no toca el de NeverSink.
+  await w.getByRole('button', { name: 'Filtro de botín' }).click(); await w.getByText('Todavía no lo has creado.').waitFor(); await foto(w, '4d-filtro');
+  await w.getByRole('button', { name: 'Crear mi filtro' }).click(); await w.getByText('Está al día.').waitFor();
+  assert.match(await readFile(path.join(juego, 'POETA.filter'), 'utf8'), /armas-ajenas/); assert.equal(await readFile(path.join(juego, 'OnlineFilters', 'abc'), 'utf8'), NEVERSINK);
+  await w.getByLabel('Ocultar lo blanco y azul que no usas').uncheck(); await w.getByText(/Hay cambios sin aplicar/).waitFor();
+  await w.getByRole('button', { name: 'Rehacer mi filtro' }).click(); await w.getByText('Está al día.').waitFor(); assert.doesNotMatch(await readFile(path.join(juego, 'POETA.filter'), 'utf8'), /armas-ajenas/); await foto(w, '4e-filtro-hecho');
   await w.getByRole('button', { name: 'Mis números' }).click(); await foto(w, '5-numeros');
   await w.getByRole('button', { name: 'Ajustes' }).click(); await foto(w, '6-ajustes');
   // Teclas globales pulsadas de verdad: en Windows con la API del sistema y en Linux con xdotool.

@@ -52,3 +52,41 @@ export const ARBOL: DatosArbol = {
   aristas: [['ini', 'a1'], ['a1', 'a2'], ['a2', 'gran'], ['a1', 'b1'], ['b1', 'puente'], ['puente', 'lejos'], ['gran', 'set1'], ['ini', 'extra'], ['ascIni', 'asc1']],
   clases: { Shadow: { inicio: 'ini', cambios: { a1: { n: 'Cambiado', s: ['x'] } }, ascendencias: { Shadow2: 'Infiltrator' } } },
 };
+/** Un filtro mínimo con la misma estructura que el de NeverSink. */
+const CLASES = '"Amulets" "Belts" "Body Armours" "Boots" "Bows" "Bucklers" "Crest Shields" "Crossbows" "Daggers" "Foci" "Gloves" "Helmets" "One Hand Maces" "One Hand Swords" "Quarterstaves" "Quivers" "Rings" "Sceptres" "Spears" "Staves" "Talismans" "Targes" "Tower Shields" "Traps" "Two Hand Maces" "Two Hand Swords" "Wands"';
+const RAYA = '#'.padEnd(112, '=');
+export const NEVERSINK = `#Online Item Filter
+#name:NeverSink-prueba
+#realm:poe2
+#lastUpdate:2027-01-01T13:23:58Z
+${RAYA}
+# NeverSink's Indepth Loot Filter - for Path of Exile 2
+${RAYA}
+# VERSION:  1.0.3b
+# TYPE:     2-SEMI-STRICT
+# AUTHOR:   NeverSink
+
+Show # $type->uniques $tier->unicos
+	Rarity Unique
+	SetFontSize 45
+
+Show # $type->leveling->salvagable $tier->calidad
+	Quality >= 1
+	Rarity Normal Magic
+	Class == ${CLASES}
+
+${RAYA}
+# [[3600]] Leveling - Rules
+${RAYA}
+
+Show # $type->leveling->rare $tier->raros
+	Rarity Rare
+	Class == ${CLASES}
+
+Show # $type->leveling->normal $tier->normal
+	Rarity Normal Magic
+	Class == ${CLASES}
+
+Show # $type->anyremaining $tier->resto
+	SetFontSize 45
+`;

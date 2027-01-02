@@ -74,3 +74,13 @@ En Linux la misma prueba pasa en Ubuntu 24.04 y falla en la imagen Ubuntu 26.04 
 
 La API oficial de alijos solo cubre PoE 1 y GGG no acepta aplicaciones nuevas (consultado el 1 de enero de 2027).
 Por eso el modo alijo guarda un objeto por pulsación, con el texto que copia el propio juego. No hay lectura automática.
+
+## Filtro de botín
+
+- FilterBlade no admite filtros hechos fuera (consultado en filterblade.xyz/FAQ el 2 de enero de 2027) y sus condiciones no permiten reutilizar su código. El filtro de NeverSink es MIT, así que se parte de él y el archivo lleva su licencia.
+- La base es la copia que el juego guarda en `OnlineFilters` al seguir a NeverSink. Lleva los precios al día; la de GitHub no.
+- Las reglas de la app van justo antes de la sección `[[3600]] Leveling - Rules`. Lo que puede valer ya lo ha decidido NeverSink antes. Si esa sección no está, no se escribe nada.
+- Antes de escribir se comparan los dos filtros con todo el equipo del catálogo. Si una regla de la app decide sobre algo que NeverSink no trata como equipo corriente de la campaña, tampoco se escribe.
+- Solo actúa hasta zona 64. Lo raro se atenúa y nunca se oculta. Los únicos no entran en ninguna regla.
+- Aprende de objetos distintos: tres descartes y ninguno útil. Solo propone; acepta el jugador.
+- Sin verificar: que el juego siga actualizando la copia de NeverSink cuando el filtro elegido es el de la app. La pantalla enseña la fecha de la copia.

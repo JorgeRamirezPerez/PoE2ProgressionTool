@@ -12,6 +12,8 @@ import { leerObjeto, separarObjetos } from '../nucleo/objetos.ts';
 import { mejorHueco } from '../nucleo/tiers.ts';
 import type { Datos } from '../nucleo/recomendar.ts';
 import { actualizar, leerGuardados, usar } from './diarios.ts';
+import { buscarNeverSink, escribirFiltro, leerMio } from './filtros.ts';
+import { hacerFiltro, montarFiltro, planDe, reglas } from '../nucleo/filtro.ts';
 import { almacen } from './imagenes.ts';
 import catalogo from '../datos/catalogo.json';
 import precios from '../datos/precios.json';
@@ -19,7 +21,7 @@ import recomendados from '../datos/recomendados.json';
 import arbol from '../datos/arbol.json';
 import habilidades from '../datos/habilidades.json';
 import { valorar } from '../nucleo/veredicto.ts';
-import type { Arranque, ArchivoAbierto, DatosDelDia, VistaPanel } from './contrato.ts';
+import type { Arranque, ArchivoAbierto, DatosDelDia, EstadoDelFiltro, VistaPanel } from './contrato.ts';
 
 const DATOS = { arbol, habilidades, catalogo, precios, recomendados } as unknown as Datos;
 let falloDatos = false;
@@ -210,6 +212,23 @@ atender('imagen', arte => {
   pedirImagen ??= almacen(path.join(dirDatos(), 'imagenes'), x => artes!.has(x));
   return estado.ajustes.imagenes ? pedirImagen(String(arte), !process.env.VIGIA_SIN_DESCARGAS) : null;
 });
+const dirJuego = () => process.env.VIGIA_JUEGO ?? path.join(app.getPath('documents'), 'My Games', 'Path of Exile 2');
+/** Escribe solo cuando el jugador pulsa el botón. */
+async function filtro(escribir: boolean): Promise<EstadoDelFiltro> {
+  const p = estado.personaje, r: EstadoDelFiltro = { origen: null, estado: 'falta', error: null };
+  try {
+    const base = await buscarNeverSink(dirJuego()), c = DATOS.catalogo;
+    r.origen = base?.origen ?? null;
+    const ya = await leerMio(dirJuego());
+    r.estado = !ya ? 'falta' : ya.mio ? 'cambia' : 'ajeno';
+    if (!base || !p) return r;
+    if (escribir) { await escribirFiltro(dirJuego(), hacerFiltro(base.texto, p, estado.etapas, estado.filtro, c)); r.estado = 'al-dia'; }
+    else if (ya?.mio && ya.texto === montarFiltro(base.texto, reglas(planDe(p, estado.etapas, c), estado.filtro, c))) r.estado = 'al-dia';
+  } catch (e) { r.error = (e as Error).message; }
+  return r;
+}
+atender('ver-filtro', () => filtro(false));
+atender('hacer-filtro', () => filtro(true));
 atender('portapapeles', async () => (await clipboard.readText()).slice(0, 20_000));
 ipcMain.on('enlace', (e, url) => { if (deVentana(e) && /^https:\/\//i.test(String(url))) void shell.openExternal(String(url)); });
 ipcMain.on('ver-panel', (e, v) => { if (deVentana(e)) verPanel(v === true); });

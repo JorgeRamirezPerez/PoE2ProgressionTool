@@ -265,6 +265,8 @@ kbd { font: 600 14px/1 var(--titulo); color: var(--naranja); background: var(--p
   .barra-app .importar { padding: 0 17px; font-size: 12.5px; }
   .cuerpo { padding: 0 24px 40px; }
 }
+/* Con once pantallas, el nombre junto al emblema ya no cabe. */
+@media (max-width: 1010px) { .marca-app b { display: none; } }
 @media (max-width: 1120px) {
   .tira { grid-template-columns: repeat(4, 1fr) !important; }
   .tres { grid-template-columns: 1fr; }

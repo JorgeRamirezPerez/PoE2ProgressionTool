@@ -4,6 +4,16 @@ Formato de [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y [versio
 
 ## [Sin publicar]
 
+### Añadido
+
+- Filtro de botín: parte del filtro de NeverSink que sigues en el juego, resalta lo raro de tu build, atenúa las armas raras que no usas y oculta lo blanco y azul que no te sirve.
+- La app apunta si cada objeto leído te sirve. Con tres distintos del mismo tipo descartados, propone quitarlo del medio y tú decides.
+- Avisa si el filtro se ha quedado viejo, por un cambio tuyo o de NeverSink.
+
+### Cambiado
+
+- Por debajo de 1010 px de ancho, el menú enseña solo el emblema y no el nombre.
+
 ## 0.10.0 - 2027-01-02
 
 ### Añadido

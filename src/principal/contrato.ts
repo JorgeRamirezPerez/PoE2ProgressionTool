@@ -3,6 +3,7 @@ import type { Estado } from '../nucleo/estado.ts';
 import type { Veredicto } from '../nucleo/veredicto.ts';
 import type { Nivel } from '../nucleo/tiers.ts';
 import type { Precios, Recomendados } from '../nucleo/alternativas.ts';
+import type { Origen } from '../nucleo/filtro.ts';
 import type { Cuanto } from '../nucleo/mejoras.ts';
 
 export interface ArchivoAbierto { nombre: string; texto: string }
@@ -13,6 +14,8 @@ export interface VistaPanel {
 }
 /** fallo: la última vez no se pudo bajar todo y se usa lo que había. */
 export interface DatosDelDia { precios: Precios | null; recomendados: Recomendados | null; fallo: boolean }
+/** ajeno: hay un POETA.filter que no hizo la app. cambia: el que hay no es el que saldría ahora. */
+export interface EstadoDelFiltro { origen: Origen | null; estado: 'falta' | 'al-dia' | 'cambia' | 'ajeno'; error: string | null }
 export interface Arranque { estado: string | null; aviso: string | null; version: string; teclasFallidas: string[]; imagenes: Record<string, string>; datos: DatosDelDia }
 export interface Puente {
   arrancar(): Promise<Arranque>;
@@ -22,6 +25,10 @@ export interface Puente {
   leerPortapapeles(): Promise<string>;
   /** La imagen original de una ruta `arte` del catálogo, o null si no se puede tener. */
   imagen(arte: string): Promise<string | null>;
+  /** Mira la carpeta del juego sin escribir. */
+  verFiltro(): Promise<EstadoDelFiltro>;
+  /** Escribe POETA.filter con lo guardado. */
+  hacerFiltro(): Promise<EstadoDelFiltro>;
   abrirEnlace(url: string): void;
   panel(visible: boolean): void;
   alCambiarDatos(f: (d: DatosDelDia) => void): void;

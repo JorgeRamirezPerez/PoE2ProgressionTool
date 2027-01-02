@@ -3,13 +3,14 @@ import { MARCA } from '../marca.ts';
 import { importarPersonaje, personajeVacio, type Personaje } from './personaje.ts';
 import { etapaParaNivel, ordenar, type Etapa } from './build.ts';
 import type { BisVisto, CambioBis } from './tiers.ts';
+import { abrirFiltro, filtroInicial, type EstadoFiltro } from './filtro.ts';
 import { CATEGORIAS, REGLAS, type Categoria, type Reglas } from './reglas.ts';
 
 export interface Teclas { valorar: string; panel: string; mover: string }
 export interface Ajustes { teclas: Teclas; reglas: Reglas; segundos: number; opacidad: number; panelVisible: boolean; panelPos: { x: number; y: number } | null; datosDiarios: boolean; imagenes: boolean }
-export interface Estado { formato: 'vigia-estado'; v: 1; personaje: Personaje | null; etapas: Etapa[]; etapaId: string | null; ajustes: Ajustes; bis: BisVisto | null; avisosBis: CambioBis[] }
+export interface Estado { formato: 'vigia-estado'; v: 1; personaje: Personaje | null; etapas: Etapa[]; etapaId: string | null; ajustes: Ajustes; bis: BisVisto | null; avisosBis: CambioBis[]; filtro: EstadoFiltro }
 export const TECLAS: Teclas = { valorar: 'F6', panel: 'F7', mover: 'F8' };
-export const estadoInicial = (): Estado => ({ formato: 'vigia-estado', v: 1, personaje: null, etapas: [], etapaId: null, bis: null, avisosBis: [],
+export const estadoInicial = (): Estado => ({ formato: 'vigia-estado', v: 1, personaje: null, etapas: [], etapaId: null, bis: null, avisosBis: [], filtro: filtroInicial(),
   ajustes: { teclas: { ...TECLAS }, reglas: structuredClone(REGLAS), segundos: 12, opacidad: 0.92, panelVisible: true, panelPos: null, datosDiarios: true, imagenes: true } });
 
 export function etapaActual(e: Estado): Etapa | null {
@@ -31,6 +32,7 @@ export function abrirEstado(json: string): Estado {
   if (r.personaje) e.personaje = importarPersonaje(JSON.stringify(r.personaje));
   if (Array.isArray(r.etapas)) e.etapas = r.etapas.filter(x => { const d = dic(x); return typeof d.id === 'string' && Array.isArray(d.pasivas) && Array.isArray(d.habilidades) && d.equipo; }) as Etapa[];
   e.etapaId = typeof r.etapaId === 'string' ? r.etapaId : null;
+  e.filtro = abrirFiltro(r.filtro);
   const a = dic(r.ajustes), t = dic(a.teclas), g = dic(a.reglas), pos = dic(a.panelPos);
   for (const k of ['valorar', 'panel', 'mover'] as const) if (typeof t[k] === 'string' && /^[\w+]{1,40}$/.test(t[k])) e.ajustes.teclas[k] = t[k];
   e.ajustes.segundos = entre(a.segundos, 3, 60, 12); e.ajustes.opacidad = entre(a.opacidad, 0.4, 1, 0.92);
