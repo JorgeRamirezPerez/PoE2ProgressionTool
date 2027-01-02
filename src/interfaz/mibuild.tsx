@@ -58,7 +58,7 @@ function Ficha({ m, ctx }: { m: Mejora; ctx: Contexto }) {
     <h2>{m.titulo}</h2>
     {cambian.length > 0 && <div class="trueques">{cambian.map(r => <div key={r}><Mini o={p.objetos[p.equipo[r] ?? ''] ?? null} ranura={r} img={img} t={58} /><span class="naranja">▶</span><Mini o={p.objetos[m.equipo![r] ?? ''] ?? null} ranura={r} img={img} t={58} /><span class="suave peq">{NOMBRE_RANURA[r]}</span></div>)}</div>}
     <div class="cols">
-      <dl class="razones"><dt><Icono n="aviso" /> Por qué te ayuda</dt><dd>{m.porque} <span class="suave">{motivoCategoria(m.categoria)}</span></dd><dt><Icono n="alijo" /> Dónde se consigue</dt><dd>{m.donde}</dd><dt><Icono n="reloj" /> Cuándo</dt><dd>{m.cuando}</dd>
+      <dl class="razones"><dt><Icono n="libro" /> Por qué te ayuda</dt><dd>{m.porque} <span class="suave">{motivoCategoria(m.categoria)}</span></dd><dt><Icono n="alijo" /> Dónde se consigue</dt><dd>{m.donde}</dd><dt><Icono n="reloj" /> Cuándo</dt><dd>{m.cuando}</dd>
         {m.buscar.length > 0 && <><dt><Icono n="moneda" /> Para buscar en el mercado, en inglés</dt><dd>{m.buscar.join(' · ')}</dd></>}</dl>
       <div class="pila">{m.cuanto.length > 0 && <Antes filas={m.cuanto} />}{m.cuidado.map(c => <Aviso key={c}>{c}</Aviso>)}</div>
     </div>

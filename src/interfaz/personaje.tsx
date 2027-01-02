@@ -1,4 +1,5 @@
 // Mi personaje: cómo está cada pieza, los tiers de cada hueco y la comparación completa.
+import { Fragment } from 'preact';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { calcular, inventada, NOMBRE_RANURA, type Ranura } from '../nucleo/personaje.ts';
 import { ESTADISTICAS, redondear } from '../nucleo/modificadores.ts';
@@ -202,7 +203,7 @@ function Avanzada({ ctx, orden, sel, t, prox, abrir, ver, cambiar }: { prox: Pro
   const cols = useMemo(() => ps.map(x => ({ ...x, filas: new Map(tabla(p, sel, x.x.objeto, DATOS).flatMap(g => g.filas.map(f => [f.clave, f] as const))) })), [p, sel, ps]);
   const mias = useMemo(() => tabla(p, sel, null, DATOS), [p, sel]), v = (n: number, u: string) => `${es(n, 2)}${u === '%' ? ' %' : u}`;
   const todas = useMemo(() => { const m = new Map<string, FilaTabla & { grupo: string }>(); for (const g of mias) for (const f of g.filas) m.set(f.clave, { ...f, grupo: g.nombre }); for (const c of cols) for (const f of c.filas.values()) if (!m.has(f.clave)) m.set(f.clave, { ...f, grupo: 'Otros' }); return [...m.values()]; }, [mias, cols]);
-  const dif = (f: FilaTabla | undefined) => f ? redondear(f.despues - f.antes, 2) : 0, cambia = todas.filter(f => cols.some(c => dif(c.filas.get(f.clave)))), igual = todas.filter(f => !cambia.includes(f) && !(f.clave === 'w3' && p.equipo.w3 === p.equipo.w1) && !(f.clave === 'w4' && p.equipo.w4 === p.equipo.w2)), grupos = [...new Set(igual.map(f => f.grupo))];
+  const dif = (f: FilaTabla | undefined) => f ? redondear(f.despues - f.antes, 2) : 0, cambia = todas.filter(f => cols.some(c => dif(c.filas.get(f.clave)))), igual = todas.filter(f => !cambia.includes(f) && !(f.clave === 'w3' && p.equipo.w3 === p.equipo.w1) && !(f.clave === 'w4' && p.equipo.w4 === p.equipo.w2)), grupos = [...new Set(igual.map(f => f.grupo))], cuantas = (g: string) => igual.filter(f => f.grupo === g).length, corto = grupos.filter(g => g !== 'Otros').sort((x, y) => cuantas(x) - cuantas(y))[0];
   const ev = useMemo(() => foco && evaluar(p, etapa, sel, foco.x.objeto, DATOS), [p, etapa, sel, foco]), a = foco?.x.alternativa, o = p.objetos[p.equipo[sel] ?? ''] ?? null;
   return <>
     <div class="avanzada"><div class="col-eq"><EquipoLista ts={orden} sel={sel} abrir={x => { abrir(x); setCual(null); }} img={img} /><CambioBis prox={prox} /><QueSube ctx={ctx} /></div>
@@ -216,11 +217,11 @@ function Avanzada({ ctx, orden, sel, t, prox, abrir, ver, cambiar }: { prox: Pro
       <div>{ev && foco && <section class="panel"><h2>Cómo encaja con tu build</h2><p class="suave">{foco.x.titulo}</p><div class="separador" style="margin:14px 0 4px" />{ev.motivos.map(m => <LineaMotivo key={m.clave} m={m} />)}
         {ev.ganas.length > 0 && <div class="ojo"><b>También trae, y no lo sé medir</b>{ev.ganas.join(' · ')}</div>}{ev.pierdes.length > 0 && <div class="ojo"><b>Dejas de tener, y no lo sé medir</b>{ev.pierdes.join(' · ')}</div>}{ev.sinDatos.map(s => <p class="peq suave" key={s} style="margin-top:8px">{s}</p>)}</section>}
         {a && <section class="panel pila"><h2>Dónde conseguirla</h2><p class="suave">{a.donde ? a.donde.texto : 'No consta qué la suelta.'}{a.precio && ` Ronda ${a.precio.texto}.`}</p><div class="botones"><button class="fuerte" onClick={() => ver(foco!.x.id)}>Ver zonas y precio</button><button onClick={() => window.vigia.abrirEnlace('https://www.pathofexile.com/trade2')}>Abrir el mercado</button><button onClick={() => ctx.ir('alijo')}>Ver mi alijo</button></div></section>}</div></div>
-    <section class="panel igual"><h2>{ps.length ? 'Se queda igual con todas' : 'Tus cifras'}</h2><div>{grupos.map(g => <div key={g} class={igual.filter(f => f.grupo === g).length > 6 ? 'larga' : ''}><h4>{g}</h4>{igual.filter(f => f.grupo === g).map(f => <p key={f.clave}><b>{v(f.antes, f.u)}</b> {/^DPS/.test(f.que) ? f.que : f.que[0]!.toLowerCase() + f.que.slice(1)}</p>)}</div>)}</div>
+    <section class="panel igual"><h2>{ps.length ? 'Se queda igual con todas' : 'Tus cifras'}</h2><div>{grupos.filter(g => g !== 'Otros' || grupos.length === 1).map(g => g === corto && grupos.includes('Otros') ? [g, 'Otros'] : [g]).map(gs => <div key={gs[0]} class={igual.filter(f => f.grupo === gs[0]).length > 6 ? 'larga' : ''}>{gs.map(g => <Fragment key={g}><h4>{g}</h4>{igual.filter(f => f.grupo === g).map(f => <p key={f.clave}><b>{v(f.antes, f.u)}</b> {/^DPS/.test(f.que) ? f.que : f.que[0]!.toLowerCase() + f.que.slice(1)}</p>)}</Fragment>)}</div>)}</div>
     <details><summary>Tabla con todas tus cifras</summary><div style="margin-top:10px"><Tabla ctx={ctx} r="w1" o={null} /></div></details></section>
   </>;
 }
 
 const ICO: Record<string, string> = { s: 'fuerza', d: 'destreza', i: 'inteligencia', f: 'fuego', c: 'hielo', l: 'rayo', x: 'caos', es: 'escudo', ev: 'evasion', ar: 'armadura', spr: 'espiritu', hp: 'vida', dps: 'dagas' };
 export const MARCAS: Record<Explicacion['estado'], [string, string, string]> = { bien: ['✓', 'bien', 'Bien'], justo: ['!', 'medio', 'Justo'], falta: ['✕', 'mal', 'Te falta'], info: ['', 'suave', ''] };
-export const iconoEstadistica = (k: string): string => ICO[k] ?? 'aviso';
+export const iconoEstadistica = (k: string): string => ICO[k] ?? 'libro';

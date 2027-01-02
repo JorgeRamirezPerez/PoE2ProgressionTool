@@ -61,7 +61,7 @@ export function Efecto({ p, x, o }: { p: Personaje; x: { ev: Evaluacion; ds: Dif
     <div class="dos-cifras"><div><b class={tono(x.ev.dano)}>{x.ev.dano == null ? '?' : x.ev.dano ? conSigno(x.ev.dano) : 'Igual'}</b><span class="peq suave">Daño{dps ? `, ${es(dps.despues, 0)}` : x.ev.dano == null ? ', sin calcular' : ''}</span></div><div><b class={tono(x.ev.aguante)}>{x.ev.aguante ? conSigno(x.ev.aguante) : 'Igual'}</b><span class="peq suave">Aguante elemental</span></div></div>
     <div>{x.ds.filter(d => d !== dps).map(d => <div class="dif" key={d.que}><Icono n={d.icono} t={18} c={`c-${d.icono}`} /><span>{d.que}</span><span><Delta d={d} /> <span class="peq">{es(d.despues, 2)}{d.u === '%' ? ' %' : d.u}</span></span></div>)}{!x.ds.length && <p class="suave">No cambia ninguna cifra.</p>}</div>
     {x.v.dudas.length > 0 && <Aviso>No sé calcular esto, así que la letra no lo cuenta: {x.v.dudas.join(' · ')}</Aviso>}
-    {falta.length || (o.req.lvl ?? 0) > p.nivel ? <Aviso mal>{(o.req.lvl ?? 0) > p.nivel ? `Pide nivel ${o.req.lvl}. ` : ''}{falta.length > 0 && `Te faltaría ${falta.join(' y ')}.`}</Aviso> : <p class="suave aparte"><Icono n="nivel" t={17} c="guia" /> Cumples los requisitos{o.req.lvl ? `: pide nivel ${o.req.lvl}` : ''} y ninguna otra pieza se queda sin atributos.</p>}
+    {falta.length || (o.req.lvl ?? 0) > p.nivel ? <Aviso mal>{(o.req.lvl ?? 0) > p.nivel ? `Pide nivel ${o.req.lvl}. ` : ''}{falta.length > 0 && `Te faltaría ${falta.join(' y ')}.`}</Aviso> : <p class="suave aparte"><Icono n="subir" t={18} c="guia" /> Cumples los requisitos{o.req.lvl ? `: pide nivel ${o.req.lvl}` : ''} y ninguna otra pieza se queda sin atributos.</p>}
   </>;
 }
 /** La letra de la pieza y lo que cambia frente a la que llevas. */

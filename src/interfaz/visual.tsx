@@ -9,7 +9,7 @@ import type { Categoria } from '../nucleo/reglas.ts';
 
 const ICONOS: Record<string, string> = crudo;
 /** Iconos dibujados del tema. Por debajo de 18 px no se distinguen y se usa el símbolo liso. */
-const RELICARIO: Record<string, string> = { fuego: 'fuego', hielo: 'hielo', rayo: 'rayo', caos: 'caos', daga: 'daga', arma: 'daga', fisico: 'daga', dagas: 'dagas', dano: 'dagas', escudo: 'escudo', armadura: 'escudo', bloqueo: 'escudo', vida: 'corazon', regenerar: 'corazon', absorber: 'colmillos', mana: 'gota', sangre: 'sangre', velocidad: 'reloj', reloj: 'reloj', recarga: 'reloj', gema: 'gema', gemas: 'gema', joya: 'gema', anillo: 'anillo', guia: 'rollo', numeros: 'rollo', orden: 'rollo', mover: 'ala', evasion: 'ala', nivel: 'corona', mejoras: 'corona' };
+const RELICARIO: Record<string, string> = { fuego: 'fuego', hielo: 'hielo', rayo: 'rayo', caos: 'caos', daga: 'daga', arma: 'daga', fisico: 'daga', dagas: 'dagas', dano: 'dagas', escudo: 'escudo', armadura: 'escudo', bloqueo: 'escudo', vida: 'corazon', regenerar: 'corazon', absorber: 'colmillos', mana: 'gota', sangre: 'sangre', velocidad: 'reloj', reloj: 'reloj', recarga: 'reloj', gema: 'gema', gemas: 'gema', joya: 'gema', anillo: 'anillo', guia: 'rollo', numeros: 'rollo', orden: 'rollo', mover: 'ala', evasion: 'ala', nivel: 'corona', mejoras: 'corona', arbol: 'arbol', critico: 'diana', precision: 'diana', manto: 'capucha', matar: 'huesos', alijo: 'cofre', subir: 'subir', personaje: 'figura', pechera: 'figura', disco: 'libro', libro: 'libro', probar: 'lupa', panel: 'mapa', bolsa: 'bolsa', frasco: 'frasco', ajustes: 'ajustes', aviso: 'aviso' };
 export function Icono({ n, t = 20, c = '' }: { n: string; t?: number; c?: string }) {
   const r = t >= 18 && RELICARIO[n], w = Math.round(t * 1.2);
   if (r) return <img class="ico" src={`relicario/${r}.webp`} width={w} height={w} alt="" />;
@@ -27,7 +27,7 @@ const POR_TEXTO: [RegExp, string][] = [
   [/rareza/, 'rareza'], [/absorci/, 'absorber'], [/al matar/, 'matar'], [/regenera/, 'regenerar'], [/fuego/, 'fuego'], [/hielo|congel/, 'hielo'], [/rayo/, 'rayo'], [/caos|veneno/, 'caos'], [/resistencia/, 'escudo'], [/espíritu/, 'espiritu'], [/escudo/, 'escudo'], [/evasi/, 'evasion'], [/armadura/, 'armadura'], [/frasco|cargas/, 'frasco'], [/viales/, 'vial'],
   [/maná/, 'mana'], [/vida/, 'vida'], [/fuerza/, 'fuerza'], [/destreza/, 'destreza'], [/inteligencia|atributo/, 'inteligencia'], [/crític/, 'critico'], [/velocidad/, 'velocidad'], [/precisi/, 'precision'], [/habilidad|nivel/, 'gema'], [/dps|físico|daño/, 'dano'],
 ];
-export const iconoTexto = (t: string): string => POR_TEXTO.find(([r]) => r.test(t.toLowerCase()))?.[1] ?? 'aviso';
+export const iconoTexto = (t: string): string => POR_TEXTO.find(([r]) => r.test(t.toLowerCase()))?.[1] ?? 'libro';
 export const ICONO_CATEGORIA: Record<Categoria, string> = { bloqueo: 'bloqueo', supervivencia: 'escudo', habilidades: 'gemas', armas: 'dagas', detalles: 'nivel' };
 const DE_CLASE: Record<ClaseObjeto, string> = { ring: 'anillo', amulet: 'amuleto', dagger: 'daga', weapon: 'arma', offhand: 'mano', helm: 'casco', body: 'pechera', gloves: 'guantes', boots: 'botas', belt: 'cinturon', flask: 'frasco', charm: 'vial', jewel: 'joya', gem: 'gema', other: 'objeto' };
 const DE_RANURA: Record<Ranura, string> = { w1: 'daga', w2: 'daga', w3: 'daga', w4: 'daga', helm: 'casco', body: 'pechera', gloves: 'guantes', boots: 'botas', belt: 'cinturon', ring1: 'anillo', ring2: 'anillo', amulet: 'amuleto', flask1: 'frasco', flask2: 'frascomana', charm1: 'vial', charm2: 'vial', charm3: 'vial' };

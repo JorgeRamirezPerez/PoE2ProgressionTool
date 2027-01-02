@@ -6,6 +6,16 @@ Formato de [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y [versio
 
 - Iconos de los soportes, por hacer.
 
+## 0.9.1 - 2027-01-02
+
+### Cambiado
+
+- Más iconos pintados en lugar de los planos: pasivas, críticos, emboscada, alijo, requisitos y avisos.
+
+### Corregido
+
+- Letras de tier cortadas en «Lo mejor que ya tienes guardado» y huecos vacíos en la vista avanzada.
+
 ## 0.9.0 - 2027-01-02
 
 ### Cambiado

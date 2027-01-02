@@ -11,14 +11,14 @@ import { Icono } from './visual.tsx';
 
 const es = (n: number, d = 2) => redondear(n, d).toLocaleString('es', { useGrouping: 'always' } as Intl.NumberFormatOptions);
 const conSigno = (n: number) => `${n > 0 ? '+' : '−'}${es(Math.abs(n), 1)} %`;
-const DE: Record<Enlace['tipo'], [string, string]> = { pasiva: ['Tu pasiva', 'arbol'], pieza: ['Tu pieza', 'bolsa'], habilidad: ['Tu habilidad', 'gema'], guia: ['La guía', 'guia'], tu: ['Tú', 'personaje'] };
+const DE: Record<Enlace['tipo'], [string, string]> = { pasiva: ['Tu pasiva', 'arbol'], pieza: ['Tu pieza', 'anillo'], habilidad: ['Tu habilidad', 'gema'], guia: ['La guía', 'guia'], tu: ['Tú', 'personaje'] };
 
 export const Regla = () => <details><summary class="peq">Cómo se decide la letra</summary><p class="peq suave" style="margin-top:8px">{REGLA} El aguante junta vida, escudo y resistencias. Con un «?», la pieza tiene un efecto que no sé calcular y puede valer más.</p></details>;
 
 export function LineaMotivo({ m }: { m: Motivo }) {
   return <div class={`motivo uso-${m.uso}`}><Icono n={m.icono} t={20} c={`c-${m.icono}`} /><div class="motivo-t"><div class="fila" style="gap:8px"><b>{m.que}</b><span class="num suave">{m.antes} ▸ <b class={m.bueno ? 'bien' : 'mal'}>{m.despues}</b></span>{m.dano ? <span class={`peq ${m.dano > 0 ? 'bien' : 'mal'}`}>{conSigno(m.dano)} de daño</span> : null}{m.uso === 'nada' && <span class="peq suave">{m.bueno ? 'apenas te sirve' : 'no la echarás en falta'}</span>}</div>
     <p class="peq suave">{m.porque}</p>
-    {m.con.length > 0 && <div class="enlaces">{m.con.map(c => <span key={c.tipo + c.nombre} class={c.tipo === 'guia' ? 'guia' : ''} data-info={`${DE[c.tipo][0]}: ${c.nombre}|${c.detalle}`}><Icono n={DE[c.tipo][1]} t={14} /> {c.nombre}</span>)}</div>}</div></div>;
+    {m.con.length > 0 && <div class="enlaces">{m.con.map(c => <span key={c.tipo + c.nombre} class={c.tipo === 'guia' ? 'guia' : ''} data-info={`${DE[c.tipo][0]}: ${c.nombre}|${c.detalle}`}><Icono n={DE[c.tipo][1]} t={18} /> {c.nombre}</span>)}</div>}</div></div>;
 }
 /** Vista sencilla: lo más importante y con qué se combina. El botón abre todo lo demás. */
 export function PorQue({ ctx, r, o }: { ctx: Contexto; r: Ranura; o: Objeto }) {
