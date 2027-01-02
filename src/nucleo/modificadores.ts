@@ -31,7 +31,7 @@ export const ESTADISTICAS = {
 
 export type Clave = keyof typeof ESTADISTICAS;
 export type Valores = Partial<Record<Clave, number>>;
-export const esClave = (k: string): k is Clave => Object.hasOwn(ESTADISTICAS, k);
+const esClave = (k: string): k is Clave => Object.hasOwn(ESTADISTICAS, k);
 
 export type TipoMod = 'explícito' | 'implícito' | 'runa' | 'prefijo' | 'sufijo' | 'único' | 'otro';
 export interface Modificador {

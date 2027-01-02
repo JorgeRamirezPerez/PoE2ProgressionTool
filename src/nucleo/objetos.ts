@@ -2,8 +2,8 @@
 import { aNumero, leerModificador, limpiar, redondear, sumar, type Ambito, type Modificador, type TipoMod, type Valores } from './modificadores.ts';
 
 export type ClaseObjeto = 'ring' | 'amulet' | 'dagger' | 'weapon' | 'offhand' | 'helm' | 'body' | 'gloves' | 'boots' | 'belt' | 'flask' | 'charm' | 'jewel' | 'gem' | 'other';
-export type Rareza = 'normal' | 'magic' | 'rare' | 'unique' | 'currency' | 'gem';
-export interface Requisitos { lvl: number | null; s: number | null; d: number | null; i: number | null }
+type Rareza = 'normal' | 'magic' | 'rare' | 'unique' | 'currency' | 'gem';
+interface Requisitos { lvl: number | null; s: number | null; d: number | null; i: number | null }
 export interface Propiedades { phys?: [number, number]; ele?: [number, number][]; crit?: number; aps?: number; ev?: number; es?: number; ar?: number; engarces?: string }
 export interface Objeto {
   id: string;
@@ -50,7 +50,7 @@ export function separarObjetos(texto: string): string[] {
 
 const media = (p: [number, number]) => (p[0] + p[1]) / 2;
 export const esArma = (c: ClaseObjeto | null) => c === 'dagger' || c === 'weapon';
-export const esArmadura = (c: ClaseObjeto | null) => c === 'helm' || c === 'body' || c === 'gloves' || c === 'boots' || c === 'offhand';
+const esArmadura = (c: ClaseObjeto | null) => c === 'helm' || c === 'body' || c === 'gloves' || c === 'boots' || c === 'offhand';
 export const ambitoDe = (c: ClaseObjeto | null): Ambito => esArma(c) ? 'arma' : esArmadura(c) ? 'armadura' : 'global';
 
 function huella(o: Objeto): string {

@@ -13,6 +13,6 @@ capturas/
 img/
 *.build
 *.vigia.json
-vigia-grollono-*.json
+vigia-*.json
 *.log
 .DS_Store

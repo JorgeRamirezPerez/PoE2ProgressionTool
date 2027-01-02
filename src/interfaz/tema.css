@@ -11,7 +11,7 @@
 :root {
   color-scheme: dark;
   --titulo: Cifras, Cinzel, "Palatino Linotype", serif; --texto-letra: "Alegreya Sans", "Segoe UI", system-ui, sans-serif;
-  --fondo: #080706; --pozo: #0b0908; --pozo2: #1a1613; --capa: rgba(28, 24, 20, .55); --capa2: #1d1815; --globo: #12100e;
+  --fondo: #080706; --pozo: #0b0908; --capa: rgba(28, 24, 20, .55); --capa2: #1d1815; --globo: #12100e;
   --borde: #2e2720; --borde2: #4a3c28; --texto: #d9cdb6; --suave: #a2967f; --apagado: #6b6357; --encabezado: #e2d6be; --claro: #eadcc2;
   --naranja: #b9975a; --acento2: #cbaa6c; --tinta: #0c0a09; --bien: #8fa782; --medio: #c9a45c; --mal: #c05a4c; --guia: #9c8fa8; --info: #c4b8a2;
   --sangre: #8f2a21; --sangre-fondo: #3a1411; --sangre-borde: #6e3a2c; --elegido: linear-gradient(90deg, rgba(104, 28, 22, .42), rgba(60, 18, 14, .14));

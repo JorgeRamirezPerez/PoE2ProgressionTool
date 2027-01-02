@@ -73,10 +73,12 @@ const lista2 = (xs: string[]) => xs.length > 3 ? `${xs.length} huecos` : xs.leng
 // ---------- Próximo nivel en que cambia el BIS ----------
 interface Proximo { nivel: number | null; huecos: Ranura[]; porHueco: Partial<Record<Ranura, { nivel: number; titulo: string }>> }
 const NADA: Proximo = { nivel: null, huecos: [], porHueco: {} };
-/** Mira los próximos seis niveles poco a poco, para no frenar la pantalla. */
+/** Mira los próximos seis niveles poco a poco, para no frenar la pantalla. Lo ya mirado se guarda: son unas sesenta búsquedas. */
+const mirado: { de: unknown[]; x: Proximo } = { de: [], x: NADA };
 function useProximo(ctx: Contexto, ts: TierHueco[]): Proximo {
-  const { p, etapa } = ctx, [x, setX] = useState(NADA);
+  const { p, etapa } = ctx, de = [p, etapa, DATOS.precios, DATOS.recomendados], sirve = () => mirado.de.length > 0 && de.every((y, i) => y === mirado.de[i]), [x, setX] = useState(() => sirve() ? mirado.x : NADA);
   useEffect(() => {
+    if (sirve()) { setX(mirado.x); return; }
     setX(NADA);
     if (!etapa) return;
     let vivo = true; const rs = ts.filter(t => !sinPuntos(t.ranura) && etapa.equipo[t.ranura]).map(t => t.ranura), por: Proximo['porHueco'] = {}, base: Partial<Record<Ranura, string>> = {};
@@ -88,11 +90,12 @@ function useProximo(ctx: Contexto, ts: TierHueco[]): Proximo {
       if (y) { const [n, r] = y; if (!por[r]) { const f = firma(r, n); if (n === p.nivel) base[r] = f?.clave ?? ''; else if (f && f.clave !== base[r]) por[r] = { nivel: n, titulo: f.titulo }; } }
       if (y && cola.length) { setTimeout(paso, 25); return; }
       const nivel = Math.min(...Object.values(por).map(z => z.nivel));
-      setX({ nivel: Number.isFinite(nivel) ? nivel : null, huecos: rs.filter(r => por[r]?.nivel === nivel), porHueco: por });
+      mirado.de = de; mirado.x = { nivel: Number.isFinite(nivel) ? nivel : null, huecos: rs.filter(r => por[r]?.nivel === nivel), porHueco: por };
+      setX(mirado.x);
     };
     const reloj = setTimeout(paso, 500);
     return () => { vivo = false; clearTimeout(reloj); };
-  }, [p, etapa, DATOS.precios, DATOS.recomendados]);
+  }, de);
   return x;
 }
 

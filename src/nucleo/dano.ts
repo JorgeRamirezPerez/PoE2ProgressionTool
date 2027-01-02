@@ -9,12 +9,11 @@ import { nodoDe, type DatosArbol } from './arbol.ts';
 export const TIPOS = ['fisico', 'fuego', 'hielo', 'rayo', 'caos'] as const;
 export type TipoDano = typeof TIPOS[number];
 export type Situacion = 'vida' | 'vidabaja' | 'emboscada' | 'unico' | 'alerta';
-export const SITUACIONES: Record<Situacion, string> = { vida: 'Con la vida al máximo', vidabaja: 'Con poca vida', emboscada: 'Atacando desde el sigilo', unico: 'Contra un jefe o enemigo único', alerta: 'Contra enemigos en alerta máxima' };
 type Uso = 'area' | 'melee' | 'proyectil' | 'daga';
 type Requisito = Situacion | Uso;
 export type Efecto = { de: 'plano' | 'aumento' | 'mas' | 'velocidad' | 'critico' | 'bono' | 'bonoBase' | 'extra'; v: number; tipo?: TipoDano[]; si?: Requisito[] };
 
-export interface FichaHabilidad {
+interface FichaHabilidad {
   nombre: string; niveles: number[]; velocidad: number; area: boolean; melee: boolean; proyectil: boolean;
   dosArmas: { dano: number; velocidad: number; emboscada: number }; porUso: boolean;
 }
@@ -79,9 +78,9 @@ function deCifras(v: Valores): Efecto[] {
 }
 
 // ---------- Fuentes ----------
-export type Grupo = 'pieza' | 'pasiva';
+type Grupo = 'pieza' | 'pasiva';
 export interface Fuente { id: string; grupo: Grupo; nombre: string; origen: string; texto: string; efectos: Efecto[]; mano?: 0 | 1 }
-export interface Mano { ranura: Ranura; objeto: Objeto; base: Partial<Record<TipoDano, number>>; aps: number; crit: number }
+interface Mano { ranura: Ranura; objeto: Objeto; base: Partial<Record<TipoDano, number>>; aps: number; crit: number }
 export type Opciones = { set: 1 | 2; situaciones: Situacion[] };
 export const COMO_EL_JUEGO: Opciones = { set: 1, situaciones: ['vida'] };
 const med = (r: [number, number]) => (r[0] + r[1]) / 2;
@@ -124,7 +123,7 @@ export function fuentes(p: Personaje, equipo: Equipo, arbol: DatosArbol, set: 1 
 
 // ---------- Cálculo ----------
 export interface Golpe { mano: Mano; porTipo: Record<TipoDano, number>; plano: Record<TipoDano, number>; multiplicador: number; aumento: Record<TipoDano, number>; critico: number; bono: number; medio: number }
-export interface Calculo { ficha: FichaHabilidad; nivel: number; golpes: Golpe[]; velocidad: number; velocidadBase: number; porGolpe: number; total: number; porUso: boolean }
+interface Calculo { ficha: FichaHabilidad; nivel: number; golpes: Golpe[]; velocidad: number; velocidadBase: number; porGolpe: number; total: number; porUso: boolean }
 const cero = (): Record<TipoDano, number> => ({ fisico: 0, fuego: 0, hielo: 0, rayo: 0, caos: 0 });
 
 const ranuraDe = (m: 0 | 1): Ranura[] => m ? ['w2', 'w4'] : ['w1', 'w3'];
@@ -152,7 +151,7 @@ function resolver(ficha: FichaHabilidad, nivel: number, manos: Mano[], fs: Fuent
 }
 
 export interface Aporte { fuente: Fuente; activa: boolean; pct: number }
-export interface Prueba { nombre: string; icono: string; pct: number }
+interface Prueba { nombre: string; icono: string; pct: number }
 export interface Dano {
   calculo: Calculo; factor: number | null; estimado: number | null; medido: { dps: number; fecha: string } | null;
   grupos: Record<Grupo, number>;   // qué parte del daño perderías sin ninguna de esas fuentes

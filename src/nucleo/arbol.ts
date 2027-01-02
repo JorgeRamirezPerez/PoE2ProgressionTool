@@ -2,7 +2,7 @@
 import type { Etapa } from './build.ts';
 import type { Personaje } from './personaje.ts';
 
-export type TipoNodo = 'menor' | 'notable' | 'clave' | 'atributo' | 'joya' | 'inicio';
+type TipoNodo = 'menor' | 'notable' | 'clave' | 'atributo' | 'joya' | 'inicio';
 export interface Nodo { n: string; s: string[]; x: number; y: number; t: TipoNodo; a?: string }
 export interface DatosArbol {
   version: string; commit: string;

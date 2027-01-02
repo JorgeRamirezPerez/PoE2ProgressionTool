@@ -26,9 +26,9 @@ export const CLAVES_PANEL = ['hp', 'es', 'm', 'spr', 's', 'd', 'i', 'f', 'c', 'l
 export type ClavePanel = typeof CLAVES_PANEL[number];
 export type Panel = Record<ClavePanel, number>;
 
-export interface Habilidad { nombre: string; nivel: number | null; soportes: string[] }
+interface Habilidad { nombre: string; nivel: number | null; soportes: string[] }
 export interface FichaGema { espiritu?: number; s?: number; d?: number; i?: number }
-export interface Medicion { fecha: string; habilidad: string; dps: number | null; panel: Panel; calculado: Panel; nota: string; equipo?: Equipo; pasivas?: Personaje['pasivas'] }
+interface Medicion { fecha: string; habilidad: string; dps: number | null; panel: Panel; calculado: Panel; nota: string; equipo?: Equipo; pasivas?: Personaje['pasivas'] }
 export interface Personaje {
   formato: 'vigia-personaje'; v: 1;
   nombre: string; nivel: number; clase: string; ascendencia: string; acto: number | null;
@@ -107,7 +107,7 @@ export function conPieza(equipo: Equipo, ranura: Ranura, id: string): Equipo {
   return nuevo;
 }
 
-export const CAMBIOS_VISIBLES: Clave[] = ['hp', 'es', 'm', 'spr', 'f', 'c', 'l', 'x', 's', 'd', 'i', 'ev', 'ar', 'lo', 'hi', 'as', 'ss', 'crit', 'cdb', 'dmg', 'acc', 'll', 'ml', 'ms', 'rar', 'reg', 'mr', 'loh', 'lok', 'cs'];
+const CAMBIOS_VISIBLES: Clave[] = ['hp', 'es', 'm', 'spr', 'f', 'c', 'l', 'x', 's', 'd', 'i', 'ev', 'ar', 'lo', 'hi', 'as', 'ss', 'crit', 'cdb', 'dmg', 'acc', 'll', 'ml', 'ms', 'rar', 'reg', 'mr', 'loh', 'lok', 'cs'];
 export interface Cambio { clave: Clave; antes: number; despues: number }
 export function cambios(p: Personaje, antes: Equipo, despues: Equipo): Cambio[] {
   const a = calcular(p, antes), b = calcular(p, despues);
@@ -122,7 +122,7 @@ export function medir(p: Personaje, panel: Panel, habilidad: string, dps: number
 }
 
 let contador = 0;
-export const nuevoId = () => 'o' + Date.now().toString(36) + (contador++).toString(36);
+const nuevoId = () => 'o' + Date.now().toString(36) + (contador++).toString(36);
 export function guardarObjeto(p: Personaje, o: Objeto): { p: Personaje; id: string; repetido: boolean } {
   const igual = Object.values(p.objetos).find(x => x.huella && x.huella === o.huella);
   if (igual) return { p, id: igual.id, repetido: true };
