@@ -5,7 +5,7 @@ import type { Etapa } from '../nucleo/build.ts';
 import type { Personaje } from '../nucleo/personaje.ts';
 import type { Objeto } from '../nucleo/objetos.ts';
 import type { EstadoLinea, FilaPieza } from '../nucleo/comparar.ts';
-import type { Puente } from '../principal/contrato.ts';
+import type { EnJuego, Puente } from '../principal/contrato.ts';
 import { Barra, Icono, iconoClave, iconoTexto, type Imagen } from './visual.tsx';
 
 declare global { interface Window { vigia: Puente } }
@@ -15,6 +15,8 @@ export interface Contexto {
   gema(nombre: string): string | null;
   cambiar(f: (e: Estado) => Estado, mensaje?: string): void;
   personaje(f: (p: Personaje) => Personaje, mensaje?: string): void;
+  /** Lo que dice el registro del juego, si hay permiso. */
+  enJuego: EnJuego;
   ir(x: Pantalla): void;
   probar(x: Prueba | null): void;
   prueba: Prueba | null;

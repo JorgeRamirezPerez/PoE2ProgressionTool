@@ -1,0 +1,21 @@
+// A qué puede acceder la app y para qué. Nada de esto funciona hasta que el jugador lo acepta.
+// El proceso principal es quien se niega; las pantallas solo lo explican.
+export interface FichaPermiso { id: string; nombre: string; para: string; accede: string; sin: string }
+export const PERMISOS = [
+  { id: 'portapapeles', nombre: 'Leer el objeto que copias', para: 'Para decirte si una pieza te mejora y guardar tu alijo.',
+    accede: 'Lee lo que tengas copiado una sola vez, cuando pulsas tu tecla o un botón. Nunca lo vigila.', sin: 'Tendrás que pegar tú los objetos en la ventana.' },
+  { id: 'registro', nombre: 'Seguir tu nivel y tu zona', para: 'Para saber tu nivel mientras juegas y avisarte de piezas mejores.',
+    accede: 'Lee el registro que escribe el juego (LatestClient.txt). Ese archivo también contiene el chat, pero la app solo se queda con tu nivel y tu zona.', sin: 'Tendrás que cambiar el nivel a mano o volver a importar tu personaje.' },
+  { id: 'precios', nombre: 'Bajar precios y recomendaciones', para: 'Para enseñarte precios del día y lo que aconsejan otras guías.',
+    accede: 'Baja dos archivos públicos de la página de la app en GitHub al abrirse.', sin: 'Verás los últimos precios guardados, con su fecha.' },
+  { id: 'imagenes', nombre: 'Bajar las imágenes de los objetos', para: 'Para enseñar los objetos con su imagen original.',
+    accede: 'Baja cada imagen de repoe-fork.github.io la primera vez que la ves y la guarda en tu ordenador.', sin: 'Verás las miniaturas de tu perfil y los dibujos de la app.' },
+] as const satisfies readonly FichaPermiso[];
+export type Permiso = typeof PERMISOS[number]['id'];
+/** Sin contestar no es lo mismo que no: lo que falte se pregunta al abrir. */
+export type Permisos = Partial<Record<Permiso, boolean>>;
+export const sinContestar = (p: Permisos): (typeof PERMISOS)[number][] => PERMISOS.filter(x => p[x.id] === undefined);
+export function leerPermisos(x: unknown): Permisos {
+  const d = (x && typeof x === 'object' ? x : {}) as Record<string, unknown>;
+  return Object.fromEntries(PERMISOS.flatMap(p => Object.hasOwn(d, p.id) && typeof d[p.id] === 'boolean' ? [[p.id, d[p.id]]] : []));
+}

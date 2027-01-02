@@ -102,8 +102,8 @@ function useProximo(ctx: Contexto, ts: TierHueco[]): Proximo {
 
 // ---------- Vista sencilla ----------
 function Cifras({ ctx }: { ctx: Contexto }) {
-  const { p } = ctx, t = calcular(p), h = habilidadPrincipal(p), dps = h ? estimar(p, p.equipo, h, ARBOL, HABILIDADES) : null, med = p.mediciones.some(m => m.dps != null && m.habilidad === h);
-  return <div><h1>{p.nombre}</h1><p class="suave">{p.ascendencia || p.clase}, nivel {p.nivel}{p.acto ? `, acto ${p.acto}` : ''}</p><div class="heroe-c">
+  const { p } = ctx, z = ctx.enJuego.zona, t = calcular(p), h = habilidadPrincipal(p), dps = h ? estimar(p, p.equipo, h, ARBOL, HABILIDADES) : null, med = p.mediciones.some(m => m.dps != null && m.habilidad === h);
+  return <div><h1>{p.nombre}</h1><p class="suave">{p.ascendencia || p.clase}, nivel {p.nivel}{p.acto ? `, acto ${p.acto}` : ''}</p>{z?.nombre && <p class="suave peq">Última zona: {z.nombre}{z.nivel !== null && `, nivel ${z.nivel}`}</p>}<div class="heroe-c">
     <button onClick={() => ctx.ir('dano')} data-info={`Daño|DPS calculado con lo que llevas${med ? ' y ajustado a lo que mediste en el juego' : ''}.|Púlsalo para ver de dónde sale.`}><span class="peq suave">Daño por segundo</span><b>{dps == null ? '?' : es(dps, 0)}</b><span class="peq suave">{h ? `${h}${med ? '' : ', sin medir'}` : 'Anota tu habilidad'}</span></button>
     <div tabIndex={0} data-info={`Vida y escudo|${t.hp} de vida y ${t.es} de escudo. El escudo se gasta antes que la vida.|El aguante que ves al comparar piezas junta esto con tus resistencias a fuego, hielo y rayo.`}><span class="peq suave">Vida y escudo</span><b>{es(t.hp + t.es, 0)}</b><span class="peq suave">{es(t.hp, 0)} + {es(t.es, 0)}</span></div></div></div>;
 }

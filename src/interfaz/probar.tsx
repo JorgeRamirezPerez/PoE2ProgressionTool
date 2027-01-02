@@ -1,3 +1,4 @@
+import { BotonCopiado } from './permisos.tsx';
 import { useMemo, useState } from 'preact/hooks';
 import { valorar } from '../nucleo/veredicto.ts';
 import { calcular, conPieza, guardarObjeto, quitarObjeto, NOMBRE_RANURA, RANURAS, ranurasPara, requisitos, ATRIBUTO, type Ranura } from '../nucleo/personaje.ts';
@@ -15,7 +16,7 @@ export function Probar({ ctx, abrir }: { ctx: Contexto; abrir(t: string): void }
       <Titulo i="probar">Elige un objeto</Titulo>
       <ol class="pasos"><li><Icono n="precision" t={24} /><span>Pon el cursor sobre el objeto</span></li><li><Tecla>Ctrl+C</Tecla><span>Cópialo</span></li><li><Tecla>{estado.ajustes.teclas.valorar}</Tecla><span>Mira el veredicto</span></li></ol>
       <textarea rows={5} placeholder="O pega aquí el texto copiado del juego" value={texto} onInput={e => setTexto(e.currentTarget.value)} />
-      <div class="fila"><button class="fuerte" disabled={!texto.trim()} onClick={() => { abrir(texto); setTexto(''); }}>Ver si me sirve</button><button onClick={async () => abrir(await window.vigia.leerPortapapeles())}>Usar lo último copiado</button></div>
+      <div class="fila"><button class="fuerte" disabled={!texto.trim()} onClick={() => { abrir(texto); setTexto(''); }}>Ver si me sirve</button><BotonCopiado ctx={ctx} t="Usar lo último copiado" leer={abrir} /></div>
       <h3 style="margin-top:10px">O uno que ya tienes</h3>
       <input placeholder="Filtrar por nombre o propiedad" value={filtro} onInput={e => setFiltro(e.currentTarget.value)} />
       <div class="lista">{guardados.map(o => { const r = RANURAS.find(x => p.equipo[x] === o.id); return <button key={o.id} aria-pressed={prueba?.objeto?.id === o.id} onClick={() => ctx.probar({ objeto: o, equipo: null, titulo: o.nombre })}><Mini o={o} img={ctx.img} t={42} /><span><Nombre o={o} /><br /><span class="suave peq">{r ? `puesto: ${NOMBRE_RANURA[r].toLowerCase()}` : o.donde ?? ''}</span></span></button>; })}{!guardados.length && <p class="suave">Nada con ese texto.</p>}</div>

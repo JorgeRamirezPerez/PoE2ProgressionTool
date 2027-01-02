@@ -13,13 +13,15 @@ import { mejorHueco } from '../nucleo/tiers.ts';
 import type { Datos } from '../nucleo/recomendar.ts';
 import { actualizar, leerGuardados, usar } from './diarios.ts';
 import { almacen } from './imagenes.ts';
+import { buscarRegistro, esRegistro, seguir } from './registro.ts';
+import type { Permiso } from '../nucleo/permisos.ts';
 import catalogo from '../datos/catalogo.json';
 import precios from '../datos/precios.json';
 import recomendados from '../datos/recomendados.json';
 import arbol from '../datos/arbol.json';
 import habilidades from '../datos/habilidades.json';
 import { valorar } from '../nucleo/veredicto.ts';
-import type { Arranque, ArchivoAbierto, DatosDelDia, VistaPanel } from './contrato.ts';
+import type { Arranque, ArchivoAbierto, DatosDelDia, EnJuego, VistaPanel } from './contrato.ts';
 
 const DATOS = { arbol, habilidades, catalogo, precios, recomendados } as unknown as Datos;
 let falloDatos = false;
@@ -78,11 +80,28 @@ async function cargarPerfil() {
   }
   if (fallos.length) avisoCarga = [avisoCarga, `No se pudo leer parte del perfil. ${fallos.join(' ')}`].filter(Boolean).join(' ');
 }
+const puede = (p: Permiso) => estado.ajustes.permisos[p] === true;
 const dirDatos = () => path.join(app.getPath('userData'), 'datos');
 async function datosDelDia() {
-  if (!estado.ajustes.datosDiarios || process.env.VIGIA_SIN_DESCARGAS) return;
+  if (!puede('precios') || process.env.VIGIA_SIN_DESCARGAS) return;
   falloDatos = (await actualizar(DATOS, dirDatos())).fallo;
   ventana?.webContents.send('datos', delDia());
+}
+// El registro del juego, solo con permiso y solo para el personaje abierto.
+const SIN_JUEGO: EnJuego = { nivel: null, zona: null, archivo: null };
+let enJuego = SIN_JUEGO, parar: (() => void) | null = null, siguiendo = '';
+const avisarJuego = (j: EnJuego) => { enJuego = j; ventana?.webContents.send('juego', j); };
+async function seguirJuego() {
+  const nombre = estado.personaje?.nombre, clave = puede('registro') && nombre ? JSON.stringify([nombre, estado.ajustes.registro]) : '';
+  if (clave === siguiendo) return;
+  siguiendo = clave; parar?.(); parar = null; avisarJuego(SIN_JUEGO);
+  if (!clave) return;
+  const raices = process.env.VIGIA_JUEGO ? [process.env.VIGIA_JUEGO] : [process.env['ProgramFiles(x86)'], process.env.ProgramFiles].filter(x => x !== undefined);
+  const archivo = estado.ajustes.registro ?? await buscarRegistro(raices);
+  // Mientras se buscaba ha podido cambiar el permiso o el personaje.
+  if (clave !== siguiendo) return;
+  avisarJuego({ ...SIN_JUEGO, archivo });
+  if (archivo && esRegistro(archivo)) parar = seguir(archivo, nombre!, j => avisarJuego({ ...j, archivo }));
 }
 let cola: Promise<unknown> = Promise.resolve();
 function escribir(texto: string): Promise<void> {
@@ -159,11 +178,12 @@ function moverPanel() {
   pintar();
 }
 async function valorarCopiado() {
-  const textos = separarObjetos((await clipboard.readText()).slice(0, 20_000));
+  const textos = puede('portapapeles') ? separarObjetos((await clipboard.readText()).slice(0, 20_000)) : [];
   const o = leerObjeto(textos[0] ?? ''), p = estado.personaje;
   const sitio = p && o.clase && !o.sinIdentificar ? mejorHueco(p, etapaActual(estado), o, DATOS) : null;
   veredicto = p ? { nombre: o.nombre || 'Sin objeto copiado', v: valorar(p, o), ...(sitio?.x.nivel ? { nota: { nivel: sitio.x.nivel, frase: `Da el ${sitio.x.pct} % del BIS. ${sitio.mia?.pct != null ? `La tuya, el ${sitio.mia.pct} %.` : ''}` } } : {}) }
     : { nombre: o.nombre || 'Sin objeto copiado', v: { fallo: 'revisar', titulo: 'Falta tu personaje', razones: [`Impórtalo en la ventana de ${MARCA}.`], cuidado: [], ranura: null, reemplaza: null, equipo: null, cambios: [], dps: null } };
+  if (!puede('portapapeles')) veredicto = { nombre: 'Sin permiso', v: { fallo: 'revisar', titulo: 'No puedo leer lo copiado', razones: [`Permítelo en ${MARCA}, en Ajustes.`], cuidado: [], ranura: null, reemplaza: null, equipo: null, cambios: [], dps: null } };
   if (textos[0]) ventana?.webContents.send('objeto', textos[0]);
   temporal = true;
   clearTimeout(reloj);
@@ -176,11 +196,11 @@ const deVentana = (e: { sender: Electron.WebContents }) => !!ventana && e.sender
 function atender<T>(canal: string, f: (...a: unknown[]) => Promise<T> | T) {
   ipcMain.handle(canal, (e: IpcMainInvokeEvent, ...a: unknown[]) => { if (!deVentana(e)) throw new Error('Origen no permitido.'); return f(...a); });
 }
-atender('arrancar', (): Arranque => ({ estado: JSON.stringify(estado), aviso: avisoCarga, version: app.getVersion(), teclasFallidas: fallidas, imagenes, datos: delDia() }));
+atender('arrancar', (): Arranque => ({ estado: JSON.stringify(estado), aviso: avisoCarga, version: app.getVersion(), teclasFallidas: fallidas, imagenes, datos: delDia(), enJuego }));
 atender('guardar', async (texto) => {
   let nuevo: Estado;
   try { nuevo = abrirEstado(String(texto)); } catch (e) { return { teclasFallidas: fallidas, error: (e as Error).message }; }
-  const activa = nuevo.ajustes.datosDiarios && !estado.ajustes.datosDiarios;
+  const activa = nuevo.ajustes.permisos.precios === true && !puede('precios');
   const cambian = JSON.stringify(nuevo.ajustes.teclas) !== JSON.stringify(estado.ajustes.teclas);
   // El panel lo gobierna este proceso: un guardado en camino no puede volver a mostrarlo ni moverlo.
   nuevo.ajustes.panelVisible = estado.ajustes.panelVisible;
@@ -188,6 +208,7 @@ atender('guardar', async (texto) => {
   estado = nuevo;
   if (cambian) registrarTeclas();
   if (activa) void datosDelDia();
+  void seguirJuego();
   pintar();
   try { await escribir(JSON.stringify(estado)); } catch (e) { return { teclasFallidas: fallidas, error: `No se pudo guardar en el disco: ${(e as Error).message}` }; }
   return { teclasFallidas: fallidas, error: null };
@@ -208,9 +229,13 @@ atender('imagen', arte => {
   const c = DATOS.catalogo;
   artes ??= new Set([...c.bases.map(b => b.arte), ...c.unicos.map(u => u.arte), ...Object.values(c.gemas)].filter(x => x !== null));
   pedirImagen ??= almacen(path.join(dirDatos(), 'imagenes'), x => artes!.has(x));
-  return estado.ajustes.imagenes ? pedirImagen(String(arte), !process.env.VIGIA_SIN_DESCARGAS) : null;
+  return puede('imagenes') ? pedirImagen(String(arte), !process.env.VIGIA_SIN_DESCARGAS) : null;
 });
-atender('portapapeles', async () => (await clipboard.readText()).slice(0, 20_000));
+atender('elegir-registro', async () => {
+  const r = await dialog.showOpenDialog(ventana!, { title: 'Elige LatestClient.txt, en la carpeta logs del juego', properties: ['openFile'], filters: [{ name: 'Registro del juego', extensions: ['txt'] }] }), f = r.filePaths[0];
+  return f && esRegistro(f) ? f : null;
+});
+atender('portapapeles', async () => !puede('portapapeles') ? null : (await clipboard.readText()).slice(0, 20_000));
 ipcMain.on('enlace', (e, url) => { if (deVentana(e) && /^https:\/\//i.test(String(url))) void shell.openExternal(String(url)); });
 ipcMain.on('ver-panel', (e, v) => { if (deVentana(e)) verPanel(v === true); });
 ipcMain.on('panel-listo', e => { if (panel && e.sender === panel.webContents) pintar(); });
@@ -227,7 +252,9 @@ else {
     crearVentana();
     crearPanel();
     void datosDelDia();
+    void seguirJuego();
   });
+  app.on('will-quit', () => parar?.());
   app.on('will-quit', () => globalShortcut.unregisterAll());
   let cerrando = false;
   app.on('before-quit', e => { if (!cerrando) { e.preventDefault(); cerrando = true; void cola.finally(() => { panel?.destroy(); app.quit(); }); } });

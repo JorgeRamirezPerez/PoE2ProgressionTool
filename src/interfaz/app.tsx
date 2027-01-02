@@ -12,17 +12,19 @@ import { Numeros } from './numeros.tsx';
 import { Alijo } from './alijo.tsx';
 import { alLlegarImagen, arteDeGema, arteDeObjeto, imagenDe, olvidarImagenes } from './arte.ts';
 import { Buscador } from './buscador.tsx';
+import { PanelPermisos } from './permisos.tsx';
+import { sinContestar } from '../nucleo/permisos.ts';
 import { Ajustes } from './ajustes.tsx';
 import { MiPersonaje } from './personaje.tsx';
 import { Dano } from './dano.tsx';
 import { CATALOGO, DATOS } from './datos.ts';
-import type { DatosDelDia } from '../principal/contrato.ts';
+import type { DatosDelDia, EnJuego } from '../principal/contrato.ts';
 import { bisDe, cambiosBis } from '../nucleo/tiers.ts';
 import { buscarBase } from '../nucleo/catalogo.ts';
 import { Globo, type Imagen } from './visual.tsx';
 
 const PANTALLAS: [Pantalla, string, string, string?][] = [['personaje', 'Mi personaje', 'Lo que llevas puesto y tus estadísticas.', 'Personaje'], ['dano', 'Mi daño', 'De dónde sale tu daño y cuánto aporta cada cosa.', 'Daño'], ['mejoras', 'Qué mejorar', 'Qué cambiar primero, por qué y cuánto ganas.', 'Mejorar'], ['gemas', 'Gemas y habilidades', 'Tus habilidades y soportes frente a los de la guía.', 'Gemas'], ['arbol', 'Árbol', 'Qué pasivas tienes y cuál va después.'],
-  ['probar', 'Probar un objeto', 'Copia un objeto del juego y mira si te mejora.', 'Probar'], ['alijo', 'Mi alijo', 'Lee tu alijo objeto a objeto y mira cuáles te sirven.', 'Alijo'], ['buscar', 'Buscador de objetos', 'Busca cualquier objeto del juego y míralo en el mercado.', 'Buscar'], ['numeros', 'Mis números', 'Qué significa cada cifra de tu panel.', 'Números'], ['ajustes', 'Ajustes', 'Teclas, panel sobre el juego y tus datos.']];
+  ['probar', 'Probar un objeto', 'Copia un objeto del juego y mira si te mejora.', 'Probar'], ['alijo', 'Mi alijo', 'Lee tu alijo objeto a objeto y mira cuáles te sirven.', 'Alijo'], ['buscar', 'Buscador de objetos', 'Busca cualquier objeto del juego y míralo en el mercado.', 'Buscar'], ['numeros', 'Mis números', 'Qué significa cada cifra de tu panel.', 'Números'], ['ajustes', 'Ajustes', 'Privacidad, teclas, panel sobre el juego y tus datos.']];
 
 /** Las demás ponen su propia cabecera. */
 const TITULADAS: Pantalla[] = ['mejoras', 'gemas', 'arbol', 'probar', 'numeros', 'ajustes'];
@@ -42,14 +44,16 @@ function App() {
   actual.current = estado;
 
   const [datos, setDatos] = useState<DatosDelDia | null>(null);
+  const [enJuego, setEnJuego] = useState<EnJuego>({ nivel: null, zona: null, archivo: null });
   const ponerDatos = (d: DatosDelDia) => { DATOS.precios = d.precios; DATOS.recomendados = d.recomendados; setDatos(d); };
 
   useEffect(() => {
     window.vigia.alCambiarDatos(ponerDatos);
+    window.vigia.alCambiarJuego(setEnJuego);
     alLlegarImagen(() => setLlegadas(n => n + 1));
     void window.vigia.arrancar().then(a => {
       const e = a.estado ? abrirEstado(a.estado) : estadoInicial();
-      ponerDatos(a.datos);
+      ponerDatos(a.datos); setEnJuego(a.enJuego);
       guardado.current = JSON.stringify(e);
       setEstado(e); setTeclas(a.teclasFallidas); setVersion(a.version); setImagenes(a.imagenes);
       if (a.aviso) setAviso([a.aviso]);
@@ -72,7 +76,7 @@ function App() {
     return () => clearTimeout(r);
   }, [estado]);
   // El proceso principal tiene que haber guardado antes el ajuste nuevo.
-  const conImagenes = estado?.ajustes.imagenes, antesImagenes = useRef(conImagenes);
+  const conImagenes = estado?.ajustes.permisos.imagenes, antesImagenes = useRef(conImagenes);
   useEffect(() => {
     const cambia = antesImagenes.current !== undefined && antesImagenes.current !== conImagenes; antesImagenes.current = conImagenes;
     if (!cambia) return;
@@ -94,6 +98,11 @@ function App() {
     setEstado(f(antes));
     if (mensaje) setTostada({ texto: mensaje, volver: antes });
   }, []);
+  // El juego solo puede subir el nivel: una línea vieja del registro no lo baja.
+  useEffect(() => {
+    const p = actual.current?.personaje, n = enJuego.nivel;
+    if (p && n !== null && n > p.nivel) cambiar(e => e.personaje ? { ...e, personaje: { ...e.personaje, nivel: n } } : e, `Has subido al nivel ${n}.`);
+  }, [enJuego, estado?.personaje?.nombre]);
   /** Una pulsación, una lectura: guarda lo copiado y sigue en el alijo. */
   function guardarEnAlijo(t: string) {
     const m = modo.current, xs = separarObjetos(t).map(x => leerObjeto(x)), sirven = xs.filter(o => ranurasPara(o.clase).length && !o.sinIdentificar);
@@ -137,12 +146,13 @@ function App() {
   const cuerpo = useRef<HTMLElement>(null);
   useEffect(() => { cuerpo.current?.scrollTo(0, 0); }, [pantalla]);
   const ctx = useMemo<Contexto | null>(() => estado?.personaje ? {
-    estado, p: estado.personaje, etapa: etapaActual(estado), cambiar, prueba, img, gema, mejora, alijo, ponerAlijo: x => setAlijo(a => ({ ...a, ...x })), verMejora: id => { setMejora(id); if (id) setPantalla('mejoras'); },
+    estado, p: estado.personaje, etapa: etapaActual(estado), cambiar, prueba, img, gema, mejora, alijo, enJuego, ponerAlijo: x => setAlijo(a => ({ ...a, ...x })), verMejora: id => { setMejora(id); if (id) setPantalla('mejoras'); },
     personaje: (f, m) => cambiar(e => e.personaje ? { ...e, personaje: f(e.personaje) } : e, m),
     ir: setPantalla, probar: x => { setPrueba(x); if (x) setPantalla('probar'); },
-  } : null, [estado, prueba, img, gema, mejora, alijo]);
+  } : null, [estado, prueba, img, gema, mejora, alijo, enJuego]);
 
   if (!estado) return null;
+  if (sinContestar(estado.ajustes.permisos).length) return <PanelPermisos permisos={estado.ajustes.permisos} responder={x => cambiar(e => ({ ...e, ajustes: { ...e.ajustes, permisos: { ...e.ajustes.permisos, ...x } } }))} />;
   const avisos = aviso.length > 0 && <Aviso mal><div class="fila"><div class="hueco">{aviso.map(a => <p key={a}>{a}</p>)}</div><button onClick={() => setAviso([])}>Cerrar</button></div></Aviso>;
   return <>
     {!ctx ? <div class="cuerpo portada"><div class="inicio panel">
@@ -173,7 +183,7 @@ function App() {
         </div></main>
       </div>}
     <Globo p={estado.personaje} img={img} />
-    {tostada && <div class="tostada" role="status"><span>{tostada.texto}</span>{tostada.volver && <button onClick={() => { const v = tostada.volver!, a = estado.ajustes; setEstado({ ...v, ajustes: { ...v.ajustes, panelVisible: a.panelVisible, panelPos: a.panelPos } }); setTostada(null); }}>Deshacer</button>}</div>}
+    {tostada && <div class="tostada" role="status"><span>{tostada.texto}</span>{tostada.volver && <button onClick={() => { const v = tostada.volver!, a = estado.ajustes; setEstado({ ...v, ajustes: { ...v.ajustes, panelVisible: a.panelVisible, panelPos: a.panelPos, permisos: a.permisos, registro: a.registro } }); setTostada(null); }}>Deshacer</button>}</div>}
   </>;
 }
 const Legal = () => <p class="suave peq">Herramienta no oficial. This product isn't affiliated with or endorsed by Grinding Gear Games in any way. Iconos de Lorc, Delapouite y otros autores de game-icons.net (CC BY 3.0). Letras Cinzel, Alegreya y Alegreya Sans (OFL).</p>;

@@ -4,6 +4,18 @@ Formato de [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y [versio
 
 ## [Sin publicar]
 
+## 0.11.0 - 2027-01-02
+
+### Añadido
+
+- Panel de permisos al abrir: explica a qué accede la app, para qué, y no hace nada hasta que lo aceptas.
+- Apartado de privacidad en Ajustes para cambiar cada permiso cuando quieras.
+- Tu nivel y tu zona se siguen mientras juegas, leyendo el registro del juego.
+
+### Cambiado
+
+- Leer lo copiado y bajar precios o imágenes necesitan ahora tu permiso.
+
 ## 0.10.0 - 2027-01-02
 
 ### Añadido

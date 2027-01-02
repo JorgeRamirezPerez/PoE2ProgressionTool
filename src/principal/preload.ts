@@ -1,11 +1,13 @@
 import { contextBridge, ipcRenderer } from 'electron';
-import type { DatosDelDia, Puente } from './contrato.ts';
+import type { DatosDelDia, EnJuego, Puente } from './contrato.ts';
 const puente: Puente = {
   arrancar: () => ipcRenderer.invoke('arrancar'),
   guardar: estado => ipcRenderer.invoke('guardar', JSON.stringify(estado)),
   abrirArchivos: () => ipcRenderer.invoke('abrir'),
   exportar: (nombre, texto) => ipcRenderer.invoke('exportar', nombre, texto),
   leerPortapapeles: () => ipcRenderer.invoke('portapapeles'),
+  elegirRegistro: () => ipcRenderer.invoke('elegir-registro'),
+  alCambiarJuego: f => { ipcRenderer.on('juego', (_e, j: EnJuego) => f(j)); },
   imagen: arte => ipcRenderer.invoke('imagen', arte),
   abrirEnlace: url => ipcRenderer.send('enlace', url),
   panel: v => ipcRenderer.send('ver-panel', v),
