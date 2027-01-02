@@ -1,12 +1,13 @@
 // Abre la app de verdad, importa un personaje, recorre las pantallas y comprueba que se guarda.
 // Uso: npm run humo [-- carpeta-de-capturas [personaje.json carpeta-de-builds]]
+import { gunzipSync } from 'node:zlib';
 import { _electron } from 'playwright-core';
 import assert from 'node:assert/strict';
-import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { appendFile, mkdir, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { execFileSync } from 'node:child_process';
 import os from 'node:os';
 import path from 'node:path';
-import { BUILD, ejemplo, TEXTOS } from '../tests/ejemplo.ts';
+import { BUILD, ejemplo, NEVERSINK, TEXTOS } from '../tests/ejemplo.ts';
 
 const [capturas, personaje, builds] = process.argv.slice(2);
 const datos = await mkdtemp(path.join(os.tmpdir(), 'vigia-'));
@@ -14,24 +15,50 @@ const propio = path.join(datos, 'ejemplo.json'), laBuild = path.join(datos, 'pru
 await writeFile(propio, JSON.stringify(ejemplo())); await writeFile(laBuild, BUILD);
 const archivos = personaje ? [personaje, ...(await readdir(builds)).map(f => path.join(builds, f))] : [propio, laBuild];
 if (capturas) await mkdir(capturas, { recursive: true });
+const filtros = path.join(datos, 'juego'); await mkdir(path.join(filtros, 'OnlineFilters'), { recursive: true }); await writeFile(path.join(filtros, 'OnlineFilters', 'abc'), NEVERSINK);
 const errores = [];
-async function abrir() {
-  const app = await _electron.launch({ args: [...(process.platform === 'linux' ? ['--no-sandbox'] : []), '.'], env: { ...process.env, NODE_OPTIONS: '', VIGIA_DATOS: datos } });
+async function abrir(extra = {}) {
+  const app = await _electron.launch({ args: [...(process.platform === 'linux' ? ['--no-sandbox'] : []), '.'], env: { ...process.env, NODE_OPTIONS: '', VIGIA_DATOS: datos, VIGIA_JUEGO: path.join(datos, 'programas'), VIGIA_CARPETA_POE2: filtros, VIGIA_SIN_DESCARGAS: '1', VIGIA_PERFIL: path.join(datos, 'sin-perfil'), ...extra } });
   const esperar = async t => { for (let i = 0; i < 100; i++) { const w = app.windows().find(x => x.url().endsWith(t)); if (w) return w; await new Promise(r => setTimeout(r, 100)); } throw new Error(`No se abrió ${t}`); };
   const w = await esperar('index.html'), panel = await esperar('panel.html');
   for (const x of [w, panel]) { x.setDefaultTimeout(8000); x.on('pageerror', e => errores.push(e.message)); x.on('console', m => m.type() === 'error' && errores.push(m.text())); }
   return { app, w, panel };
 }
 const foto = async (x, n) => { if (capturas) await x.screenshot({ path: path.join(capturas, n + '.png') }); };
+const juego = path.join(datos, 'programas'), registro = path.join(juego, 'Steam', 'steamapps', 'common', 'Path of Exile 2', 'logs', 'LatestClient.txt');
+const linea = (t, tipo = 'INFO') => `2027/01/01 15:54:16 18953484 2caa061b [${tipo} Client 37508] ${t}\r\n`;
+await mkdir(path.dirname(registro), { recursive: true }); await writeFile(registro, linea('Generating level 47 area "G4_2_2" with seed 6', 'DEBUG') + linea('[SCENE] Set Source [El final del viaje]'));
 let { app, w, panel } = await abrir();
 try {
+  // Sin aceptar nada, la app no lee lo copiado. Luego se permite en el panel y ya no se vuelve a preguntar.
+  await w.getByRole('heading', { name: /Tú decides a qué accede/ }).waitFor(); await foto(w, '0-permisos');
+  assert.equal(await w.locator('.permiso input:checked').count(), 0); assert.equal(await w.evaluate(() => window.vigia.leerPortapapeles()), null);
+  await w.getByRole('button', { name: 'Permitir todo' }).click(); await w.getByRole('button', { name: 'Importar archivos' }).waitFor();
   await foto(w, '0-inicio');
   await app.evaluate(({ dialog }, f) => { dialog.showOpenDialog = async () => ({ canceled: false, filePaths: f }); }, archivos);
   await w.getByRole('button', { name: 'Importar archivos' }).click();
-  await w.getByText('Tus tres mejoras más importantes').waitFor();
-  assert.equal(await w.locator('.mejora').count(), 3);
-  await w.locator('.mejora').first().click();
-  await foto(w, '1-equipo');
+  await w.getByText('Tu equipo').waitFor();
+  assert.ok(await w.locator('.equipo-l button').count() > 2); assert.ok(await w.locator('.mejora').count() > 0);
+  await foto(w, '1-personaje');
+  await w.getByRole('button', { name: /^Casco/ }).last().hover(); await w.locator('.globo-app .objeto').waitFor(); await foto(w, '1b-ficha');
+  await w.getByRole('button', { name: /^Casco/ }).last().click(); await w.getByRole('button', { name: 'Ver ficha' }).click(); await w.locator('.tarjeta .objeto').waitFor(); await w.mouse.move(5, 5); await foto(w, '1c-pieza');
+  // Los tiers de un hueco: el BIS primero, la tuya dentro y, al pulsar una, qué cambia y por qué.
+  await w.getByRole('button', { name: /^Anillo derecho/ }).last().click(); assert.ok(await w.locator('.carta').count() > 1); assert.equal(await w.locator('.tier-l').first().getAttribute('aria-label'), 'Tier BIS'); assert.equal(await w.locator('.carta.puesta-op').count(), 1);
+  await w.getByRole('button', { name: 'En mi alijo' }).click(); await w.getByRole('button', { name: 'Todos', exact: true }).click();
+  await w.locator('.carta').first().click(); await w.locator('.detalle-t .motivo').first().waitFor(); assert.equal(await w.locator('.tabla-est').count(), 0);
+  await w.getByRole('button', { name: /Ver el detalle completo/ }).click(); await w.locator('.tabla-est').waitFor(); await foto(w, '1a-detalle');
+  // La vista avanzada compara la tuya con cada paso.
+  await w.getByRole('button', { name: 'Avanzada' }).click(); await w.locator('.compara tbody tr').first().waitFor(); assert.ok(await w.locator('.compara thead th').count() > 2); await w.locator('.avanzada .motivo').first().waitFor(); await foto(w, '1e-avanzada');
+  await w.getByRole('button', { name: 'Sencilla' }).click();
+  await w.getByRole('button', { name: 'Cambiar pieza' }).click(); await w.getByRole('tab', { name: 'Hacerla a mano' }).click();
+  await w.getByLabel('Base', { exact: true }).fill('Topaz Ring'); await w.getByRole('button', { name: 'Raro', exact: true }).click(); await w.getByLabel('Añadir prefijo').selectOption({ label: '+# a la vida máxima' });
+  await w.locator('.resultado-e .dif', { hasText: 'Vida' }).waitFor(); await w.locator('.libres button').first().click(); await foto(w, '1f-editor');
+  await w.getByRole('tab', { name: 'Cogerla de mi alijo' }).click(); await w.getByRole('tab', { name: 'Copiarla del juego' }).click(); await w.getByLabel('Texto de la pieza').fill(TEXTOS.mejorAnillo); await w.locator('.editor-z .objeto').waitFor(); await w.getByRole('button', { name: 'Volver a mi personaje' }).click();
+  await w.getByRole('button', { name: 'Mi daño' }).click(); await w.locator('.totales strong').waitFor(); assert.match(await w.locator('.totales strong').textContent(), /^[1-9]/); await foto(w, '1g-dano');
+  await w.getByRole('button', { name: 'Mi personaje' }).click();
+  await w.locator('.mejora').first().click(); await w.locator('.ficha').waitFor(); await foto(w, '1d-mejoras');
+  // En una ventana estrecha el menú solo enseña iconos, pero cada botón conserva su nombre.
+  await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().find(x => x.getTitle() === 'POETA').setContentSize(1000, 720)); await w.waitForTimeout(300);
   await w.getByRole('button', { name: 'Gemas y habilidades' }).click(); await foto(w, '2-gemas');
   await w.getByRole('button', { name: 'Árbol', exact: true }).click(); await w.waitForTimeout(400); await foto(w, '3-arbol');
   if (personaje) {
@@ -41,8 +68,34 @@ try {
   await w.locator('textarea').fill(TEXTOS.mejorAnillo); await w.getByRole('button', { name: 'Ver si me sirve' }).click();
   await w.locator('.fallo').waitFor(); await foto(w, '4-probar');
   await w.getByRole('button', { name: 'Ya me lo he puesto' }).click(); await w.getByText('Ya lo llevas puesto').waitFor();
+  // Modo alijo: cada lectura se guarda sin salir de la lista, y un objeto repetido no se duplica.
+  await w.getByRole('button', { name: 'Mi alijo', exact: true }).click(); const habia = await w.locator('.cosa').count();
+  await w.getByRole('button', { name: 'Leer más objetos' }).click(); await w.getByLabel('Pestaña').fill('Joyas');
+  await app.evaluate(({ clipboard }, t) => clipboard.writeText(t), TEXTOS.otroAmuleto.replace('Colgante de prueba', 'Colgante del alijo').replace('+8 a la destreza', '+90 a la vida máxima'));
+  for (let i = 0; i < 2; i++) { await w.getByRole('button', { name: 'Guardar lo último copiado' }).click(); await w.getByText(i ? /ya estaba guardado/ : /^Guardado: Colgante del alijo/).waitFor(); }
+  assert.equal(await w.locator('.cosa').count(), habia + 1); await w.getByRole('button', { name: /Colgante del alijo/ }).first().click(); await w.getByText('Está en la pestaña Joyas').waitFor(); await foto(w, '4b-alijo');
+  await w.getByRole('button', { name: 'Terminar' }).click();
+  // El buscador encuentra por nombre y abre el mercado con la búsqueda dentro del enlace.
+  await app.evaluate(({ shell }) => { globalThis.abiertos = []; shell.openExternal = async u => { globalThis.abiertos.push(u); }; });
+  const mercado = async boton => { await w.getByRole('button', { name: boton }).click(); for (let i = 0; i < 30; i++) { const [u] = await app.evaluate(() => globalThis.abiertos.splice(0)); if (u) return JSON.parse(gunzipSync(Buffer.from(new URL(u).pathname.split('/').at(-1), 'base64url')).toString()); await w.waitForTimeout(100); } assert.fail('no se abrió el mercado'); };
+  await w.getByRole('button', { name: 'Buscador de objetos' }).click(); await w.getByLabel('Buscar objetos').fill("berek's respite"); await w.getByText('1 objeto', { exact: true }).waitFor();
+  assert.equal((await mercado('Verlo en el mercado oficial')).name, "Berek's Respite");
+  await w.getByRole('button', { name: 'Quitar filtros' }).click(); await w.getByLabel('Buscar objetos').fill('topaz ring'); await w.getByRole('button', { name: 'Bases', exact: true }).click(); await w.getByLabel('Añadir propiedad').selectOption({ label: '+# a la vida máxima' });
+  const pedida = await mercado('Buscar en el mercado oficial'); assert.equal(pedida.filters.type_filters.filters.category.option, 'accessory.ring'); assert.equal(pedida.stats[0].filters.length, 1); await foto(w, '4c-buscador');
+  // El filtro de botín se escribe al pulsar, avisa si queda viejo y no toca el de NeverSink.
+  await w.getByRole('button', { name: 'Filtro de botín' }).click(); await w.getByText('Todavía no lo has creado.').waitFor(); await foto(w, '4d-filtro');
+  await w.getByRole('button', { name: 'Crear mi filtro' }).click(); await w.getByText('Está al día.').waitFor();
+  assert.match(await readFile(path.join(filtros, 'POETA.filter'), 'utf8'), /armas-ajenas/); assert.equal(await readFile(path.join(filtros, 'OnlineFilters', 'abc'), 'utf8'), NEVERSINK);
+  await w.getByLabel('Ocultar lo blanco y azul que no usas').uncheck(); await w.getByText(/Hay cambios sin aplicar/).waitFor();
+  await w.getByRole('button', { name: 'Rehacer mi filtro' }).click(); await w.getByText('Está al día.').waitFor(); assert.doesNotMatch(await readFile(path.join(filtros, 'POETA.filter'), 'utf8'), /armas-ajenas/); await foto(w, '4e-filtro-hecho');
   await w.getByRole('button', { name: 'Mis números' }).click(); await foto(w, '5-numeros');
-  await w.getByRole('button', { name: 'Ajustes' }).click(); await foto(w, '6-ajustes');
+  await w.getByRole('button', { name: 'Ajustes' }).click(); await w.getByText(/^Leyendo .*LatestClient\.txt/).waitFor(); await foto(w, '6-ajustes');
+  // El registro del juego: la zona y el nivel se siguen; sin permiso, se dejan de leer al momento.
+  await w.getByRole('button', { name: 'Mi personaje' }).click(); await w.getByText('Última zona: El final del viaje, nivel 47').waitFor();
+  const suyo = JSON.parse(await readFile(path.join(datos, 'vigia.json'), 'utf8')).personaje, sube = async n => appendFile(registro, linea(`: ${suyo.nombre} (Monje) es ahora nivel ${n}`));
+  await sube(suyo.nivel + 1); await w.getByText(`Has subido al nivel ${suyo.nivel + 1}.`).waitFor();
+  await w.getByRole('button', { name: 'Ajustes' }).click(); await w.getByLabel('Seguir tu nivel y tu zona').uncheck(); await w.waitForTimeout(600); await sube(suyo.nivel + 2); await w.waitForTimeout(2500);
+  await w.getByRole('button', { name: 'Mi personaje' }).click(); assert.equal(await w.getByText(/Última zona/).count(), 0); assert.equal(await w.getByText(`nivel ${suyo.nivel + 2}`).count(), 0);
   // Teclas globales pulsadas de verdad: en Windows con la API del sistema y en Linux con xdotool.
   let hayTecla = process.platform === 'win32';
   if (process.platform === 'linux') try { execFileSync('which', ['xdotool']); hayTecla = true; } catch { /* sin xdotool */ }
@@ -53,7 +106,7 @@ try {
       execFileSync('powershell', ['-NoProfile', '-EncodedCommand', Buffer.from(ps, 'utf16le').toString('base64')], { stdio: 'ignore' });
     } else { execFileSync('xdotool', ['keydown', t]); await w.waitForTimeout(80); execFileSync('xdotool', ['keyup', t]); }
   };
-  // Sin internet: ni la ventana ni Chromium pueden salir.
+  // Ni la ventana ni Chromium pueden salir a internet. Los datos del día van aparte y aquí están apagados.
   assert.equal(await app.evaluate(({ net }) => net.fetch('https://example.com').then(() => 'salió', () => 'bloqueado')), 'bloqueado');
   if (hayTecla) {
     await app.evaluate(({ clipboard }, t) => clipboard.writeText(t), TEXTOS.otroAnillo);
@@ -61,11 +114,11 @@ try {
     await pulsar('F6');
     await panel.getByText('Lazo de prueba').waitFor(); await foto(panel, '7-panel-veredicto');
     assert.equal(await foco(), antes, 'el panel no debe cambiar el foco');
-    const visible = () => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().find(x => x.getTitle() === 'Vigía: panel').isVisible());
+    const visible = () => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().find(x => x.getTitle() === 'POETA: panel').isVisible());
     // Un guardado de la ventana en camino no debe volver a mostrar el panel.
     await w.getByRole('button', { name: 'Ajustes', exact: true }).click();
     await w.getByRole('button', { name: 'Subir Detalles' }).click();
-    await app.evaluate(({ BrowserWindow }) => { globalThis.eventos = []; const t = Date.now(), x = BrowserWindow.getAllWindows().find(v => v.getTitle() === 'Vigía: panel'); for (const e of ['show', 'hide']) x.on(e, () => globalThis.eventos.push(`${e} ${Date.now() - t} ms`)); });
+    await app.evaluate(({ BrowserWindow }) => { globalThis.eventos = []; const t = Date.now(), x = BrowserWindow.getAllWindows().find(v => v.getTitle() === 'POETA: panel'); for (const e of ['show', 'hide']) x.on(e, () => globalThis.eventos.push(`${e} ${Date.now() - t} ms`)); });
     for (const quiere of [false, true]) {
       await pulsar('F7');
       for (let i = 0; i < 30 && await visible() !== quiere; i++) await w.waitForTimeout(100);
@@ -84,8 +137,27 @@ try {
   assert.ok(Object.values(guardado.personaje.objetos).some(o => o.nombre === 'Anillo de topacio'));
   await app.close();
   ({ app, w, panel } = await abrir());
-  await w.getByText('Tus tres mejoras más importantes').waitFor(); // los cambios siguen tras reiniciar
-  if (capturas) for (const [a, h] of [[1366, 768], [960, 700]]) { await app.evaluate(({ BrowserWindow }, t) => BrowserWindow.getAllWindows().find(x => x.getTitle() === 'Vigía').setContentSize(t[0], t[1]), [a, h]); await w.waitForTimeout(300); await foto(w, `9-equipo-${a}`); }
+  await w.getByText('Tu equipo').waitFor(); // los cambios siguen tras reiniciar
+  if (capturas) for (const [a, h] of [[1366, 768], [960, 700]]) { await app.evaluate(({ BrowserWindow }, t) => BrowserWindow.getAllWindows().find(x => x.getTitle() === 'POETA').setContentSize(t[0], t[1]), [a, h]); await w.waitForTimeout(300); await foto(w, `9-equipo-${a}`); }
+  await app.close();
+  // Con una carpeta «perfil», la primera vez se abre con el personaje y la build puestos.
+  const perfil = path.join(datos, 'perfil'); await mkdir(path.join(perfil, 'imagenes'), { recursive: true });
+  await writeFile(path.join(perfil, 'personaje.json'), JSON.stringify(ejemplo())); await writeFile(path.join(perfil, 'prueba.build'), BUILD);
+  await writeFile(path.join(perfil, 'imagenes', 'casco.png'), Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64'));
+  ({ app, w, panel } = await abrir({ VIGIA_DATOS: path.join(datos, 'nuevo'), VIGIA_PERFIL: perfil }));
+  await w.getByRole('button', { name: 'Seguir sin permitir nada' }).click();
+  await w.getByText('Tu equipo').waitFor();
+  assert.equal(await w.getByRole('heading', { level: 1 }).textContent(), 'Ejemplo');
+  assert.equal(await w.locator('.hueco-obj img[src^="data:"]').count(), 1);
+  await app.close();
+  // Quien viene de una versión con el nombre anterior encuentra lo suyo: la carpeta de datos no cambia. En Windows esa carpeta es la real, así que solo se prueba en Linux.
+  if (process.platform === 'linux') {
+    const casa = path.join(datos, 'casa'); await mkdir(path.join(casa, 'Vigia'), { recursive: true });
+    await writeFile(path.join(casa, 'Vigia', 'vigia.json'), JSON.stringify({ ...guardado, personaje: { ...guardado.personaje, nombre: 'Veterano' } }));
+    ({ app, w, panel } = await abrir({ VIGIA_DATOS: undefined, XDG_CONFIG_HOME: casa }));
+    await w.getByRole('heading', { level: 1, name: 'Veterano' }).waitFor();
+    assert.equal(await app.evaluate(({ app: a }) => a.getPath('userData')), path.join(casa, 'Vigia'));
+  }
   assert.deepEqual(errores, []);
   console.log('Prueba de humo correcta.');
 } finally { await app.close().catch(() => {}); await rm(datos, { recursive: true, force: true }); }

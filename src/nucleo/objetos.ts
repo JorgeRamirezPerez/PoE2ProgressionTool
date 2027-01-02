@@ -2,8 +2,8 @@
 import { aNumero, leerModificador, limpiar, redondear, sumar, type Ambito, type Modificador, type TipoMod, type Valores } from './modificadores.ts';
 
 export type ClaseObjeto = 'ring' | 'amulet' | 'dagger' | 'weapon' | 'offhand' | 'helm' | 'body' | 'gloves' | 'boots' | 'belt' | 'flask' | 'charm' | 'jewel' | 'gem' | 'other';
-export type Rareza = 'normal' | 'magic' | 'rare' | 'unique' | 'currency' | 'gem';
-export interface Requisitos { lvl: number | null; s: number | null; d: number | null; i: number | null }
+type Rareza = 'normal' | 'magic' | 'rare' | 'unique' | 'currency' | 'gem';
+interface Requisitos { lvl: number | null; s: number | null; d: number | null; i: number | null }
 export interface Propiedades { phys?: [number, number]; ele?: [number, number][]; crit?: number; aps?: number; ev?: number; es?: number; ar?: number; engarces?: string }
 export interface Objeto {
   id: string;
@@ -33,9 +33,9 @@ const CLASES: [RegExp, ClaseObjeto][] = [
   [/anillo|\brings?\b/i, 'ring'], [/amulet/i, 'amulet'], [/daga|dagger/i, 'dagger'], [/casco|helmet/i, 'helm'],
   [/guante|glove/i, 'gloves'], [/botas|boots/i, 'boots'], [/cintur|belt/i, 'belt'], [/frasco|flask/i, 'flask'],
   [/vial|charm/i, 'charm'], [/joya|jewel/i, 'jewel'], [/gema|\bgems?\b/i, 'gem'],
-  [/escudo|shield|foco|\bfoci\b|focus|carcaj|quiver|buckler|broquel/i, 'offhand'],
+  [/escudo|shield|targe|foco|\bfoci\b|focus|carcaj|quiver|buckler|broquel/i, 'offhand'],
   [/armadura|pechera|body armour/i, 'body'],
-  [/bast|stave|staff|espada|sword|hacha|\baxes?\b|maza|mace|lanza|spear|arco|\bbows?\b|ballesta|crossbow|cetro|sceptre|varita|wand|garra|claw|mayal|flail/i, 'weapon'],
+  [/bast|bácul|stave|staff|espada|sword|hacha|\baxes?\b|maza|mace|lanza|spear|arco|\bbows?\b|ballesta|crossbow|cetro|sceptre|varita|wand|garra|claw|mayal|mangual|flail|trampa|\btraps?\b|talism/i, 'weapon'],
 ];
 const RAREZAS: Record<string, Rareza> = {
   normal: 'normal', mágico: 'magic', magico: 'magic', magic: 'magic', raro: 'rare', rare: 'rare', único: 'unique', unico: 'unique', unique: 'unique',
@@ -50,7 +50,7 @@ export function separarObjetos(texto: string): string[] {
 
 const media = (p: [number, number]) => (p[0] + p[1]) / 2;
 export const esArma = (c: ClaseObjeto | null) => c === 'dagger' || c === 'weapon';
-export const esArmadura = (c: ClaseObjeto | null) => c === 'helm' || c === 'body' || c === 'gloves' || c === 'boots' || c === 'offhand';
+const esArmadura = (c: ClaseObjeto | null) => c === 'helm' || c === 'body' || c === 'gloves' || c === 'boots' || c === 'offhand';
 export const ambitoDe = (c: ClaseObjeto | null): Ambito => esArma(c) ? 'arma' : esArmadura(c) ? 'armadura' : 'global';
 
 function huella(o: Objeto): string {

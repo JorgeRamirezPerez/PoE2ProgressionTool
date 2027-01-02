@@ -1,4 +1,5 @@
 // Modelo del personaje: panel medido en el juego, piezas y cálculo del antes y el después.
+import { MARCA } from '../marca.ts';
 import { redondear, sumar, type Clave, type Valores } from './modificadores.ts';
 import { leerObjeto, objetoVacio, type ClaseObjeto, type Objeto } from './objetos.ts';
 
@@ -25,9 +26,9 @@ export const CLAVES_PANEL = ['hp', 'es', 'm', 'spr', 's', 'd', 'i', 'f', 'c', 'l
 export type ClavePanel = typeof CLAVES_PANEL[number];
 export type Panel = Record<ClavePanel, number>;
 
-export interface Habilidad { nombre: string; nivel: number | null; soportes: string[] }
+interface Habilidad { nombre: string; nivel: number | null; soportes: string[] }
 export interface FichaGema { espiritu?: number; s?: number; d?: number; i?: number }
-export interface Medicion { fecha: string; habilidad: string; dps: number | null; panel: Panel; calculado: Panel; nota: string }
+interface Medicion { fecha: string; habilidad: string; dps: number | null; panel: Panel; calculado: Panel; nota: string; equipo?: Equipo; pasivas?: Personaje['pasivas'] }
 export interface Personaje {
   formato: 'vigia-personaje'; v: 1;
   nombre: string; nivel: number; clase: string; ascendencia: string; acto: number | null;
@@ -106,7 +107,7 @@ export function conPieza(equipo: Equipo, ranura: Ranura, id: string): Equipo {
   return nuevo;
 }
 
-export const CAMBIOS_VISIBLES: Clave[] = ['hp', 'es', 'm', 'spr', 'f', 'c', 'l', 'x', 's', 'd', 'i', 'ev', 'ar', 'lo', 'hi', 'as', 'ss', 'crit', 'cdb', 'dmg', 'acc', 'll', 'ml', 'ms', 'rar', 'reg', 'mr', 'loh', 'lok', 'cs'];
+const CAMBIOS_VISIBLES: Clave[] = ['hp', 'es', 'm', 'spr', 'f', 'c', 'l', 'x', 's', 'd', 'i', 'ev', 'ar', 'lo', 'hi', 'as', 'ss', 'crit', 'cdb', 'dmg', 'acc', 'll', 'ml', 'ms', 'rar', 'reg', 'mr', 'loh', 'lok', 'cs'];
 export interface Cambio { clave: Clave; antes: number; despues: number }
 export function cambios(p: Personaje, antes: Equipo, despues: Equipo): Cambio[] {
   const a = calcular(p, antes), b = calcular(p, despues);
@@ -117,16 +118,31 @@ export function cambios(p: Personaje, antes: Equipo, despues: Equipo): Cambio[] 
 export function medir(p: Personaje, panel: Panel, habilidad: string, dps: number | null, nota: string, fecha: string): Personaje {
   const c = calcular(p);
   const calculado = Object.fromEntries(CLAVES_PANEL.map(k => [k, c[k]])) as Panel;
-  return { ...p, panel, equipoPanel: { ...p.equipo }, mediciones: [...p.mediciones, { fecha, habilidad, dps, panel, calculado, nota }] };
+  return { ...p, panel, equipoPanel: { ...p.equipo }, mediciones: [...p.mediciones, { fecha, habilidad, dps, panel, calculado, nota, equipo: { ...p.equipo }, pasivas: { ...p.pasivas } }] };
 }
 
 let contador = 0;
-export const nuevoId = () => 'o' + Date.now().toString(36) + (contador++).toString(36);
+const nuevoId = () => 'o' + Date.now().toString(36) + (contador++).toString(36);
 export function guardarObjeto(p: Personaje, o: Objeto): { p: Personaje; id: string; repetido: boolean } {
   const igual = Object.values(p.objetos).find(x => x.huella && x.huella === o.huella);
   if (igual) return { p, id: igual.id, repetido: true };
   const id = nuevoId();
   return { p: { ...p, objetos: { ...p.objetos, [id]: { ...o, id } } }, id, repetido: false };
+}
+
+/** Piezas escritas a mano para compararlas: no se tienen, así que nunca cuentan como guardadas. */
+export const INVENTADA = 'Hecha a mano, para comparar';
+export const inventada = (o: Objeto): boolean => o.donde === INVENTADA;
+/** La pestaña o el sitio donde está un objeto. Vacío si no consta. */
+export const sitioDe = (o: Objeto): string => inventada(o) ? 'Para comparar' : /pestaña ([^(·]+)/.exec(o.donde ?? '')?.[1]?.trim() ?? /^Alijo · ([^·(]+)/.exec(o.donde ?? '')?.[1]?.trim() ?? (/^Inventario/.test(o.donde ?? '') ? 'Inventario' : '');
+
+/** Quita un objeto que ya no tienes. Si hace falta para el cálculo de tu panel o de una medición, se conserva. */
+export function quitarObjeto(p: Personaje, id: string): Personaje {
+  const enUso = [p.equipo, p.equipoPanel, p.original.equipo, ...p.mediciones.map(m => m.equipo ?? {})].some(e => Object.values(e).includes(id));
+  if (enUso) return p;
+  const objetos = { ...p.objetos };
+  delete objetos[id];
+  return { ...p, objetos };
 }
 
 // ---------- Importación ----------
@@ -170,13 +186,26 @@ export function importarPersonaje(json: string): Personaje {
   try { raiz = dic(JSON.parse(json.replace(/^\uFEFF/, ''))); } catch { throw new Error('El archivo no es un JSON válido.'); }
   if (raiz.formato === 'vigia-personaje') return leerPropio(raiz);
   if (raiz.app === 'grollono-vigia') return leerPrototipo(raiz);
-  throw new Error('No es un personaje de Vigía ni una copia del prototipo.');
+  throw new Error(`No es un personaje de ${MARCA} ni una copia del prototipo.`);
 }
 function objetosDe(x: unknown): Record<string, Objeto> {
   return Object.fromEntries(Object.entries(dic(x)).filter(([id]) => id !== '__proto__').slice(0, 5000).map(([id, v]) => [id, objetoDe(id, v)]));
 }
+function pasivasDe(x: unknown): Personaje['pasivas'] {
+  const r: Personaje['pasivas'] = {};
+  for (const [k, v] of Object.entries(dic(x))) if (v === 0 || v === 1 || v === 2) r[k] = v;
+  return r;
+}
+/** Añade lo que el perfil sabe y el jugador aún no tiene apuntado: pasivas, si no hay ninguna, y mediciones de otras habilidades. */
+export function completar(p: Personaje, perfil: Personaje): Personaje {
+  if (p.nombre !== perfil.nombre) return p;
+  const medidas = new Set(p.mediciones.filter(m => m.dps != null).map(m => m.habilidad.toLowerCase()));
+  const nuevas = perfil.mediciones.filter(m => m.dps != null && !medidas.has(m.habilidad.toLowerCase())), sinPasivas = !Object.keys(p.pasivas).length && Object.keys(perfil.pasivas).length > 0;
+  if (!nuevas.length && !sinPasivas) return p;
+  return { ...p, mediciones: [...nuevas, ...p.mediciones], pasivas: sinPasivas ? perfil.pasivas : p.pasivas };
+}
 function leerPropio(r: Dic): Personaje {
-  if (r.v !== 1) throw new Error('Este archivo es de una versión más nueva de Vigía.');
+  if (r.v !== 1) throw new Error(`Este archivo es de una versión más nueva de ${MARCA}.`);
   const p = personajeVacio(), original = dic(r.original);
   p.objetos = objetosDe(r.objetos);
   Object.assign(p, { nombre: txt(r.nombre, p.nombre), nivel: num(r.nivel, 1), clase: txt(r.clase, p.clase), ascendencia: txt(r.ascendencia), acto: typeof r.acto === 'number' ? r.acto : null, puntosLibres: num(r.puntosLibres) });
@@ -184,8 +213,8 @@ function leerPropio(r: Dic): Personaje {
   p.original = { panel: panelDe(original.panel), equipo: equipoDe(original.equipo, p.objetos) };
   p.habilidades = (Array.isArray(r.habilidades) ? r.habilidades : []).map(dic).filter(h => txt(h.nombre)).map(h => ({ nombre: txt(h.nombre), nivel: typeof h.nivel === 'number' ? h.nivel : null, soportes: Array.isArray(h.soportes) ? h.soportes.map(s => txt(s)).filter(Boolean) : [] }));
   for (const [k, v] of Object.entries(dic(r.gemas))) { const g = dic(v), f: FichaGema = {}; for (const c of ['espiritu', 's', 'd', 'i'] as const) if (typeof g[c] === 'number') f[c] = g[c]; p.gemas[k] = f; }
-  for (const [k, v] of Object.entries(dic(r.pasivas))) if (v === 0 || v === 1 || v === 2) p.pasivas[k] = v;
-  p.mediciones = (Array.isArray(r.mediciones) ? r.mediciones : []).map(dic).map(m => ({ fecha: txt(m.fecha), habilidad: txt(m.habilidad), dps: typeof m.dps === 'number' ? m.dps : null, panel: panelDe(m.panel), calculado: panelDe(m.calculado), nota: txt(m.nota) }));
+  p.pasivas = pasivasDe(r.pasivas);
+  p.mediciones = (Array.isArray(r.mediciones) ? r.mediciones : []).map(dic).map(m => ({ fecha: txt(m.fecha), habilidad: txt(m.habilidad), dps: typeof m.dps === 'number' ? m.dps : null, panel: panelDe(m.panel), calculado: panelDe(m.calculado), nota: txt(m.nota), ...(m.equipo ? { equipo: equipoDe(m.equipo, p.objetos) } : {}), ...(m.pasivas ? { pasivas: pasivasDe(m.pasivas) } : {}) }));
   p.avisos = Array.isArray(r.avisos) ? r.avisos.map(a => txt(a)).filter(Boolean) : [];
   return p;
 }

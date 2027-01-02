@@ -1,0 +1,26 @@
+/* POETA. Todo lo que cambia con una temática: letras, colores y piezas dibujadas. El resto de estilos solo usa esto.
+   Medidas en px de pantalla; las imágenes van al doble. Arte propio y fuentes OFL. */
+@font-face { font-family: Cinzel; font-weight: 600; src: url(fuentes/cinzel-latin-600-normal.woff2); }
+@font-face { font-family: Cinzel; font-weight: 700; src: url(fuentes/cinzel-latin-700-normal.woff2); }
+/* En Cinzel, 11 parece II: las cifras de los títulos salen de Alegreya. */
+@font-face { font-family: Cifras; font-weight: 600 700; src: url(fuentes/alegreya-latin-700-normal.woff2); unicode-range: U+30-39; }
+@font-face { font-family: "Alegreya Sans"; font-weight: 400; src: url(fuentes/alegreya-sans-latin-400-normal.woff2); }
+@font-face { font-family: "Alegreya Sans"; font-weight: 500; src: url(fuentes/alegreya-sans-latin-500-normal.woff2); }
+@font-face { font-family: "Alegreya Sans"; font-weight: 700; src: url(fuentes/alegreya-sans-latin-700-normal.woff2); }
+/* Hueso: texto. Oro viejo: acciones y títulos menores. Sangre: lo elegido. Verde: bien. Morado: lo que dice la guía. */
+:root {
+  color-scheme: dark;
+  --titulo: Cifras, Cinzel, "Palatino Linotype", serif; --texto-letra: "Alegreya Sans", "Segoe UI", system-ui, sans-serif;
+  --fondo: #080706; --pozo: #0b0908; --capa: rgba(28, 24, 20, .55); --capa2: #1d1815; --globo: #12100e;
+  --borde: #2e2720; --borde2: #4a3c28; --texto: #d9cdb6; --suave: #a2967f; --apagado: #6b6357; --encabezado: #e2d6be; --claro: #eadcc2;
+  --naranja: #b9975a; --acento2: #cbaa6c; --tinta: #0c0a09; --bien: #8fa782; --medio: #c9a45c; --mal: #c05a4c; --guia: #9c8fa8; --info: #c4b8a2;
+  --sangre: #8f2a21; --sangre-fondo: #3a1411; --sangre-borde: #6e3a2c; --elegido: linear-gradient(90deg, rgba(104, 28, 22, .42), rgba(60, 18, 14, .14));
+  --fuego: #b0603a; --hielo: #7897a6; --rayo: #b3964f; --caos: #8c7692; --vida: #a33a30; --mana: #4d7389; --escudo: #8ba0ab;
+  --unico: #b87a48; --raro: #c9b67c; --magico: #929ac0; --normal: #b8ad98; --vacia: #6e645a;
+  --t-bis: #9a7434; --t-s: #4f7c6c; --t-a: #717f45; --t-b: #8f7340; --t-c: #8f5430; --t-d: #7e2f28;
+  --barra-sube: #5f7f5f; --gris-ico: #b5a88f; --sobre-color: #0c0a09; --pasiva: #050403; --propiedad: #a9b0d2;
+  --gema: radial-gradient(circle at 38% 28%, #4f4156, #17111a 65%); --radio: 0; --sombra: 0 14px 34px rgba(0, 0, 0, .7);
+  --textura: url(piezas/textura-fondo.webp); --escena: url(piezas/biblioteca.webp); --marco: url(piezas/marco-panel.webp); --ranura: url(piezas/ranura.webp);
+  --boton: url(piezas/boton-secundario-normal.webp); --boton-encima: url(piezas/boton-secundario-encima.webp); --boton-pulsado: url(piezas/boton-secundario-pulsado.webp); --boton-apagado: url(piezas/boton-secundario-apagado.webp);
+  --fuerte: url(piezas/boton-principal-normal.webp); --fuerte-encima: url(piezas/boton-principal-encima.webp); --fuerte-pulsado: url(piezas/boton-principal-pulsado.webp); --fuerte-apagado: url(piezas/boton-principal-apagado.webp);
+}

@@ -31,7 +31,7 @@ export const ESTADISTICAS = {
 
 export type Clave = keyof typeof ESTADISTICAS;
 export type Valores = Partial<Record<Clave, number>>;
-export const esClave = (k: string): k is Clave => Object.hasOwn(ESTADISTICAS, k);
+const esClave = (k: string): k is Clave => Object.hasOwn(ESTADISTICAS, k);
 
 export type TipoMod = 'explícito' | 'implícito' | 'runa' | 'prefijo' | 'sufijo' | 'único' | 'otro';
 export interface Modificador {
@@ -114,6 +114,7 @@ const GLOBALES: Regla[] = [
   r('# ?% increased magnitude of damaging ailments you inflict', 'ail'),
   r('gain deflection rating equal to # ?% of evasion rating', 'defl'),
   r('you can apply # maximum impales on targets', 'imp'),
+  r('ambushing hits with this weapon inflict corrupted blood on hit equal to # ?% of damage dealt', 'cbl'),
   r('ambushing hits inflict corrupted blood equal to # ?% of damage', 'cbl'),
   r('los impactos emboscadores de esta arma aplican sangre corrupta al impactar equivalente al # ?% del daño infligido', 'cbl'),
   [/^(cannot be frozen|no puedes ser congelado|inmune a la congelación)$/i, () => [['nofrz', 1]]],

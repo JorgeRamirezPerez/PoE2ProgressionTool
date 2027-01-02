@@ -1,12 +1,14 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
-import crudo from '../datos/arbol.json';
-import { camino, grafo, nodoDe, nombreAscendencia, proponer, repartir, type DatosArbol } from '../nucleo/arbol.ts';
+import { ARBOL as D } from './datos.ts';
+import { camino, grafo, nodoDe, nombreAscendencia, proponer, repartir } from '../nucleo/arbol.ts';
 import { traducir } from '../nucleo/traducir.ts';
 import { Aviso, type Contexto } from './comunes.tsx';
 
-const D = crudo as unknown as DatosArbol, G = grafo(D);
+const G = grafo(D);
 const RADIO = { menor: 42, atributo: 42, notable: 68, clave: 92, joya: 62, inicio: 80 } as const;
-const COLOR = { conservar: '#d9b25f', falta: '#8fb8d8', sobra: '#ec8a78', libre: '#4d463a', siguiente: '#fff3d0' };
+// Los colores salen de la temática.
+const color = (v: string) => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+const COLOR = { conservar: color('--bien'), falta: color('--guia'), sobra: color('--mal'), libre: color('--borde2'), siguiente: color('--naranja') };
 type Vista = { x: number; y: number; z: number };
 let vistaGuardada: Vista | null = null;
 
@@ -48,7 +50,7 @@ export function Arbol({ ctx }: { ctx: Contexto }) {
       const A = D.nodos[a]!, B = D.nodos[b]!;
       if (!ve(A) && !ve(B)) continue;
       const ca = color.get(a), cb = color.get(b), tuyas = p.pasivas[a] !== undefined && p.pasivas[b] !== undefined;
-      g.strokeStyle = tuyas ? COLOR.conservar : ca && cb ? '#557086' : '#2f2a22'; g.lineWidth = tuyas ? 22 : ca && cb ? 14 : 10;
+      g.strokeStyle = tuyas ? COLOR.conservar : ca && cb ? '#6a5a94' : '#2a2a2d'; g.lineWidth = tuyas ? 22 : ca && cb ? 14 : 10;
       g.beginPath();
       if (ox !== undefined && oy !== undefined) {
         const a0 = Math.atan2(A.y - oy, A.x - ox), a1 = Math.atan2(B.y - oy, B.x - ox);
@@ -62,10 +64,10 @@ export function Arbol({ ctx }: { ctx: Contexto }) {
       if (!ve(n, 150)) continue;
       const col = color.get(id), mia = p.pasivas[id] !== undefined, num = numero.get(id), rad = RADIO[n.t] * (num ? 1.5 : 1);
       g.beginPath(); g.arc(n.x, n.y, rad, 0, 7);
-      g.fillStyle = num ? COLOR.siguiente : mia ? col ?? COLOR.conservar : n.t === 'inicio' ? '#6d6350' : col ? '#1d2a35' : '#1c1915'; g.fill();
+      g.fillStyle = num ? COLOR.siguiente : mia ? col ?? COLOR.conservar : n.t === 'inicio' ? '#8a8a90' : col ? '#221d30' : '#18181a'; g.fill();
       g.lineWidth = halla?.has(id) ? 34 : col ? 16 : 8; g.strokeStyle = halla?.has(id) ? '#ffffff' : num ? COLOR.siguiente : col ?? COLOR.libre; g.stroke();
       if (z > 0.06 && (col || num)) { // signo además del color
-        g.fillStyle = num || mia ? '#14120f' : COLOR.falta; g.font = `700 ${rad * 1.25}px "Segoe UI", sans-serif`;
+        g.fillStyle = num || mia ? '#0c0c0d' : COLOR.falta; g.font = `700 ${rad * 1.25}px "Source Sans 3", "Segoe UI", sans-serif`;
         g.fillText(num ? String(num) : !mia ? '+' : col === COLOR.sobra ? '×' : p.pasivas[id] ? 'I'.repeat(p.pasivas[id]!) : '✓', n.x, n.y + rad * 0.06);
       }
     }
@@ -114,7 +116,7 @@ export function Arbol({ ctx }: { ctx: Contexto }) {
           const id = en(e), b = e.currentTarget.getBoundingClientRect(); setEncima(id ? { id, x: e.clientX - b.left, y: e.clientY - b.top } : null);
         }}
         onPointerUp={e => { const a = arrastre.current; arrastre.current = null; if (a && !a.movido) { const id = en(e); if (id) marcar(id, e.shiftKey); } }} onPointerLeave={() => setEncima(null)} />
-        {nodo && encima && <div class="globo" style={{ left: Math.min(encima.x + 16, (lienzo.current?.clientWidth ?? 600) - 310), top: encima.y > 260 ? undefined : encima.y + 16, bottom: encima.y > 260 ? (lienzo.current?.clientHeight ?? 0) - encima.y + 14 : undefined }}>
+        {nodo && encima && <div class="globo" style={{ left: `${Math.min(encima.x + 16, (lienzo.current?.clientWidth ?? 600) - 310)}px`, top: encima.y > 260 ? undefined : `${encima.y + 16}px`, bottom: encima.y > 260 ? `${(lienzo.current?.clientHeight ?? 0) - encima.y + 14}px` : undefined }}>
           <b>{nodo.n}</b>{nodo.a && <span class="suave"> · {nombreAscendencia(D, nodo.a)}</span>}{nodo.s.map(s => { const t = traducir(s); return <div key={s}>{t ?? s}{t && <div class="suave">{s}</div>}</div>; })}
           {nodo.t === 'joya' && <div>Hueco para una joya.</div>}</div>}
         <div class="leyenda"><span style={{ color: COLOR.conservar }}>✓ La tienes y va en la build</span><span style={{ color: COLOR.falta }}>+ Te falta</span><span style={{ color: COLOR.sobra }}>× No va en la build</span><span style={{ color: COLOR.siguiente }}>1 Siguiente punto</span></div></div>
