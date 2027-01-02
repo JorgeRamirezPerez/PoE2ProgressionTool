@@ -1,6 +1,6 @@
 // Cambiar una pieza: copiada del juego, del alijo o hecha a mano, con lo que suma cada propiedad.
 import { useEffect, useMemo, useState } from 'preact/hooks';
-import { NOMBRE_RANURA, RANURAS, type Ranura } from '../nucleo/personaje.ts';
+import { INVENTADA, NOMBRE_RANURA, RANURAS, type Personaje, type Ranura } from '../nucleo/personaje.ts';
 import { traducir } from '../nucleo/traducir.ts';
 import { redondear } from '../nucleo/modificadores.ts';
 import { otraArma } from '../nucleo/recomendar.ts';
@@ -8,10 +8,10 @@ import { leerObjeto, separarObjetos, type Objeto } from '../nucleo/objetos.ts';
 import { afijosDe, buscarBase, conTirada, gradoDe, mejorTier, montar, type Afijo, type Base, type Tier } from '../nucleo/catalogo.ts';
 import { ELEMENTAL } from '../nucleo/alternativas.ts';
 import { medirEn, tierDe, type Valor } from '../nucleo/tiers.ts';
-import { evaluar } from '../nucleo/recomendar.ts';
+import { evaluar, type Evaluacion } from '../nucleo/recomendar.ts';
 import { Aviso, type Contexto } from './comunes.tsx';
 import { CATALOGO, DATOS } from './datos.ts';
-import { Delta, diferencias, encaja } from './pieza.tsx';
+import { Delta, diferencias, encaja, type Dif } from './pieza.tsx';
 import { FichaObjeto, Icono, iconoTexto, Letra, Mini } from './visual.tsx';
 
 interface Linea { texto: string; tipo?: 'prefijo' | 'sufijo' }
@@ -54,6 +54,16 @@ export function Editor({ ctx, r, de, poner, cerrar }: { ctx: Contexto; r: Ranura
   </>;
 }
 
+/** Lo que cambia al ponerse una pieza: daño, aguante, cifras, requisitos y lo que no se sabe calcular. */
+export function Efecto({ p, x, o }: { p: Personaje; x: { ev: Evaluacion; ds: Dif[]; v: Valor }; o: Objeto }) {
+  const dps = x.ds.find(d => /^DPS/.test(d.que)), falta = [...x.v.falta, ...x.v.rompe], tono = (n: number | null) => !n ? 'suave' : n < 0 ? 'mal' : 'bien';
+  return <>
+    <div class="dos-cifras"><div><b class={tono(x.ev.dano)}>{x.ev.dano == null ? '?' : x.ev.dano ? conSigno(x.ev.dano) : 'Igual'}</b><span class="peq suave">Daño{dps ? `, ${es(dps.despues, 0)}` : x.ev.dano == null ? ', sin calcular' : ''}</span></div><div><b class={tono(x.ev.aguante)}>{x.ev.aguante ? conSigno(x.ev.aguante) : 'Igual'}</b><span class="peq suave">Aguante elemental</span></div></div>
+    <div>{x.ds.filter(d => d !== dps).map(d => <div class="dif" key={d.que}><Icono n={d.icono} t={18} c={`c-${d.icono}`} /><span>{d.que}</span><span><Delta d={d} /> <span class="peq">{es(d.despues, 2)}{d.u === '%' ? ' %' : d.u}</span></span></div>)}{!x.ds.length && <p class="suave">No cambia ninguna cifra.</p>}</div>
+    {x.v.dudas.length > 0 && <Aviso>No sé calcular esto, así que la letra no lo cuenta: {x.v.dudas.join(' · ')}</Aviso>}
+    {falta.length || (o.req.lvl ?? 0) > p.nivel ? <Aviso mal>{(o.req.lvl ?? 0) > p.nivel ? `Pide nivel ${o.req.lvl}. ` : ''}{falta.length > 0 && `Te faltaría ${falta.join(' y ')}.`}</Aviso> : <p class="suave aparte"><Icono n="nivel" t={17} c="guia" /> Cumples los requisitos{o.req.lvl ? `: pide nivel ${o.req.lvl}` : ''} y ninguna otra pieza se queda sin atributos.</p>}
+  </>;
+}
 /** La letra de la pieza y lo que cambia frente a la que llevas. */
 function Resultado({ ctx, r, o, actual, medir, poner }: { ctx: Contexto; r: Ranura; o: Objeto | null; actual: Objeto | null; medir(o: Objeto): Valor; poner(o: Objeto): void }) {
   const { p, etapa } = ctx, id = o?.id || '__nuevo';
@@ -63,14 +73,11 @@ function Resultado({ ctx, r, o, actual, medir, poner }: { ctx: Contexto; r: Ranu
     return { t, yo: t.opciones.find(y => y.id === id) ?? null, ev: evaluar(p, etapa, r, o, DATOS), ds: diferencias(p, r, o), v: medir(o) };
   }, [o, p, etapa, r, medir]);
   if (!o || !x) return <section class="tarjeta pila"><h2>Así te quedarías</h2><p class="suave">Elige o escribe una pieza y verás su letra, lo que ganas y lo que pierdes.</p></section>;
-  const dps = x.ds.find(d => /^DPS/.test(d.que)), falta = [...x.v.falta, ...x.v.rompe], igual = actual?.id === o.id && !!o.id, mia = x.t.mia;
-  const guardar = () => ctx.personaje(q => { const nuevo = `mano-${Date.now().toString(36)}`; return { ...q, objetos: { ...q.objetos, [nuevo]: { ...o, id: nuevo, donde: 'Hecha a mano, para comparar' } } }; }, `${o.nombre} guardada en tu alijo.`);
+  const igual = actual?.id === o.id && !!o.id, mia = x.t.mia;
+  const guardar = () => ctx.personaje(q => { const nuevo = `mano-${Date.now().toString(36)}`; return { ...q, objetos: { ...q.objetos, [nuevo]: { ...o, id: nuevo, donde: INVENTADA } } }; }, `${o.nombre} guardada en tu alijo.`);
   return <section class="tarjeta pila resultado-e">
     <div class="cabeza"><Letra n={x.yo?.nivel ?? null} t={54} duda={x.v.dudas.length > 0} /><div><h2>Así te quedarías</h2><p class="suave">{actual ? <>Frente a tu {actual.nombre}{mia?.nivel && `, que es ${mia.nivel === 'BIS' ? 'el BIS' : `una ${mia.nivel}`}`}</> : 'Ahora no llevas nada aquí'}</p></div></div>
-    <div class="dos-cifras"><div><b class={x.ev.dano == null ? 'suave' : x.ev.dano < 0 ? 'mal' : x.ev.dano ? 'bien' : 'suave'}>{x.ev.dano == null ? '?' : conSigno(x.ev.dano)}</b><span class="peq suave">Daño{dps ? `, ${es(dps.despues, 0)}` : x.ev.dano == null ? ', sin calcular' : ''}</span></div><div><b class={x.ev.aguante < 0 ? 'mal' : x.ev.aguante ? 'bien' : 'suave'}>{conSigno(x.ev.aguante)}</b><span class="peq suave">Aguante elemental</span></div></div>
-    <div>{x.ds.filter(d => d !== dps).map(d => <div class="dif" key={d.que}><Icono n={d.icono} t={18} c={`c-${d.icono}`} /><span>{d.que}</span><span><Delta d={d} /> <span class="peq">{es(d.despues, 2)}{d.u === '%' ? ' %' : d.u}</span></span></div>)}{!x.ds.length && <p class="suave">No cambia ninguna cifra.</p>}</div>
-    {x.v.dudas.length > 0 && <Aviso>No sé calcular esto, así que la letra no lo cuenta: {x.v.dudas.join(' · ')}</Aviso>}
-    {falta.length || (o.req.lvl ?? 0) > p.nivel ? <Aviso mal>{(o.req.lvl ?? 0) > p.nivel ? `Pide nivel ${o.req.lvl}. ` : ''}{falta.length > 0 && `Te faltaría ${falta.join(' y ')}.`}</Aviso> : <p class="suave aparte"><Icono n="nivel" t={17} c="guia" /> Cumples los requisitos{o.req.lvl ? `: pide nivel ${o.req.lvl}` : ''} y ninguna otra pieza se queda sin atributos.</p>}
+    <Efecto p={p} x={x} o={o} />
     <div class="botones"><button class="fuerte" disabled={igual} onClick={() => poner(o)}>{igual ? 'Ya la llevas' : 'Ya me la he puesto'}</button>{!o.id && <button onClick={guardar}>Guardarla para comparar</button>}
       <button onClick={() => { void navigator.clipboard.writeText(o.base ?? o.nombre); window.vigia.abrirEnlace('https://www.pathofexile.com/trade2'); }} data-info="Mercado oficial|Copia el nombre de la base y abre el mercado en tu navegador.">Buscar una así en el mercado</button></div>
     <p class="peq suave">Siempre puedes deshacerlo.</p></section>;

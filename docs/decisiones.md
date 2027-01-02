@@ -42,6 +42,13 @@ En Linux la misma prueba pasa en Ubuntu 24.04 y falla en la imagen Ubuntu 26.04 
 - En frascos y viales solo se compara la base con la de la guía.
 - Los cortes son una regla de la app. Están en `src/nucleo/tiers.ts`.
 
+## Mi alijo (0.8)
+
+- Las piezas que se recomiendan a la vez se miden puestas juntas. Sumar cada una por su lado falla, porque el daño se multiplica y las resistencias tienen tope.
+- Un conjunto nunca baja el daño ni el aguante, ni deja otra pieza sin atributos. Lo que no es el objetivo cuenta una décima parte.
+- La búsqueda prueba cada hueco y todas las parejas de anillos, se queda con el mejor cambio y repite. No recorre todas las mezclas.
+- Lo escrito a mano para comparar no cuenta como guardado.
+
 ## Editor, daño y tema (0.7)
 
 - Lo que suma una propiedad es la diferencia entre la pieza entera y la misma pieza sin esa línea, medida como en los tiers.

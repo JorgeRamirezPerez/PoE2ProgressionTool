@@ -130,6 +130,12 @@ export function guardarObjeto(p: Personaje, o: Objeto): { p: Personaje; id: stri
   return { p: { ...p, objetos: { ...p.objetos, [id]: { ...o, id } } }, id, repetido: false };
 }
 
+/** Piezas escritas a mano para compararlas: no se tienen, así que nunca cuentan como guardadas. */
+export const INVENTADA = 'Hecha a mano, para comparar';
+export const inventada = (o: Objeto): boolean => o.donde === INVENTADA;
+/** La pestaña o el sitio donde está un objeto. Vacío si no consta. */
+export const sitioDe = (o: Objeto): string => inventada(o) ? 'Para comparar' : /pestaña ([^(·]+)/.exec(o.donde ?? '')?.[1]?.trim() ?? /^Alijo · ([^·(]+)/.exec(o.donde ?? '')?.[1]?.trim() ?? (/^Inventario/.test(o.donde ?? '') ? 'Inventario' : '');
+
 /** Quita un objeto que ya no tienes. Si hace falta para el cálculo de tu panel o de una medición, se conserva. */
 export function quitarObjeto(p: Personaje, id: string): Personaje {
   const enUso = [p.equipo, p.equipoPanel, p.original.equipo, ...p.mediciones.map(m => m.equipo ?? {})].some(e => Object.values(e).includes(id));

@@ -60,11 +60,11 @@ try {
   await w.locator('.fallo').waitFor(); await foto(w, '4-probar');
   await w.getByRole('button', { name: 'Ya me lo he puesto' }).click(); await w.getByText('Ya lo llevas puesto').waitFor();
   // Modo alijo: cada lectura se guarda sin salir de la lista, y un objeto repetido no se duplica.
-  await w.getByRole('button', { name: 'Mi alijo', exact: true }).click(); const habia = await w.locator('.lista-alijo > div').count();
-  await w.getByRole('button', { name: 'Empezar a leer' }).click(); await w.getByLabel('Pestaña').fill('Joyas');
+  await w.getByRole('button', { name: 'Mi alijo', exact: true }).click(); const habia = await w.locator('.cosa').count();
+  await w.getByRole('button', { name: 'Leer más objetos' }).click(); await w.getByLabel('Pestaña').fill('Joyas');
   await app.evaluate(({ clipboard }, t) => clipboard.writeText(t), TEXTOS.otroAmuleto.replace('Colgante de prueba', 'Colgante del alijo').replace('+8 a la destreza', '+90 a la vida máxima'));
   for (let i = 0; i < 2; i++) { await w.getByRole('button', { name: 'Guardar lo último copiado' }).click(); await w.getByText(i ? /ya estaba guardado/ : /^Guardado: Colgante del alijo/).waitFor(); }
-  assert.equal(await w.locator('.lista-alijo > div').count(), habia + 1); await w.getByText('Alijo, pestaña Joyas').first().waitFor(); await foto(w, '4b-alijo');
+  assert.equal(await w.locator('.cosa').count(), habia + 1); await w.getByRole('button', { name: /Colgante del alijo/ }).first().click(); await w.getByText('Está en la pestaña Joyas').waitFor(); await foto(w, '4b-alijo');
   await w.getByRole('button', { name: 'Terminar' }).click();
   await w.getByRole('button', { name: 'Mis números' }).click(); await foto(w, '5-numeros');
   await w.getByRole('button', { name: 'Ajustes' }).click(); await foto(w, '6-ajustes');

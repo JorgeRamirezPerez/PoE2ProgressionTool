@@ -1,6 +1,6 @@
 // Mi personaje: cómo está cada pieza, los tiers de cada hueco y la comparación completa.
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
-import { calcular, conPieza, guardarObjeto, NOMBRE_RANURA, type Ranura } from '../nucleo/personaje.ts';
+import { calcular, inventada, NOMBRE_RANURA, type Ranura } from '../nucleo/personaje.ts';
 import { ESTADISTICAS, redondear } from '../nucleo/modificadores.ts';
 import type { Objeto } from '../nucleo/objetos.ts';
 import { compararEquipo, type FilaPieza } from '../nucleo/comparar.ts';
@@ -11,7 +11,7 @@ import { evaluar, tabla, type FilaTabla } from '../nucleo/recomendar.ts';
 import { bisEnNivel, NIVELES, pasos, tiers, type Calificada, type Nivel, type Paso, type TierHueco } from '../nucleo/tiers.ts';
 import { analizar, estimar, habilidadPrincipal } from '../nucleo/dano.ts';
 import type { Contexto } from './comunes.tsx';
-import { Detalle, diferencias, FACIL, TIPO, Delta, type Opcion } from './pieza.tsx';
+import { Detalle, diferencias, FACIL, TIPO, Delta, type Opcion, ponerPieza } from './pieza.tsx';
 import { Editor } from './editor.tsx';
 import { LineaMotivo, Regla, Tabla } from './niveles.tsx';
 import { ARBOL, cuando, DATOS, HABILIDADES } from './datos.ts';
@@ -46,7 +46,7 @@ export function MiPersonaje({ ctx }: { ctx: Contexto }) {
   antes.vista = vista; antes.sel = elegida;
   const abrir = (r: Ranura) => { setElegida(r); setDos(r === 'w3' || r === 'w4'); setOpcion(null); setEditar(null); };
   const ver = (id: string) => { setVista('sencilla'); setOpcion(id); setTimeout(() => lista.current?.scrollIntoView({ block: 'start' }), 0); };
-  const poner = (x: Objeto) => { ctx.personaje(q => { const ya = x.id && q.objetos[x.id], g = guardarObjeto(q, x), id = ya ? x.id : g.id; return { ...(ya ? q : g.p), equipo: conPieza(q.equipo, sel, id) }; }, `${x.nombre} en: ${NOMBRE_RANURA[sel].toLowerCase()}.`); setEditar(null); setOpcion(null); };
+  const poner = (x: Objeto) => { ponerPieza(ctx, sel, x); setEditar(null); setOpcion(null); };
   if (editar) return <Editor ctx={ctx} r={sel} de={editar === 'actual' ? p.objetos[p.equipo[sel] ?? ''] ?? null : editar} poner={poner} cerrar={() => setEditar(null)} />;
   return <>
     <header class="quien"><h1>{p.nombre}</h1><span class="suave">{p.ascendencia || p.clase}, nivel {p.nivel}{p.acto ? `, acto ${p.acto}` : ''}</span><span class="hueco" />
@@ -145,7 +145,7 @@ function Resumen({ ctx, r, x, n = 2, sueltas = 0 }: { ctx: Contexto; r: Ranura; 
   return <span class="cambia">{v.e.dano ? <span><b class={v.e.dano > 0 ? 'bien' : 'mal'}>{signo(v.e.dano)} %</b> daño</span> : null}{v.e.aguante ? <span><b class={v.e.aguante > 0 ? 'bien' : 'mal'}>{signo(v.e.aguante)} %</b> aguante</span> : null}
     {otras.map(d => <span key={d.que}><Delta d={d} /> {d.que.toLowerCase()}</span>)}{v.e.dano == null && <span class="suave">? daño sin calcular</span>}{v.e.dano === 0 && !v.e.aguante && !otras.length && <span class="suave">Sin cambios que sepa calcular</span>}</span>;
 }
-const opcionDe = (x: Calificada): Opcion => ({ id: x.id, titulo: x.titulo, etiqueta: x.de === 'puesta' ? 'La tuya, la llevas puesta' : x.de === 'tuya' ? 'En tu alijo' : TIPO[x.alternativa!.tipo], objeto: x.objeto, alt: x.alternativa, x });
+const opcionDe = (x: Calificada): Opcion => ({ id: x.id, titulo: x.titulo, etiqueta: x.de === 'puesta' ? 'La tuya, la llevas puesta' : x.de === 'tuya' ? inventada(x.objeto) ? 'La escribiste tú, para comparar' : 'En tu alijo' : TIPO[x.alternativa!.tipo], objeto: x.objeto, alt: x.alternativa, x });
 function Tarjeta({ ctx, r, t, ver, cambiar, detalles, prox }: { ctx: Contexto; r: Ranura; t: TierHueco | null; ver(id: string): void; cambiar(): void; detalles(): void; prox: { nivel: number; titulo: string } | undefined }) {
   const o = ctx.p.objetos[ctx.p.equipo[r] ?? ''] ?? null, ps = useMemo(() => t ? pasos(t) : [], [t]), [ficha, setFicha] = useState(false), meta = ps.find(x => x.que === 'mientras') ?? ps.at(-1);
   const porque = useMemo(() => meta && !sinPuntos(r) ? evaluar(ctx.p, ctx.etapa, r, meta.x.objeto, DATOS).motivos.filter(m => m.bueno && m.uso === 'mucho').slice(0, 2) : [], [ctx.p, ctx.etapa, r, meta]);

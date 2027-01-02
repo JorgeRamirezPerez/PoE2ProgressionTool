@@ -2,10 +2,10 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { aguante, evaluar, tabla, type Datos } from '../src/nucleo/recomendar.ts';
-import { bisDe, cambiosBis, CORTES, letraDe, medirEn, mejorHueco, pasos, tierDe, tiers } from '../src/nucleo/tiers.ts';
+import { bisDe, cambiosBis, CORTES, juntos, letraDe, medirEn, mejorGuardado, mejorHueco, pasos, tierDe, tiers } from '../src/nucleo/tiers.ts';
 import { leerPrecios, leerRecomendados } from '../src/nucleo/alternativas.ts';
 import { abrirEstado, estadoInicial } from '../src/nucleo/estado.ts';
-import { calcular, guardarObjeto, medir, quitarObjeto } from '../src/nucleo/personaje.ts';
+import { calcular, guardarObjeto, INVENTADA, medir, quitarObjeto, sitioDe } from '../src/nucleo/personaje.ts';
 import { dudasDe } from '../src/nucleo/dano.ts';
 import { leerObjeto } from '../src/nucleo/objetos.ts';
 import { leerBuild } from '../src/nucleo/build.ts';
@@ -112,6 +112,19 @@ test('lo que aporta una propiedad es la pieza con ella menos la pieza sin ella',
   const m = medirEn(p(), etapa, 'ring1', D), sin = leerObjeto(TEXTOS.mejorAnillo!.replace(/\+70\(60-79\) a la vida máxima/, '+5 a la precisión')), con = leerObjeto(TEXTOS.mejorAnillo!);
   assert.ok(m(con).partes.aguante > m(sin).partes.aguante); assert.equal(m(con).partes.dano, m(sin).partes.dano);
 });
+test('varias piezas juntas se miden a la vez, no sumadas', () => {
+  const q = p(), a = q.objetos.mejorAnillo!, b = q.objetos.otroAnillo!, dos = juntos(q, [['ring1', a], ['ring2', b]], D), equipo = { ...q.equipo, ring1: a.id, ring2: b.id };
+  assert.deepEqual(dos.equipo, equipo); assert.equal(dos.aguante, Math.round(1000 * (aguante(calcular(q, equipo)) / aguante(calcular(q)) - 1)) / 10);
+});
+test('lo mejor guardado no empeora el daño ni el aguante, ni rompe requisitos', () => {
+  const m = mejorGuardado(p(), D); assert.ok(m.aguantar); for (const c of [m.aguantar, m.pegar]) if (c) { assert.ok(c.dano! >= 0 && c.aguante >= 0 && !c.rompe.length); assert.equal(new Set(c.piezas.map(x => x.objeto.id)).size, c.piezas.length); }
+});
+test('una pieza escrita para comparar no cuenta como guardada', () => {
+  const q = p(); for (const k of ['mejorAnillo', 'otroAnillo']) q.objetos[k] = { ...q.objetos[k]!, donde: INVENTADA };
+  const t = tierDe(q, etapa, 'ring1', D); assert.ok(t.opciones.some(x => x.id === 'mejorAnillo')); assert.ok(!pasos(t).some(x => x.x.objeto.donde === INVENTADA)); assert.notEqual(t.bis!.objeto.donde, INVENTADA);
+  const m = mejorGuardado(q, D); for (const c of [m.aguantar, m.pegar]) assert.ok(!c?.piezas.some(x => x.objeto.donde === INVENTADA));
+});
+test('la pestaña sale de donde se leyó el objeto', () => assert.deepEqual(['Alijo, pestaña Joyas', 'Alijo · pestaña Único (captura 18:35:43)', 'Alijo · Equipo · 13', 'Inventario · casco', 'Alijo', INVENTADA].map(donde => sitioDe({ ...ejemplo().objetos.casco!, donde })), ['Joyas', 'Único', 'Equipo', 'Inventario', '', 'Para comparar']));
 test('el camino de un hueco va de lo que ya tienes al BIS, siempre a mejor', () => {
   for (const r of ['ring1', 'amulet', 'gloves', 'w1'] as const) {
     const t = tierDe(p(), etapa, r, D), xs = pasos(t); let de = t.mia?.pct ?? 0;

@@ -1,6 +1,6 @@
 // Tiers por hueco: cuánto vale cada pieza para esta build frente a la mejor que se puede llevar a su nivel (BIS).
 // La letra puntúa la pieza, no el cambio: la tuya, las del alijo y las del catálogo van en la misma escala.
-import { ATRIBUTO, calcular, conPieza, RANURAS, ranurasPara, requisitos, type Equipo, type Personaje, type Ranura } from './personaje.ts';
+import { ATRIBUTO, calcular, conPieza, inventada, RANURAS, ranurasPara, requisitos, type Equipo, type Personaje, type Ranura } from './personaje.ts';
 import type { Objeto } from './objetos.ts';
 import { redondear } from './modificadores.ts';
 import { dudasDe, estimarRelativo, habilidadPrincipal } from './dano.ts';
@@ -134,13 +134,13 @@ export function tierDe(p: Personaje, e: Etapa | null, r: Ranura, d: Datos, usada
   } else {
     xs.sort((a, b) => b.valor - a.valor || orden[a.de] - orden[b.de]);
     // El BIS tiene que poder ponerse ya. Otra a la que le faltan atributos se queda en S, aunque sume más.
-    const mejor = xs.find(x => !x.falta.length && x.valor > 0);
+    const mejor = xs.find(x => !x.falta.length && x.valor > 0 && !inventada(x.objeto));
     // Un arma cuyo daño no se sabe calcular no se puede puntuar: el daño es casi todo lo que da.
     if (mejor) for (const x of xs) { if (/^w/.test(r) && x.partes.dano == null) continue; x.pct = Math.min(100, Math.round(Math.max(0, 100 * x.valor / mejor.valor))); x.nivel = x === mejor ? 'BIS' : letraDe(x.pct); }
   }
   const mia = xs.find(x => x.de === 'puesta') ?? null, bis = xs.find(x => x.nivel === 'BIS') ?? null, suma = (x: Calificada) => sinPuntos(r) ? x.pct ?? 0 : x.valor, facil = (x: Calificada) => x.alternativa?.facilidad ?? 0;
   // «Mientras tanto»: sube al menos un 5 % del BIS y es más fácil de conseguir que él.
-  const mejoran = xs.filter(x => !usadas.includes(x.id) && x.de !== 'puesta' && x !== bis && !x.falta.length && !x.rompe.length && x.pct != null && x.pct >= (mia?.pct ?? 0) + 5 && suma(x) > (mia ? suma(mia) : 0) && facil(x) <= (bis ? facil(bis) : 3));
+  const mejoran = xs.filter(x => !inventada(x.objeto) && !usadas.includes(x.id) && x.de !== 'puesta' && x !== bis && !x.falta.length && !x.rompe.length && x.pct != null && x.pct >= (mia?.pct ?? 0) + 5 && suma(x) > (mia ? suma(mia) : 0) && facil(x) <= (bis ? facil(bis) : 3));
   const mientras = mejoran.sort((a, b) => Number(a.dudas.length > 0) - Number(b.dudas.length > 0) || facil(a) - facil(b) || suma(b) - suma(a))[0] ?? null;
   return { ranura: r, bis, mia, opciones: xs, mientras, futuro: ref.futuro };
 }
@@ -151,7 +151,7 @@ export interface Paso { que: 'alijo' | 'mientras' | 'bis'; x: Calificada }
 export function pasos(t: TierHueco): Paso[] {
   const sirve = (x: Calificada) => x !== t.bis && !x.falta.length && !x.rompe.length && x.pct != null, out: Paso[] = [], f = (x: Calificada) => x.alternativa!.facilidad;
   let de = t.mia?.pct ?? 0;
-  const tuya = t.opciones.filter(x => x.de === 'tuya' && sirve(x) && x.pct! >= de + 5).sort((a, b) => b.pct! - a.pct!)[0];
+  const tuya = t.opciones.filter(x => x.de === 'tuya' && !inventada(x.objeto) && sirve(x) && x.pct! >= de + 5).sort((a, b) => b.pct! - a.pct!)[0];
   if (tuya) { out.push({ que: 'alijo', x: tuya }); de = tuya.pct!; }
   // A igual dificultad, la mejor. Una difícil no vale como paso: para eso está el BIS.
   const otra = t.opciones.filter(x => x.de === 'catalogo' && sirve(x) && x.pct! >= de + 5 && f(x) < 3).sort((a, b) => Number(a.dudas.length > 0) - Number(b.dudas.length > 0) || f(a) - f(b) || b.pct! - a.pct!)[0];
@@ -179,6 +179,41 @@ function enTier(p: Personaje, e: Etapa | null, r: Ranura, d: Datos): TierHueco {
   if (a && a.p === p && a.e === e && a.d === d) return a.t;
   const t = tierDe(p, e, r, d); hechos.set(r, { p, e, d, t });
   return t;
+}
+
+// ---------- Varias piezas a la vez ----------
+export interface Conjunto { piezas: { ranura: Ranura; objeto: Objeto }[]; equipo: Equipo; /** null: alguna pieza lleva algo que no se sabe calcular. */ dano: number | null; aguante: number; rompe: string[] }
+/** Lo que cambia al ponerse varias piezas juntas. No es la suma de cada una: se multiplican entre sí y las resistencias tienen tope. */
+export function juntos(p: Personaje, piezas: [Ranura, Objeto][], d: Datos): Conjunto {
+  const op = { set: 1 as const, situaciones: ['vida' as const] }, h = habilidadPrincipal(p), equipo = piezas.reduce((q, [r, o]) => conPieza(q, r, o.id), p.equipo);
+  const dudas = piezas.some(([r, o]) => [o, p.objetos[p.equipo[r] ?? '']].some(x => x && dudasDe(x).length));
+  const a = h && !dudas ? estimarRelativo(p, p.equipo, h, d.arbol, d.habilidades, op) : null, b = a ? estimarRelativo(p, equipo, h!, d.arbol, d.habilidades, op) : null;
+  const ya = new Set(requisitos(p).filter(y => y.grave).map(y => `${y.objeto.id}/${y.atributo}`)), rompe = requisitos(p, equipo).filter(y => y.grave && !ya.has(`${y.objeto.id}/${y.atributo}`)).map(y => `${Math.ceil(y.pide - y.tienes)} de ${ATRIBUTO[y.atributo]} para ${y.objeto.nombre}`);
+  return { piezas: piezas.map(([ranura, objeto]) => ({ ranura, objeto })), equipo, dano: a && b != null ? redondear(100 * (b / a - 1)) : null, aguante: redondear(100 * (aguante(calcular(p, equipo)) / aguante(calcular(p)) - 1)), rompe };
+}
+/**
+ * Lo mejor que ya tienes guardado, para aguantar más y para pegar más, sin perder de lo otro ni dejar piezas sin atributos.
+ * Prueba cada hueco y todas las parejas de anillos, se queda con el mejor cambio y repite mientras gane al menos un 1 %.
+ */
+export function mejorGuardado(p: Personaje, d: Datos): { aguantar: Conjunto | null; pegar: Conjunto | null } {
+  const puesto = new Set(RANURAS.map(r => p.equipo[r])), libres = Object.values(p.objetos).filter(o => !puesto.has(o.id) && !inventada(o) && !otraArma(p, o) && (o.req.lvl ?? 0) <= p.nivel && ranurasPara(o.clase).some(r => !sinPuntos(r)));
+  const anillos = libres.filter(o => o.clase === 'ring'), cambios: [Ranura, Objeto][][] = [...libres.flatMap(o => ranurasPara(o.clase).map((r): [Ranura, Objeto][] => [[r, o]])), ...anillos.flatMap((a, i) => anillos.slice(i + 1).map((b): [Ranura, Objeto][] => [['ring1', a], ['ring2', b]]))];
+  const hechos = new Map<string, Conjunto>(), medir = (xs: [Ranura, Objeto][]) => { const k = xs.map(([r, o]) => `${r}/${o.id}`).sort().join(), y = hechos.get(k) ?? juntos(p, xs, d); hechos.set(k, y); return y; };
+  const buscar = (puntos: (c: Conjunto) => number): Conjunto | null => {
+    let mejor: Conjunto | null = null, xs: [Ranura, Objeto][] = [];
+    for (let i = 0; i < 6; i++) {
+      let gana: [Ranura, Objeto][] | null = null, n = (mejor ? puntos(mejor) : 0) + 1;
+      for (const c of cambios) {
+        const ids = new Set(c.map(([, o]) => o.id)), rs = new Set(c.map(([r]) => r)), todo = [...xs.filter(([r, o]) => !rs.has(r) && !ids.has(o.id)), ...c], y = medir(todo);
+        if (y.dano != null && y.dano >= 0 && y.aguante >= 0 && !y.rompe.length && puntos(y) >= n) { n = puntos(y); gana = todo; }
+      }
+      if (!gana) break;
+      xs = gana; mejor = medir(xs);
+    }
+    return mejor;
+  };
+  // Lo otro cuenta una décima parte: compensa ceder un 1 % de daño si trae más de un 10 % de aguante, y al revés.
+  return { aguantar: buscar(c => c.aguante + c.dano! / 10), pegar: buscar(c => c.dano! + c.aguante / 10) };
 }
 
 // ---------- Aviso de BIS nuevo ----------

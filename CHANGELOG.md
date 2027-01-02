@@ -4,7 +4,19 @@ Formato de [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y [versio
 
 ## [Sin publicar]
 
-- Alijo con el diseño nuevo, nombre y temas, en curso.
+- Nombre y temas, en curso.
+
+## 0.8.0 - 2027-01-02
+
+### Añadido
+
+- Diseño nuevo de «Mi alijo»: objetos por tipo, de mejor a peor, con filtros por pestaña y el elegido al lado.
+- Lo mejor que ya tienes guardado, para aguantar y para pegar más, con las piezas medidas juntas.
+- Abrir un objeto del alijo en el editor.
+
+### Corregido
+
+- Una pieza escrita a mano para comparar ya no sale como si la tuvieras.
 
 ## 0.7.0 - 2027-01-02
 

@@ -1,6 +1,6 @@
 // Una ranura abierta: lo que llevas, opciones para cambiarlo con lo que ganas y pierdes, y el editor de la pieza.
 import { useMemo, useState } from 'preact/hooks';
-import { cambios, conPieza, ranurasPara, requisitos, ATRIBUTO, type Equipo, type Personaje, type Ranura } from '../nucleo/personaje.ts';
+import { cambios, conPieza, guardarObjeto, inventada, NOMBRE_RANURA, ranurasPara, requisitos, ATRIBUTO, type Equipo, type Personaje, type Ranura } from '../nucleo/personaje.ts';
 import { ESTADISTICAS, redondear } from '../nucleo/modificadores.ts';
 import type { Objeto } from '../nucleo/objetos.ts';
 import type { Alternativa } from '../nucleo/alternativas.ts';
@@ -38,6 +38,13 @@ export function Diferencias({ p, r, o }: { p: Personaje; r: Ranura; o: Objeto })
     {rotos.map(x => <Aviso mal key={x.objeto.id + x.atributo}>{x.objeto.nombre} pide {x.pide} de {ATRIBUTO[x.atributo]} y tendrías {x.tienes}.</Aviso>)}</div>;
 }
 
+/** Te pones una pieza. Si aún no estaba guardada, se guarda. */
+export function ponerPieza(ctx: Contexto, r: Ranura, x: Objeto): void {
+  ctx.personaje(q => {
+    const ya = x.id && q.objetos[x.id], g = ya ? { p: q, id: x.id } : guardarObjeto(q, x), o = g.p.objetos[g.id]!, { donde: _, ...real } = o;
+    return { ...g.p, objetos: inventada(o) ? { ...g.p.objetos, [g.id]: real as Objeto } : g.p.objetos, equipo: conPieza(q.equipo, r, g.id) };
+  }, `${x.nombre} en: ${NOMBRE_RANURA[r].toLowerCase()}.`);
+}
 export const TIPO: Record<Alternativa['tipo'], string> = { guia: 'La que pide la build', rara: 'Objeto raro', unica: 'Objeto único', basica: 'Base' };
 export const FACIL = { 1: ['Fácil', 'bien'], 2: ['Media', 'medio'], 3: ['Difícil', 'mal'] } as const;
 export interface Opcion { id: string; titulo: string; etiqueta: string; objeto: Objeto; alt: Alternativa | null; x: Calificada | null }
