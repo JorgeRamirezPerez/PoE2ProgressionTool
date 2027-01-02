@@ -10,6 +10,8 @@ import { MiBuild, SelectorEtapa } from './mibuild.tsx';
 import { Probar } from './probar.tsx';
 import { Numeros } from './numeros.tsx';
 import { Alijo } from './alijo.tsx';
+import { alLlegarImagen, arteDeGema, arteDeObjeto, imagenDe, olvidarImagenes } from './arte.ts';
+import { Buscador } from './buscador.tsx';
 import { Ajustes } from './ajustes.tsx';
 import { MiPersonaje } from './personaje.tsx';
 import { Dano } from './dano.tsx';
@@ -19,8 +21,8 @@ import { bisDe, cambiosBis } from '../nucleo/tiers.ts';
 import { buscarBase } from '../nucleo/catalogo.ts';
 import { Globo, type Imagen } from './visual.tsx';
 
-const PANTALLAS: [Pantalla, string, string, string?][] = [['personaje', 'Mi personaje', 'Lo que llevas puesto y tus estadísticas.'], ['dano', 'Mi daño', 'De dónde sale tu daño y cuánto aporta cada cosa.'], ['mejoras', 'Qué mejorar', 'Qué cambiar primero, por qué y cuánto ganas.'], ['gemas', 'Gemas y habilidades', 'Tus habilidades y soportes frente a los de la guía.', 'Gemas'], ['arbol', 'Árbol', 'Qué pasivas tienes y cuál va después.'],
-  ['probar', 'Probar un objeto', 'Copia un objeto del juego y mira si te mejora.', 'Probar'], ['alijo', 'Mi alijo', 'Lee tu alijo objeto a objeto y mira cuáles te sirven.', 'Alijo'], ['numeros', 'Mis números', 'Qué significa cada cifra de tu panel.', 'Números'], ['ajustes', 'Ajustes', 'Teclas, panel sobre el juego y tus datos.']];
+const PANTALLAS: [Pantalla, string, string, string?][] = [['personaje', 'Mi personaje', 'Lo que llevas puesto y tus estadísticas.', 'Personaje'], ['dano', 'Mi daño', 'De dónde sale tu daño y cuánto aporta cada cosa.', 'Daño'], ['mejoras', 'Qué mejorar', 'Qué cambiar primero, por qué y cuánto ganas.', 'Mejorar'], ['gemas', 'Gemas y habilidades', 'Tus habilidades y soportes frente a los de la guía.', 'Gemas'], ['arbol', 'Árbol', 'Qué pasivas tienes y cuál va después.'],
+  ['probar', 'Probar un objeto', 'Copia un objeto del juego y mira si te mejora.', 'Probar'], ['alijo', 'Mi alijo', 'Lee tu alijo objeto a objeto y mira cuáles te sirven.', 'Alijo'], ['buscar', 'Buscador de objetos', 'Busca cualquier objeto del juego y míralo en el mercado.', 'Buscar'], ['numeros', 'Mis números', 'Qué significa cada cifra de tu panel.', 'Números'], ['ajustes', 'Ajustes', 'Teclas, panel sobre el juego y tus datos.']];
 
 /** Las demás ponen su propia cabecera. */
 const TITULADAS: Pantalla[] = ['mejoras', 'gemas', 'arbol', 'probar', 'numeros', 'ajustes'];
@@ -28,7 +30,7 @@ const TITULADAS: Pantalla[] = ['mejoras', 'gemas', 'arbol', 'probar', 'numeros',
 function App() {
   const [estado, setEstado] = useState<Estado | null>(null);
   const [pantalla, setPantalla] = useState<Pantalla>('personaje');
-  const [imagenes, setImagenes] = useState<Record<string, string>>({}), [mejora, setMejora] = useState<string | null>(null);
+  const [imagenes, setImagenes] = useState<Record<string, string>>({}), [mejora, setMejora] = useState<string | null>(null), [llegadas, setLlegadas] = useState(0);
   const [prueba, setPrueba] = useState<Prueba | null>(null);
   const [aviso, setAviso] = useState<string[]>([]);
   const [teclas, setTeclas] = useState<string[]>([]);
@@ -44,6 +46,7 @@ function App() {
 
   useEffect(() => {
     window.vigia.alCambiarDatos(ponerDatos);
+    alLlegarImagen(() => setLlegadas(n => n + 1));
     void window.vigia.arrancar().then(a => {
       const e = a.estado ? abrirEstado(a.estado) : estadoInicial();
       ponerDatos(a.datos);
@@ -68,6 +71,14 @@ function App() {
     const r = setTimeout(() => { guardado.current = s; void window.vigia.guardar(estado).then(x => { setTeclas(x.teclasFallidas); if (x.error) setAviso([x.error]); }); }, 200);
     return () => clearTimeout(r);
   }, [estado]);
+  // El proceso principal tiene que haber guardado antes el ajuste nuevo.
+  const conImagenes = estado?.ajustes.imagenes, antesImagenes = useRef(conImagenes);
+  useEffect(() => {
+    const cambia = antesImagenes.current !== undefined && antesImagenes.current !== conImagenes; antesImagenes.current = conImagenes;
+    if (!cambia) return;
+    const r = setTimeout(() => { olvidarImagenes(); setLlegadas(n => n + 1); }, 800);
+    return () => clearTimeout(r);
+  }, [conImagenes]);
   // El BIS solo se vuelve a mirar si cambian tu nivel, la etapa de la guía o los datos.
   const etapa = estado && etapaActual(estado), nivel = estado?.personaje?.nivel;
   useEffect(() => {
@@ -113,14 +124,16 @@ function App() {
   }
   const img = useCallback<Imagen>(o => {
     if (!o) return null;
+    const original = imagenDe(arteDeObjeto(o));
+    if (original) return original;
     if (imagenes[o.id]) return imagenes[o.id]!;
     // Dos piezas no únicas con la misma base se dibujan igual en el juego.
     if (o.rareza === 'unique' || !o.base) return null;
     const id = (b: string | null) => b && (buscarBase(CATALOGO, b)?.id ?? b), suya = id(o.base);
     const igual = Object.values(actual.current?.personaje?.objetos ?? {}).find(x => imagenes[x.id] && id(x.base) === suya && x.rareza !== 'unique' && imagenes[x.id]);
     return igual ? imagenes[igual.id]! : null;
-  }, [imagenes]);
-  const gema = useCallback((n: string) => imagenes[`gema-${n.toLowerCase().replace(/[^a-z]+/g, '-')}`] ?? null, [imagenes]);
+  }, [imagenes, llegadas]);
+  const gema = useCallback((n: string) => imagenes[`gema-${n.toLowerCase().replace(/[^a-z]+/g, '-')}`] ?? imagenDe(arteDeGema(n)), [imagenes, llegadas]);
   const cuerpo = useRef<HTMLElement>(null);
   useEffect(() => { cuerpo.current?.scrollTo(0, 0); }, [pantalla]);
   const ctx = useMemo<Contexto | null>(() => estado?.personaje ? {
@@ -155,7 +168,7 @@ function App() {
           {estado.avisosBis.length > 0 && <Aviso><div class="fila"><div class="hueco"><b>Ha cambiado el BIS de tu nivel</b>{estado.avisosBis.map(c => <p key={c.ranura}>{NOMBRE_RANURA[c.ranura]}: {c.soloGrados ? `${c.ahora}, que ya puede salir mejor.` : `antes ${c.antes}; ahora ${c.ahora}.`}</p>)}</div><button onClick={() => cambiar(e => ({ ...e, avisosBis: [] }))}>Entendido</button></div></Aviso>}
           {teclas.length > 0 && <Aviso mal>Otro programa ya usa estas teclas: {teclas.join(', ')}. <button class="enlace" onClick={() => setPantalla('ajustes')}>Elegir otras</button></Aviso>}
           {alijo.activo && pantalla !== 'alijo' && <Aviso>Modo alijo activo: lo que copies se guarda en la lista. <button class="enlace" onClick={() => setPantalla('alijo')}>Ver mi alijo</button></Aviso>}
-          {pantalla === 'personaje' ? <MiPersonaje ctx={ctx} /> : pantalla === 'dano' ? <Dano ctx={ctx} /> : pantalla === 'probar' ? <Probar ctx={ctx} abrir={abrirObjeto} /> : pantalla === 'alijo' ? <Alijo ctx={ctx} leer={guardarEnAlijo} /> : pantalla === 'numeros' ? <Numeros ctx={ctx} /> : pantalla === 'ajustes' ? <Ajustes ctx={ctx} version={version} datos={datos} /> : <MiBuild ctx={ctx} sub={pantalla} importar={importar} />}
+          {pantalla === 'personaje' ? <MiPersonaje ctx={ctx} /> : pantalla === 'dano' ? <Dano ctx={ctx} /> : pantalla === 'probar' ? <Probar ctx={ctx} abrir={abrirObjeto} /> : pantalla === 'alijo' ? <Alijo ctx={ctx} leer={guardarEnAlijo} /> : pantalla === 'buscar' ? <Buscador ctx={ctx} /> : pantalla === 'numeros' ? <Numeros ctx={ctx} /> : pantalla === 'ajustes' ? <Ajustes ctx={ctx} version={version} datos={datos} /> : <MiBuild ctx={ctx} sub={pantalla} importar={importar} />}
           {pantalla === 'ajustes' && <Legal />}
         </div></main>
       </div>}

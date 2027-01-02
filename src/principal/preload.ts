@@ -6,6 +6,7 @@ const puente: Puente = {
   abrirArchivos: () => ipcRenderer.invoke('abrir'),
   exportar: (nombre, texto) => ipcRenderer.invoke('exportar', nombre, texto),
   leerPortapapeles: () => ipcRenderer.invoke('portapapeles'),
+  imagen: arte => ipcRenderer.invoke('imagen', arte),
   abrirEnlace: url => ipcRenderer.send('enlace', url),
   panel: v => ipcRenderer.send('ver-panel', v),
   alCambiarDatos: f => { ipcRenderer.on('datos', (_e, d: DatosDelDia) => f(d)); },

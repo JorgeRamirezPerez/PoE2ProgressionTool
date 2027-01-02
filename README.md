@@ -42,7 +42,9 @@ perfil/
 
 - Lee el portapapeles una sola vez por cada pulsación tuya. No lo vigila.
 - No envía teclas al juego, no lee su memoria ni toca sus archivos.
-- Al abrirse baja dos archivos públicos de la rama `datos` de este repositorio: precios y recomendaciones. No envía nada tuyo y se apaga en Ajustes. No hace ninguna otra conexión.
+- Al abrirse baja dos archivos públicos de la rama `datos` de este repositorio: precios y recomendaciones. No envía nada tuyo y se apaga en Ajustes.
+- Baja las imágenes originales de los objetos que enseña desde `repoe-fork.github.io`, un proyecto de la comunidad, y las guarda en tu ordenador. También se apaga en Ajustes. No hace ninguna otra conexión.
+- El buscador usa el catálogo que lleva la app. El mercado oficial se abre en tu navegador con la búsqueda hecha: la app no lo consulta ni usa tu cuenta.
 - Tus datos se guardan en `%APPDATA%\Vigia\vigia.json`, con una copia anterior al lado.
 
 ## Desarrollo

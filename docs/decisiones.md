@@ -56,6 +56,13 @@ En Linux la misma prueba pasa en Ubuntu 24.04 y falla en la imagen Ubuntu 26.04 
 - Los soportes de las gemas no se calculan. La diferencia con lo medido en el juego se enseña como tal.
 - El nombre visible sale de `src/marca.ts` y el aspecto de `src/interfaz/tema.css`. Los identificadores internos (`vigia.json`, `window.vigia`) no cambian con el nombre. Antes de cambiar `productName` hay que fijar la carpeta `userData`, o se perderían los datos guardados.
 
+## Imágenes y buscador (0.10)
+
+- El arte es de Grinding Gear Games. No va en el repositorio ni en el programa: cada ordenador baja de `repoe-fork.github.io` solo lo que enseña y lo guarda en `datos/imagenes`.
+- Solo se pide una ruta que esté en el catálogo, desde el proceso principal, sin redirecciones ni credenciales, con 500 KB como máximo, cuatro a la vez, y se comprueba que sea webp. Si falla, queda la miniatura del perfil o el dibujo de la app.
+- El mercado no tiene API pública para aplicaciones nuevas. La app escribe la búsqueda en el enlace y la abre el navegador; no lee resultados ni usa la sesión del jugador.
+- De una pieza rara se piden hasta tres propiedades; con más, basta el 60 %, porque casi nadie vende la pieza exacta.
+
 ## Precios del día (0.5.1)
 
 - GitHub baja los precios una vez al día y los deja en la rama `datos`. La app los recoge al abrirse, así no hace falta tener el ordenador encendido.

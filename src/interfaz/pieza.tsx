@@ -10,6 +10,7 @@ import type { FilaPieza } from '../nucleo/comparar.ts';
 import { LineasGuia, type Contexto } from './comunes.tsx';
 import { ARBOL, HABILIDADES } from './datos.ts';
 import { PorQue } from './niveles.tsx';
+import { abrirAlternativa } from './mercado.ts';
 import { FichaObjeto, Icono, iconoClave, iconoTexto } from './visual.tsx';
 
 const es = (n: number, d = 1) => redondear(n, d).toLocaleString('es', { useGrouping: 'always' } as Intl.NumberFormatOptions);
@@ -56,7 +57,7 @@ export function Detalle({ x, ctx, r, fila, editar, poner }: { x: Opcion; ctx: Co
     {!a && x.objeto?.donde && <p class="suave">{x.objeto.donde}</p>}
     {a && <div class="conseguir"><div><h4 class="peq suave"><Icono n="precision" t={15} /> Dónde farmearla</h4>{a.donde ? <>{a.donde.zonas.length > 0 && <ol class="zonas">{a.donde.zonas.map(z => <li key={z.nombre}><b>{z.nombre}</b><span class="suave peq">acto {z.acto} · nivel {z.nivel}</span></li>)}</ol>}<p class="peq suave">{a.donde.texto} Fuente: {a.donde.fuente}.</p></> : <p class="peq suave">No consta qué la suelta.</p>}</div>
       <div><h4 class="peq suave"><Icono n="moneda" t={15} /> Mercado</h4>{a.precio ? <><p><b>{a.precio.texto}</b></p><p class="peq suave">{a.precio.anuncios} anuncios en {a.precio.fuente}, a {a.precio.fecha.slice(0, 10).split('-').reverse().join('/')}. Puede haber cambiado.</p></> : <p class="peq suave">{a.tipo === 'unica' || (a.tipo === 'guia' && fila?.guia.unico) ? 'No tengo precio de este único.' : 'Nadie publica precios fiables de objetos raros. Búscala con estos términos.'}</p>}
-        <p class="peq">{a.buscar.join(' · ')}</p><div class="fila"><button onClick={() => { void navigator.clipboard.writeText(a.buscar[0] ?? ''); setCopiado(true); }}>{copiado ? 'Copiado' : 'Copiar nombre'}</button><button onClick={() => window.vigia.abrirEnlace('https://www.pathofexile.com/trade2')}>Abrir el mercado oficial</button></div></div></div>}
+        <p class="peq">{a.buscar.join(' · ')}</p><div class="fila"><button onClick={() => { void navigator.clipboard.writeText(a.buscar[0] ?? ''); setCopiado(true); }}>{copiado ? 'Copiado' : 'Copiar nombre'}</button><button onClick={() => abrirAlternativa(x.alt, x.objeto, ctx.p.nivel)}>Abrir el mercado oficial</button></div></div></div>}
     {a && a.avisos.length > 0 && <p class="peq suave">{a.avisos.join(' ')}</p>}
     {x.x?.de !== 'puesta' && <div class="fila">{a ? <button class="fuerte" onClick={() => editar(x.objeto!)}>Ya la tengo: anotar sus cifras</button> : <button class="fuerte" onClick={() => poner(x.objeto!)}>Ya me la he puesto</button>}</div>}
   </div>;

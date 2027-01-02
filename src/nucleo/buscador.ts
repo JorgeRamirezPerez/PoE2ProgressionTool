@@ -6,7 +6,7 @@ import type { ClaseObjeto } from './objetos.ts';
 
 // ---------- Imágenes ----------
 /** Único sitio del que salen las imágenes: la exportación de RePoE para autores de herramientas. El arte es de GGG. */
-export const IMAGENES = 'https://repoe-fork.github.io/poe2/';
+const IMAGENES = 'https://repoe-fork.github.io/poe2/';
 /** Dirección de una imagen a partir de la ruta `arte` del catálogo. Null si falta o no tiene la forma esperada. */
 export const urlImagen = (arte: string | null | undefined): string | null =>
   arte && /^Art\/[\w ./-]+$/.test(arte) && !arte.includes('..') ? IMAGENES + arte.split('/').map(encodeURIComponent).join('/') + '.webp' : null;
@@ -48,7 +48,7 @@ export function buscar(c: Catalogo, f: Filtro = {}): { total: number; hallazgos:
   const puntos = (x: Ficha) => x.titulo.some(n => n.startsWith(t)) ? 0 : x.titulo.some(n => palabras.every(p => n.includes(p))) ? 1 : 2;
   const xs = indice(c).filter(x => (!f.que || x.que === f.que) && (!f.clase || x.base.clase === f.clase) && (!f.tipo || x.base.tipo === f.tipo)
     && x.nivel >= (f.nivelMin ?? 0) && x.nivel <= (f.nivelMax ?? Infinity) && palabras.every(p => x.todo.includes(p)))
-    .map(x => ({ x, n: puntos(x) })).sort((a, b) => a.n - b.n || (t ? 0 : b.x.nivel - a.x.nivel) || a.x.nombre.localeCompare(b.x.nombre, 'es'));
+    .map(x => ({ x, n: puntos(x) })).sort((a, b) => a.n - b.n || Number(a.x.que === 'base') - Number(b.x.que === 'base') || (t ? 0 : b.x.nivel - a.x.nivel) || a.x.nombre.localeCompare(b.x.nombre, 'es'));
   return { total: xs.length, hallazgos: xs.slice(0, f.tope ?? 60).map(({ x: { titulo: _t, todo: _d, ...h } }) => h) };
 }
 /** Tipos de objeto para el desplegable, con su nombre en español. */
@@ -56,7 +56,7 @@ export const tiposDe = (c: Catalogo): { tipo: string; nombre: string; clase: Cla
   [...new Map(c.bases.map(b => [b.tipo, { tipo: b.tipo, nombre: b.tipoEs ?? b.tipo, clase: b.clase }])).values()].sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));
 
 // ---------- Mercado ----------
-export const LIGA = 'Conquerors of Wraeclast';
+const LIGA = 'Conquerors of Wraeclast';
 /** Nombres que usa el mercado para cada tipo. Son los de Path of Building, que abre las búsquedas igual. */
 const CATEGORIA: Record<string, string> = {
   Rings: 'accessory.ring', Amulets: 'accessory.amulet', Belts: 'accessory.belt', Helmets: 'armour.helmet', 'Body Armours': 'armour.chest', Gloves: 'armour.gloves', Boots: 'armour.boots',
@@ -92,9 +92,11 @@ export interface Busqueda {
   nivelMax?: number;          // nivel que pide para llevarlo
   liga?: string;
 }
+/** Cuántos afijos pedir de esos: hasta tres, todos; con más, algo más de la mitad, porque casi nadie vende la pieza exacta. */
+export const bastantes = (n: number): number => n <= 3 ? n : Math.max(3, Math.ceil(n * 0.6));
 /**
  * La búsqueda de una alternativa, para quien la va a llevar a ese nivel. Si la pieza pide más nivel, vale el suyo.
- * En las raras sirve cualquier base del mismo tipo. Hasta tres afijos se piden todos; con más, algo más de la mitad, porque casi nadie vende la pieza exacta.
+ * En las raras sirve cualquier base del mismo tipo.
  */
 export function busquedaDe(c: Catalogo, a: Alternativa, nivel: number): Busqueda | null {
   const en = a.buscar[0] ?? '', nivelMax = Math.max(nivel, a.desde ?? 0), u = a.tipo === 'unica' || a.tipo === 'guia' ? buscarUnico(c, en) : null;
@@ -102,7 +104,7 @@ export function busquedaDe(c: Catalogo, a: Alternativa, nivel: number): Busqueda
   const b = buscarBase(c, a.objeto?.base ?? en);
   if (!b) return null;
   const afijos = [...new Map(a.tiers.flatMap(t => t.mercado ?? []).map(f => [f.id, f])).values()], n = afijos.length, categoria = categoriaDe(b);
-  return n && categoria ? { categoria, afijos, bastan: n <= 3 ? n : Math.max(3, Math.ceil(n * 0.6)), nivelMax } : { base: b.en, afijos, nivelMax: Math.max(nivelMax, b.nivel) };
+  return n && categoria ? { categoria, afijos, bastan: bastantes(n), nivelMax } : { base: b.en, afijos, nivelMax: Math.max(nivelMax, b.nivel) };
 }
 /** La búsqueda en el formato del mercado. */
 export function consulta(b: Busqueda): Record<string, unknown> {

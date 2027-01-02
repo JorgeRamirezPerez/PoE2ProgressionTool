@@ -38,7 +38,7 @@ const GEMAS: [RegExp, string][] = [
   [/poison|comorbidity|affliction/i, 'dolencia'], [/magnified|concentrated/i, 'area'], [/brutality|heft|physical|dire/i, 'dano'], [/rage/i, 'furia'], [/culling|execute/i, 'ejecutar'], [/ricochet|fork/i, 'rebote'], [/wind|persistence|hourglass|ingenuity|inspiration/i, 'recarga'], [/life|soul|death|reprieve|rejuvenation/i, 'absorber'],
   [/retreat|hit and run|momentum|mobility/i, 'mover'], [/conceal|shades/i, 'manto'], [/clarity/i, 'mana'], [/tempo/i, 'lanzar'], [/maim|pin|deceleration/i, 'trampa'], [/close combat/i, 'daga'], [/longshot/i, 'precision'], [/chaos|profanity/i, 'caos'], [/durability|repulsion/i, 'escudo'],
 ];
-export const iconoGema = (n: string): string => GEMAS.find(([r]) => r.test(n))?.[1] ?? 'gema';
+const iconoGema = (n: string): string => GEMAS.find(([r]) => r.test(n))?.[1] ?? 'gema';
 
 /** Una habilidad: su icono del juego si el perfil lo trae; si no, un símbolo de la app. */
 export const Gema = ({ n, src, t }: { n: string; src: string | null; t: number }) => src ? <img class="gema-img" src={src} alt="" width={t} height={t} /> : <Icono n={iconoGema(n)} t={Math.round(t * 0.7)} />;

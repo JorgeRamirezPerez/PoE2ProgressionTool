@@ -12,6 +12,7 @@ import { leerObjeto, separarObjetos } from '../nucleo/objetos.ts';
 import { mejorHueco } from '../nucleo/tiers.ts';
 import type { Datos } from '../nucleo/recomendar.ts';
 import { actualizar, leerGuardados, usar } from './diarios.ts';
+import { almacen } from './imagenes.ts';
 import catalogo from '../datos/catalogo.json';
 import precios from '../datos/precios.json';
 import recomendados from '../datos/recomendados.json';
@@ -26,7 +27,7 @@ const delDia = (): DatosDelDia => ({ precios: DATOS.precios, recomendados: DATOS
 // Sin diccionarios, componentes ni ninguna otra descarga en segundo plano.
 for (const x of ['disable-component-update', 'disable-background-networking']) app.commandLine.appendSwitch(x);
 // Las ventanas solo abren archivos propios: Chromium no resuelve ningún nombre de internet.
-// Los datos del día los baja este proceso aparte, en diarios.ts.
+// Los datos del día y las imágenes los baja este proceso aparte, en diarios.ts e imagenes.ts.
 app.commandLine.appendSwitch('host-resolver-rules', 'MAP * ~NOTFOUND');
 app.commandLine.appendSwitch('no-proxy-server');
 app.setPath('userData', process.env.VIGIA_DATOS ?? path.join(app.getPath('appData'), CARPETA_DATOS));
@@ -201,6 +202,13 @@ atender('exportar', async (nombre, texto) => {
   const h = await open(r.filePath, 'w');
   try { await h.writeFile(String(texto)); } finally { await h.close(); }
   return r.filePath;
+});
+let artes: Set<string> | null = null, pedirImagen: ReturnType<typeof almacen> | null = null;
+atender('imagen', arte => {
+  const c = DATOS.catalogo;
+  artes ??= new Set([...c.bases.map(b => b.arte), ...c.unicos.map(u => u.arte), ...Object.values(c.gemas)].filter(x => x !== null));
+  pedirImagen ??= almacen(path.join(dirDatos(), 'imagenes'), x => artes!.has(x));
+  return estado.ajustes.imagenes ? pedirImagen(String(arte), !process.env.VIGIA_SIN_DESCARGAS) : null;
 });
 atender('portapapeles', async () => (await clipboard.readText()).slice(0, 20_000));
 ipcMain.on('enlace', (e, url) => { if (deVentana(e) && /^https:\/\//i.test(String(url))) void shell.openExternal(String(url)); });

@@ -12,6 +12,7 @@ import { evaluar, type Evaluacion } from '../nucleo/recomendar.ts';
 import { Aviso, type Contexto } from './comunes.tsx';
 import { CATALOGO, DATOS } from './datos.ts';
 import { Delta, diferencias, encaja, type Dif } from './pieza.tsx';
+import { abrirComo } from './mercado.ts';
 import { FichaObjeto, Icono, iconoTexto, Letra, Mini } from './visual.tsx';
 
 interface Linea { texto: string; tipo?: 'prefijo' | 'sufijo' }
@@ -79,7 +80,7 @@ function Resultado({ ctx, r, o, actual, medir, poner }: { ctx: Contexto; r: Ranu
     <div class="cabeza"><Letra n={x.yo?.nivel ?? null} t={54} duda={x.v.dudas.length > 0} /><div><h2>Así te quedarías</h2><p class="suave">{actual ? <>Frente a tu {actual.nombre}{mia?.nivel && `, que es ${mia.nivel === 'BIS' ? 'el BIS' : `una ${mia.nivel}`}`}</> : 'Ahora no llevas nada aquí'}</p></div></div>
     <Efecto p={p} x={x} o={o} />
     <div class="botones"><button class="fuerte" disabled={igual} onClick={() => poner(o)}>{igual ? 'Ya la llevas' : 'Ya me la he puesto'}</button>{!o.id && <button onClick={guardar}>Guardarla para comparar</button>}
-      <button onClick={() => { void navigator.clipboard.writeText(o.base ?? o.nombre); window.vigia.abrirEnlace('https://www.pathofexile.com/trade2'); }} data-info="Mercado oficial|Copia el nombre de la base y abre el mercado en tu navegador.">Buscar una así en el mercado</button></div>
+      <button onClick={() => abrirComo(o, p.nivel)} data-info="Mercado oficial|Abre tu navegador con la búsqueda hecha: el mismo tipo de pieza y la mayoría de estas propiedades, con ese grado o mejor.">Buscar una así en el mercado</button></div>
     <p class="peq suave">Siempre puedes deshacerlo.</p></section>;
 }
 

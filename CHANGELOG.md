@@ -4,7 +4,18 @@ Formato de [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y [versio
 
 ## [Sin publicar]
 
-- Iconos de los soportes, por hacer.
+## 0.10.0 - 2027-01-02
+
+### Añadido
+
+- Buscador de objetos: todos los únicos y bases del juego, por nombre, propiedad, tipo y nivel, con su ficha, su letra y lo que ganarías.
+- En una base eliges qué propiedades quieres y con qué grado, y el mercado oficial se abre con esa búsqueda.
+- Imágenes originales de objetos, habilidades y soportes, bajadas al usarlas y guardadas en tu ordenador. Se apagan en Ajustes.
+
+### Cambiado
+
+- Los botones del mercado abren la búsqueda de esa pieza, no la página vacía.
+- Nombres más cortos en el menú.
 
 ## 0.9.2 - 2027-01-02
 

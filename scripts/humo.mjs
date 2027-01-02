@@ -1,5 +1,6 @@
 // Abre la app de verdad, importa un personaje, recorre las pantallas y comprueba que se guarda.
 // Uso: npm run humo [-- carpeta-de-capturas [personaje.json carpeta-de-builds]]
+import { gunzipSync } from 'node:zlib';
 import { _electron } from 'playwright-core';
 import assert from 'node:assert/strict';
 import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises';
@@ -66,6 +67,13 @@ try {
   for (let i = 0; i < 2; i++) { await w.getByRole('button', { name: 'Guardar lo último copiado' }).click(); await w.getByText(i ? /ya estaba guardado/ : /^Guardado: Colgante del alijo/).waitFor(); }
   assert.equal(await w.locator('.cosa').count(), habia + 1); await w.getByRole('button', { name: /Colgante del alijo/ }).first().click(); await w.getByText('Está en la pestaña Joyas').waitFor(); await foto(w, '4b-alijo');
   await w.getByRole('button', { name: 'Terminar' }).click();
+  // El buscador encuentra por nombre y abre el mercado con la búsqueda dentro del enlace.
+  await app.evaluate(({ shell }) => { globalThis.abiertos = []; shell.openExternal = async u => { globalThis.abiertos.push(u); }; });
+  const mercado = async boton => { await w.getByRole('button', { name: boton }).click(); for (let i = 0; i < 30; i++) { const [u] = await app.evaluate(() => globalThis.abiertos.splice(0)); if (u) return JSON.parse(gunzipSync(Buffer.from(new URL(u).pathname.split('/').at(-1), 'base64url')).toString()); await w.waitForTimeout(100); } assert.fail('no se abrió el mercado'); };
+  await w.getByRole('button', { name: 'Buscador de objetos' }).click(); await w.getByLabel('Buscar objetos').fill("berek's respite"); await w.getByText('1 objeto', { exact: true }).waitFor();
+  assert.equal((await mercado('Verlo en el mercado oficial')).name, "Berek's Respite");
+  await w.getByRole('button', { name: 'Quitar filtros' }).click(); await w.getByLabel('Buscar objetos').fill('topaz ring'); await w.getByRole('button', { name: 'Bases', exact: true }).click(); await w.getByLabel('Añadir propiedad').selectOption({ label: '+# a la vida máxima' });
+  const pedida = await mercado('Buscar en el mercado oficial'); assert.equal(pedida.filters.type_filters.filters.category.option, 'accessory.ring'); assert.equal(pedida.stats[0].filters.length, 1); await foto(w, '4c-buscador');
   await w.getByRole('button', { name: 'Mis números' }).click(); await foto(w, '5-numeros');
   await w.getByRole('button', { name: 'Ajustes' }).click(); await foto(w, '6-ajustes');
   // Teclas globales pulsadas de verdad: en Windows con la API del sistema y en Linux con xdotool.

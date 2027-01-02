@@ -20,6 +20,8 @@ export interface Puente {
   abrirArchivos(): Promise<ArchivoAbierto[]>;
   exportar(nombre: string, texto: string): Promise<string | null>;
   leerPortapapeles(): Promise<string>;
+  /** La imagen original de una ruta `arte` del catálogo, o null si no se puede tener. */
+  imagen(arte: string): Promise<string | null>;
   abrirEnlace(url: string): void;
   panel(visible: boolean): void;
   alCambiarDatos(f: (d: DatosDelDia) => void): void;

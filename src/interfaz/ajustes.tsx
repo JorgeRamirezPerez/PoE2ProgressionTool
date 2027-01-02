@@ -31,10 +31,12 @@ export function Ajustes({ ctx, version, datos }: { ctx: Contexto; version: strin
         <label class="marca">Objetivo final <input type="number" min="0" max="90" value={a.reglas.resistenciaObjetivo} onChange={e => poner({ reglas: { ...a.reglas, resistenciaObjetivo: Number(e.currentTarget.value) || 0 } })} /> %</label>
         <button class="enlace" onClick={() => poner({ reglas: structuredClone(REGLAS) })}>Valores iniciales</button></div>
       <p class="suave peq">Fuentes: <button class="enlace" onClick={() => window.vigia.abrirEnlace(FUENTES.penalizacion)}>resistencias por acto</button> y <button class="enlace" onClick={() => window.vigia.abrirEnlace(FUENTES.espiritu)}>coste de espíritu</button>, guías de la versión 1.0 del 13 de diciembre de 2026.</p></section>
-    <section class="pila"><Titulo i="guia" sub={`Al abrirse, ${MARCA} baja dos archivos públicos de su página de GitHub. No envía nada tuyo.`}>Precios y recomendaciones</Titulo>
+    <section class="pila"><Titulo i="guia" sub={`Al abrirse, ${MARCA} baja dos archivos públicos de su página de GitHub. No envía nada tuyo.`}>Precios, recomendaciones e imágenes</Titulo>
       <label class="marca"><input type="checkbox" checked={a.datosDiarios} onChange={e => poner({ datosDiarios: e.currentTarget.checked })} /> Actualizar al abrir {MARCA}</label>
       {datos?.precios && <p class={cuando(datos.precios.fecha).viejo ? 'medio' : 'suave'}>Precios del {cuando(datos.precios.fecha).texto}{cuando(datos.precios.fecha).viejo && '. Tienen más de dos días'}.</p>}
-      {datos?.fallo && a.datosDiarios && <p class="medio">No se pudo actualizar todo. Uso lo último guardado.</p>}</section>
+      {datos?.fallo && a.datosDiarios && <p class="medio">No se pudo actualizar todo. Uso lo último guardado.</p>}
+      <label class="marca"><input type="checkbox" checked={a.imagenes} onChange={e => poner({ imagenes: e.currentTarget.checked })} /> Usar las imágenes originales de los objetos</label>
+      <p class="peq suave">Las baja de repoe-fork.github.io según las ves y las guarda en tu ordenador. Si lo apagas, verás las miniaturas de tu perfil y los dibujos de la app.</p></section>
     <section class="pila"><Titulo i="disco" sub={`Se guardan solo en este ordenador. ${MARCA} no los envía a internet.`}>Tus datos</Titulo>
       <div class="fila"><button onClick={async () => setDonde(await window.vigia.exportar(`${p.nombre}.vigia.json`, JSON.stringify(p, null, 1)))}>Guardar una copia del personaje</button>{donde && <span class="bien">Guardado en {donde}</span>}</div>
       <div class="fila"><button onClick={() => ctx.personaje(q => ({ ...q, equipo: { ...q.original.equipo }, equipoPanel: { ...q.original.equipo }, panel: { ...q.original.panel } }), 'Equipo y panel del día de la importación.')}>Volver al equipo importado</button>
