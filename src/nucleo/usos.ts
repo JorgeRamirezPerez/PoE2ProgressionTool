@@ -4,12 +4,12 @@ import type { Etapa } from './build.ts';
 import { ambos } from './catalogo.ts';
 import { habilidadPrincipal, probarEfectos, type Efecto } from './dano.ts';
 import { ESTADISTICAS, redondear, type Clave } from './modificadores.ts';
-import { ATRIBUTO, NOMBRE_RANURA, RANURAS, type Personaje } from './personaje.ts';
+import { NOMBRE_RANURA, RANURAS, type Personaje } from './personaje.ts';
 import type { DatosDano } from './recomendar.ts';
 import { traducir } from './traducir.ts';
 
 /** Las defensas y el daño propios de una pieza ayudan a lo mismo que su cifra general. */
-const IGUAL: Partial<Record<Clave, Clave>> = { les: 'es', lev: 'ev', lar: 'ar' };
+const IGUAL: Partial<Record<Clave, Clave>> = { les: 'es', lev: 'ev', lar: 'ar', hi: 'lo', whi: 'wlo' };
 /** Las estadísticas que la guía busca en sus piezas, de la que más veces a la que menos. */
 export function pideLaGuia(e: Etapa | null): Map<Clave, string[]> {
   const m = new Map<Clave, string[]>();
@@ -51,6 +51,11 @@ const TABLA: [Clave, (p: Personaje) => string[], Efecto | null][] = [
   ['acc', () => ['Sube la probabilidad de acertar. La destreza también la da.'], null],
   ['ll', () => ['Recuperas vida con parte del daño físico que haces.'], null],
   ['ms', () => ['Te mueves más rápido.'], null],
+  ['wlo', () => ['Se suma al daño base del arma, y después lo sube su propio porcentaje.'], null],
+  ['ipd', () => ['Multiplica el daño base del arma y el que lleva añadido: es lo que más cambia un arma física.'], null],
+  ['wcr', () => ['Sube la probabilidad de crítico base del arma. El resto de tus aumentos de crítico la multiplican.'], null],
+  ['was', () => ['Multiplica los ataques por segundo del arma.'], null],
+  ['def', () => ['Sube la evasión, el escudo o la armadura de esa pieza, no los de las demás.'], null],
 ];
 export function usos(p: Personaje, e: Etapa | null, d: DatosDano): Uso[] {
   const pide = pideLaGuia(e), h = habilidadPrincipal(p), claves = new Set(TABLA.map(x => x[0]));
@@ -61,12 +66,11 @@ export function usos(p: Personaje, e: Etapa | null, d: DatosDano): Uso[] {
       const vistos = new Set<string>();
       for (const r of RANURAS) { const o = p.objetos[p.equipo[r] ?? '']; if (o?.req[k] && !vistos.has(o.id)) { vistos.add(o.id); usan.push(`${o.nombre} pide ${o.req[k]}`); } }
       for (const x of p.habilidades) { const v = p.gemas[x.nombre]?.[k]; if (v) usan.push(`La gema ${x.nombre} pide ${v}`); }
-      if (!usan.length) da = [...da, `Nada de lo que llevas pide ${ATRIBUTO[k]}.`];
     }
     const pct = ef && h ? probarEfectos(p, h, d.arbol, d.habilidades, [ef]) : null;
     if (pct) da = [...da, ef!.de === 'plano' ? `Con ${h}, 10 de media suben tu daño un ${n(pct)} %.` : `Con ${h}, un 10 % más sube tu daño un ${n(pct)} %.`];
     const re = HABLA[k], vistas = new Set<string>();
-    if (re) for (const x of nodos) { const t = x.s.find(s => re.test(s) && !/^\+\d+ to (Strength|Dexterity|Intelligence|any Attribute)$/.test(s)); if (t && !vistas.has(x.n) && vistas.size < 3) { vistas.add(x.n); usan.push(`Tu pasiva ${x.n}: ${ambos(t, traducir(t))}`); } }
+    if (re) for (const x of nodos) { const t = x.s.find(s => re.test(s) && !/\b(Shades|Minions|Allies|Enemies|Companions|Totems) have\b/.test(s) && !/^\+\d+ to (Strength|Dexterity|Intelligence|any Attribute)$/.test(s)); if (t && !vistas.has(x.n) && vistas.size < 3) { vistas.add(x.n); usan.push(`Tu pasiva ${x.n}: ${ambos(t, traducir(t))}`); } }
     return { clave: k, titulo: ESTADISTICAS[k].en, da, usan, guia: pide.get(k) ?? [] };
   };
   return [...TABLA.map(([k, da, ef]) => uno(k, da(p), ef)), ...[...new Set([...pide.keys(), ...Object.keys(HABLA) as Clave[]])].filter(k => !claves.has(k)).map(k => uno(k, [], null))];

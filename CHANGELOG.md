@@ -4,6 +4,23 @@ Formato de [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y [versio
 
 ## [Sin publicar]
 
+## 0.14.0 - 2027-01-02
+
+### Añadido
+
+- Una sola tecla con el ratón encima del objeto: F6 dice si te sirve, F7 lo busca en el mercado y F5 lo guarda en el alijo de la app. Pide un permiso nuevo, porque la app envía un Ctrl+Alt+C al juego.
+- Alijo editable: añadir a mano, cambiar, mover de pestaña, apuntar ventas y repasar una pestaña para ver qué falta.
+- Deshacer y rehacer, con la lista de movimientos.
+- Runas y huecos sobre las piezas.
+- Valor aproximado y tendencia de los objetos con precio publicado.
+- «Mis números» explica qué da cada estadística, quién la usa y si la busca la guía. Las fichas marcan las propiedades que busca la build.
+
+### Cambiado
+
+- Teclas: F7 mercado, F8 lo siguiente, F9 quita todo, F10 mueve los paneles y Mayús+F7 abre el mercado. La misma tecla quita lo que enseña.
+- El mercado busca objetos parecidos, con su base y sus propiedades. Antes buscaba solo el tipo.
+- Lo que lees con F6 sale también en «Probar».
+
 ## 0.13.0 - 2027-01-02
 
 ### Añadido

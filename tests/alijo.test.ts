@@ -38,7 +38,7 @@ test('los huecos puestos a mano quedan en el texto de la pieza', () => {
 });
 const P = () => importarPersonaje(JSON.stringify(ejemplo()));
 test('lo vendido deja de contar, se puede devolver y vuelve solo si lo lees otra vez', () => {
-  const o = leerObjeto(TEXTOS.otroAmuleto), { p, id } = guardarObjeto(P(), o), v = venderObjeto(p, id, ' 2 exaltados ');
+  const o = leerObjeto(TEXTOS.otroAmuleto!), { p, id } = guardarObjeto(P(), o), v = venderObjeto(p, id, ' 2 exaltados ');
   assert.equal(guardados(v).some(x => x.id === id), false); assert.equal(v.objetos[id]!.fuera?.precio, '2 exaltados');
   const ida = importarPersonaje(JSON.stringify(v)); assert.equal(ida.objetos[id]!.fuera?.como, 'vendido');
   assert.ok(guardados(devolverObjeto(v, id)).some(x => x.id === id));

@@ -17,7 +17,7 @@ import { Detalle, diferencias, FACIL, TIPO, Delta, type Opcion, ponerPieza } fro
 import { Editor } from './editor.tsx';
 import { LineaMotivo, Regla, Tabla } from './niveles.tsx';
 import { ARBOL, cuando, DATOS, HABILIDADES } from './datos.ts';
-import { Barra, FichaObjeto, Icono, ICONO_CATEGORIA, iconoRanura, iconoTexto, Letra, Mini, Titulo } from './visual.tsx';
+import { Barra, Engarces, FichaObjeto, Icono, ICONO_CATEGORIA, iconoRanura, iconoTexto, Letra, Mini, Titulo } from './visual.tsx';
 
 const es = (n: number, d = 1) => redondear(n, d).toLocaleString('es', { useGrouping: 'always' } as Intl.NumberFormatOptions);
 const signo = (n: number, d = 1) => `${n > 0 ? '+' : n < 0 ? '−' : ''}${es(Math.abs(n), d)}`;
@@ -128,7 +128,7 @@ function Inventario({ ctx, ts, sel, dos, ponerDos, abrir }: { ctx: Contexto; ts:
       const r = real(r0), o = p.objetos[p.equipo[r] ?? ''] ?? null, src = img(o), m = letra(r);
       return <button key={r0} class={`hueco-obj r-${o?.rareza ?? 'nada'}`} aria-pressed={sel === r} aria-label={`${NOMBRE_RANURA[r]}: ${o?.nombre ?? 'vacío'}${m ? `. Tier ${m}` : ''}`} data-objeto={o?.id} data-info={o ? undefined : `${NOMBRE_RANURA[r]}|No llevas nada aquí.`}
         style={{ left: `${100 * x / ANCHO}%`, top: `${100 * y / ALTO}%`, width: `${100 * w / ANCHO}%`, height: `${100 * h / ALTO}%` }} onClick={() => abrir(r)}>
-        {src ? <img src={src} alt="" /> : <Icono n={iconoRanura(r)} t={w > 80 ? 56 : 30} />}{m && <Letra n={m} t={w < 80 ? 31 : 36} />}</button>;
+        {src ? <img src={src} alt="" /> : <Icono n={iconoRanura(r)} t={w > 80 ? 56 : 30} />}{o && <Engarces o={o} t={w < 80 ? 18 : 26} />}{m && <Letra n={m} t={w < 80 ? 31 : 36} />}</button>;
     })}
     <Orbe clase="vida" v={t.hp} extra={t.es} x={vida} /><Orbe clase="mana" v={t.m} />
   </div></section>;

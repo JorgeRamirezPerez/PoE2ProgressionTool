@@ -8,13 +8,15 @@ import { hoy, type Contexto } from './comunes.tsx';
 import { Barra, Icono, iconoClave, Titulo } from './visual.tsx';
 import { iconoEstadistica, MARCAS } from './personaje.tsx';
 
+/** Propias de cada pieza: el juego ya las cuenta en su ficha, así que no se suman aquí. */
+const LOCAL = new Set(['wlo', 'ipd', 'wcr', 'was', 'def']);
 export function Numeros({ ctx }: { ctx: Contexto }) {
   const { p, estado } = ctx, xs = useMemo(() => explicar(p, estado.ajustes.reglas), [p, estado.ajustes.reglas]);
-  const us = useMemo(() => usos(p, ctx.etapa, DATOS), [p, ctx.etapa]), uso = new Map<string, Uso>(us.map(u => [u.clave, u])), dichas = new Set(xs.map(x => x.clave)), otras = us.filter(u => !dichas.has(u.clave) && (u.da.length > 0 || u.guia.length > 1)), t = calcular(p);
+  const us = useMemo(() => usos(p, ctx.etapa, DATOS), [p, ctx.etapa]), uso = new Map<string, Uso>(us.map(u => [u.clave, u])), dichas = new Set(xs.map(x => x.clave)), otras = us.filter(u => !dichas.has(u.clave) && (LOCAL.has(u.clave) ? u.guia.length > 0 : u.da.length > 0 || u.guia.length > 1)), t = calcular(p);
   return <><section class="pila"><Titulo i="numeros" sub="Calculado con tu último panel medido y lo que llevas puesto. En naranja, lo que busca tu build.">Qué significa cada número</Titulo>
     <div class="expl">{xs.map(x => { const [s, c, t] = MARCAS[x.estado], i = iconoEstadistica(x.clave), res = 'fclx'.includes(x.clave); const u = uso.get(x.clave); return <article key={x.clave} class={u?.guia.length ? 'de-build' : ''}><div class="fila"><Icono n={i} t={30} c={`c-${i}`} /><h3 class="hueco">{x.titulo}</h3><span class={`num ${c === 'suave' ? '' : c}`} style="font-size:18px">{s && <span aria-label={t} title={t}>{s} </span>}{x.valor}</span></div>{res && <Barra v={parseFloat(x.valor.replace(',', '.'))} max={estado.ajustes.reglas.resistenciaObjetivo} marca={estado.ajustes.reglas.resistenciaPrimerPaso} c={i} />}<p>{x.lectura}</p>{!(u && 'sdi'.includes(x.clave)) && <p class="suave peq">{x.quees}</p>}{u && <Para u={u} />}</article>; })}</div></section>
     {otras.length > 0 && <section class="pila"><Titulo i="dano" sub="La suma de lo que dan tus piezas, sin contar tu árbol.">Las demás que te dan tus piezas</Titulo>
-      <div class="expl">{otras.map(u => <article key={u.clave} class={u.guia.length ? 'de-build' : ''}><div class="fila"><Icono n={iconoClave(u.clave)} t={30} c={`c-${iconoClave(u.clave)}`} /><h3 class="hueco">{u.clave === 'lo' ? 'Physical Damage to Attacks (físico añadido a ataques)' : nombreCifra(u.clave)}</h3><span class="num" style="font-size:18px">{u.clave === 'lo' ? `${t.lo ?? 0} a ${t.hi ?? 0}` : `${redondear(t[u.clave] ?? 0)}${ESTADISTICAS[u.clave].u}`}</span></div><Para u={u} /></article>)}</div></section>}
+      <div class="expl">{otras.map(u => <article key={u.clave} class={u.guia.length ? 'de-build' : ''}><div class="fila"><Icono n={iconoClave(u.clave)} t={30} c={`c-${iconoClave(u.clave)}`} /><h3 class="hueco">{u.clave === 'lo' ? 'Physical Damage to Attacks (físico añadido a ataques)' : u.clave === 'wlo' ? 'Weapon Added Physical Damage (físico añadido al arma)' : nombreCifra(u.clave)}</h3><span class="num" style="font-size:18px">{LOCAL.has(u.clave) ? '' : u.clave === 'lo' ? `${t.lo ?? 0} a ${t.hi ?? 0}` : `${redondear(t[u.clave] ?? 0)}${ESTADISTICAS[u.clave].u}`}</span></div><Para u={u} /></article>)}</div></section>}
     <Medir ctx={ctx} /></>;
 }
 /** Qué da, quién la usa y si la guía la busca. */

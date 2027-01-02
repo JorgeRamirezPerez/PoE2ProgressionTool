@@ -19,5 +19,5 @@ await Promise.all([
   ...['fuentes', 'piezas', 'relicario'].map(d => cp(`src/interfaz/${d}`, `dist/${d}`, { recursive: true })),
   cp('recursos/icono.ico', 'dist/icono.ico'),
   // Para llamar a Windows y copiar el objeto con una tecla. En otros sistemas no está y se copia a mano.
-  existsSync(KOFFI) ? cp(KOFFI, 'dist/koffi.node') : null,
+  existsSync(KOFFI) ? cp(KOFFI, 'dist/koffi.node') : null, cp('node_modules/koffi/LICENSE.txt', 'dist/koffi-LICENSE.txt'),
 ]);

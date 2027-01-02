@@ -52,7 +52,7 @@ export interface VistaEngarce { nombre: string; src: string | null }
 /** Lo que pone la ventana principal: necesita el catálogo y la guía, que el panel no carga. */
 export const EXTRA: { engarces(o: Objeto): { puestas: VistaEngarce[]; vacios: number; huecos: number | null }; sirve(k: Clave): boolean } = { engarces: () => ({ puestas: [], vacios: 0, huecos: null }), sirve: () => false };
 /** Los huecos sobre la pieza, como en el juego: cada uno con su runa o vacío. */
-function Engarces({ o, t }: { o: Objeto; t: number }) {
+export function Engarces({ o, t }: { o: Objeto; t: number }) {
   const { puestas, vacios } = EXTRA.engarces(o);
   if (!puestas.length && !vacios) return null;
   return <span class="engarces" style={{ '--e': `${t}px` }} role="img" aria-label={[...puestas.map(x => x.nombre), ...(vacios ? [`${vacios} ${vacios === 1 ? 'hueco vacío' : 'huecos vacíos'}`] : [])].join(', ')}>{puestas.map((x, i) => <span key={i} title={x.nombre}>{x.src ? <img src={x.src} alt="" /> : <Icono n="runas" t={Math.round(t * 0.6)} />}</span>)}{Array.from({ length: vacios }, (_, i) => <span key={`v${i}`} class="vacio-e" />)}</span>;
