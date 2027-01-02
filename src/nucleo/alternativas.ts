@@ -35,7 +35,9 @@ export interface Opciones {
   recomendados?: Recomendados | null;
 }
 /** Precios de únicos con su fecha; la clave es «nombre|base», en inglés. Los objetos raros no tienen ninguna fuente fiable. */
-export interface Precios { fecha: string; fuente: string; divinoEnExaltados: number; valores: Record<string, { texto: string; exaltados: number; anuncios: number }> }
+export interface Precios { fecha: string; fuente: string; divinoEnExaltados: number; valores: Record<string, Cotizacion & { anuncios: number }>; otros?: Record<string, Cotizacion> }
+/** `cambio` es la variación reciente en % y `serie` las últimas muestras, también en % sobre la primera. */
+export interface Cotizacion { texto: string; exaltados: number; cambio?: number; serie?: number[] }
 
 /** Un archivo de precios que llega de fuera. null si no tiene el formato esperado. */
 export function leerPrecios(json: string): Precios | null {

@@ -84,6 +84,10 @@ for (const u of Object.values(unicos)) if (arteDe(u) && (!arteUnico.has(u.name) 
 const gemas = {};
 for (const b of Object.values(bases)) if (/^(Active|Support|Meta) Skill Gem$/.test(b.item_class) && arteDe(b) && !/\[(DNT|UNUSED)/.test(b.name)) gemas[b.name] ??= arteDe(b);
 
+// Divisas, runas, gemas y fragmentos: del nombre en español al inglés, que es el que llevan los precios.
+const otros = {};
+for (const [id, b] of Object.entries(bases)) { const es = basesEs[id]?.name; if (/Currency|SoulCore|Omen|Skill Gem|Uncut\w+Stackable|PinnacleKey|VaultKey|Fragment|Logbook|Breachstone|Incubator/.test(b.item_class) && !/_OLD$/.test(b.item_class) && es && es !== b.name && !/\[(DNT|UNUSED)/.test(b.name)) otros[es] ??= b.name; }
+
 // ---------- Mercado ----------
 const sinTirada = t => t.replace(RANGO, '#').replace(/\+#/g, '#');
 const enMercado = new Map(luaMods.flatMap(t => [...t.matchAll(/^\t\["([^"]+)"\] = (\{.*)$/gm)]).map(([, id, resto]) =>
@@ -217,7 +221,7 @@ const catalogo = {
     { nombre: 'RePoE (repoe-fork/poe2)', url: `https://github.com/repoe-fork/poe2/tree/${REPOE}`, licencia: 'MIT; datos del juego © Grinding Gear Games', aporta: 'Bases, prefijos, sufijos, zonas, textos en español y la ruta de cada imagen' },
     { nombre: 'Path of Building PoE2', url: `https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2/tree/${POB}`, licencia: 'MIT; datos del juego © Grinding Gear Games', aporta: 'Objetos únicos, daño elemental de las bases y número de cada afijo en el mercado' },
   ],
-  bases: salidaBases, afijos, grupos, unicos: salidaUnicos, zonas: salidaZonas, gemas, runas: salidaRunas,
+  bases: salidaBases, afijos, grupos, unicos: salidaUnicos, zonas: salidaZonas, gemas, otros, runas: salidaRunas,
 };
 await writeFile(new URL('../src/datos/catalogo.json', import.meta.url), JSON.stringify(catalogo));
 const lineas = salidaUnicos.flatMap(u => u.lineasEs);

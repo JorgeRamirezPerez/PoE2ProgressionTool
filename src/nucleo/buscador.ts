@@ -1,8 +1,8 @@
 // Buscador de objetos del catálogo, imagen de cada uno y enlace al mercado oficial con la búsqueda rellenada.
 // Aquí no se conecta nada: la app baja las imágenes desde el proceso principal y el mercado lo abre el navegador.
 import type { Alternativa } from './alternativas.ts';
-import { ambos, buscarBase, buscarUnico, gradoDe, type Afijo, type Base, type Catalogo, type Tier, type Unico } from './catalogo.ts';
-import type { ClaseObjeto, Objeto } from './objetos.ts';
+import { afijosDe, ambos, baseDe, buscarBase, buscarUnico, cifras, plantilla, sinCifras, type Afijo, type Base, type Catalogo, type Tier, type Unico } from './catalogo.ts';
+import { ambitoDe, type ClaseObjeto, type Objeto } from './objetos.ts';
 
 // ---------- Imágenes ----------
 /** Único sitio del que salen las imágenes: la exportación de RePoE para autores de herramientas. El arte es de GGG. */
@@ -86,6 +86,7 @@ export interface Busqueda {
   unico?: { en: string; base: string };
   base?: string;              // nombre exacto en inglés
   categoria?: string | null;  // ver `categoriaDe`; para buscar cualquier base del tipo
+  rareza?: 'unique';          // si no se dice, todo menos únicos
   afijos?: FiltroAfijo[];
   /** Cuántos de esos afijos bastan. Si no se dice, todos. */
   bastan?: number;
@@ -106,20 +107,60 @@ export function busquedaDe(c: Catalogo, a: Alternativa, nivel: number): Busqueda
   const afijos = [...new Map(a.tiers.flatMap(t => t.mercado ?? []).map(f => [f.id, f])).values()], n = afijos.length, categoria = categoriaDe(b);
   return n && categoria ? { categoria, afijos, bastan: bastantes(n), nivelMax } : { base: b.en, afijos, nivelMax: Math.max(nivelMax, b.nivel) };
 }
-/** La búsqueda de una pieza como esa: el único por su nombre; las demás, por su tipo y sus propiedades con ese grado o mejor. Null si no es equipo que conozca. */
-export function comoEste(c: Catalogo, o: Objeto, nivel: number): { busqueda: Busqueda; unico: Unico | null; pide: string[] } | null {
-  const unico = o.rareza === 'unique' ? buscarUnico(c, o.nombre) : null, b = o.base ? buscarBase(c, o.base) : null, nivelMax = Math.max(nivel, o.req.lvl ?? 0);
-  if (unico) return { busqueda: { unico: { en: unico.en, base: unico.base }, nivelMax: Math.max(nivelMax, unico.nivel) }, unico, pide: [] };
+/** Cada línea que puede llevar una pieza, con su número en el mercado. Una evasión de pechera y una de anillo no son la misma: por eso va por ámbito. */
+const porLinea = new WeakMap<Catalogo, Map<string, string>>();
+function numeroDe(c: Catalogo, b: Base, linea: string): string | null {
+  const k = plantilla(linea), suya = (a: Afijo) => { for (const t of a.tiers) for (const s of [t.en, t.es]) { const i = s?.split('\n').findIndex(l => plantilla(l) === k) ?? -1; if (i >= 0 && a.mercado[i]) return a.mercado[i]!; } return null; };
+  let m = porLinea.get(c);
+  if (!m) porLinea.set(c, m = new Map());
+  const ambito = ambitoDe(b.clase), clave = `${b.grupo}|${k}`, ya = m.get(clave);
+  if (ya !== undefined) return ya || null;
+  let id: string | null = null;
+  // Primero los afijos de esa base; después, los de piezas parecidas, por si viene de una esencia o de otra fuente.
+  for (const a of [...afijosDe(c, b), ...c.afijos.filter(x => x.id.endsWith(`:${ambito}`))]) if ((id = suya(a))) break;
+  m.set(clave, id ?? '');
+  return id;
+}
+/** Un poco menos que el valor propio, para que entren las parecidas: 85 %. Los números pequeños se piden enteros. */
+const parecido = (n: number) => n < 5 ? n : Number.isInteger(n) ? Math.floor(n * 0.85) : Math.floor(n * 85) / 100;
+
+export interface ComoEste {
+  busqueda: Busqueda;
+  /** La misma con cualquier base de su tipo, por si la primera sale vacía. Null si no aporta nada. */
+  ancha: Busqueda | null;
+  unico: Unico | null;
+  pide: string[];             // lo que se busca, ya escrito
+  fuera: string[];            // propiedades suyas que no sé buscar
+}
+/**
+ * Piezas como esa, para hacerse una idea de su precio: el único por su nombre; las demás, por su base y sus propiedades con al menos el 85 % de su valor.
+ * Las runas y los implícitos no se piden. Null si no es equipo que conozca.
+ */
+export function comoEste(c: Catalogo, o: Objeto, nivel: number): ComoEste | null {
+  const b = baseDe(c, o), unico = o.rareza === 'unique' ? buscarUnico(c, o.nombre) : null, nivelMax = Math.max(nivel, o.req.lvl ?? 0, b?.nivel ?? 0);
+  if (unico) return { busqueda: { unico: { en: unico.en, base: unico.base }, nivelMax: Math.max(nivelMax, unico.nivel) }, ancha: null, unico, pide: [], fuera: [] };
   if (!b) return null;
-  const pide: string[] = [], afijos = new Map<string, FiltroAfijo>();
-  for (const m of o.mods) { const g = m.tipo !== 'implícito' && m.tipo !== 'runa' ? gradoDe(c, b, m.texto) : null, fs = g ? filtrosDe(g.afijo, g.tier) : []; if (fs.length) pide.push(`${g!.tier.en.replace(/\n/g, ' · ')} (T${g!.tier.t})`); for (const f of fs) afijos.set(f.id, f); }
-  const categoria = categoriaDe(b), xs = [...afijos.values()];
-  return { busqueda: { ...(categoria && xs.length ? { categoria } : { base: b.en }), afijos: xs, ...(xs.length && { bastan: bastantes(xs.length) }), nivelMax: Math.max(nivelMax, b.nivel) }, unico: null, pide };
+  // Un único que no está en el catálogo: los únicos de su base.
+  if (o.rareza === 'unique') return { busqueda: { base: b.en, rareza: 'unique', nivelMax }, ancha: null, unico: null, pide: [], fuera: [] };
+  const suma = new Map<string, { n: number | null; texto: string }>(), fuera: string[] = [];
+  for (const m of o.mods) {
+    if (m.tipo === 'implícito' || m.tipo === 'runa') continue;
+    const id = numeroDe(c, b, m.texto), n = cifras(m.texto), linea = sinCifras(m.texto);
+    if (!id) { fuera.push(m.texto); continue; }
+    const claro = !/\b(reduced|reducid[oa]s?)\b|\badditional (bolts|Projectiles)\b/i.test(m.texto) && (n.length === 1 || n.length === 2 && /# (?:to|a) #/.test(linea));
+    // Dos afijos pueden dar lo mismo; el mercado compara la suma.
+    const ya = suma.get(id), valor = claro ? n.reduce((x, y) => x + y, 0) / n.length : null;
+    suma.set(id, { texto: m.texto, n: ya ? ya.n === null || valor === null ? null : ya.n + valor : valor });
+  }
+  const afijos = [...suma].map(([id, x]): FiltroAfijo => x.n === null ? { id } : { id, min: parecido(x.n) });
+  const pide = [...suma.values()].map(x => x.n === null ? x.texto : `${x.texto} (${/# (?:to|a) #/.test(sinCifras(x.texto)) ? 'media de ' : ''}${parecido(x.n)} o más)`);
+  const comun = { afijos, ...(afijos.length && { bastan: bastantes(afijos.length) }), nivelMax }, categoria = categoriaDe(b);
+  return { busqueda: { base: b.en, ...comun }, ancha: categoria && afijos.length ? { categoria, ...comun } : null, unico: null, pide, fuera };
 }
 /** La búsqueda en el formato del mercado. */
 export function consulta(b: Busqueda): Record<string, unknown> {
   const filtros: Record<string, unknown> = {}, n = b.afijos?.length ?? 0;
-  const tipo = { ...(b.categoria && { category: { option: b.categoria } }), ...(!b.unico && { rarity: { option: 'nonunique' } }) };
+  const tipo = { ...(b.categoria && { category: { option: b.categoria } }), ...(!b.unico && { rarity: { option: b.rareza ?? 'nonunique' } }) };
   if (Object.keys(tipo).length) filtros.type_filters = { filters: tipo };
   if (b.nivelMax !== undefined) filtros.req_filters = { filters: { lvl: { max: b.nivelMax } } };
   const pide = (b.afijos ?? []).map(a => ({ id: a.id, ...(a.min !== undefined && { value: { min: a.min } }) }));

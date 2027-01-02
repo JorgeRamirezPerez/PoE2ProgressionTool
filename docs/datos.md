@@ -8,7 +8,7 @@
 | `catalogo.json` | Objetos únicos, su origen y el daño elemental de las bases | [Path of Building PoE2](https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2) (MIT) | 1.0.1, commit fijo y SHA-256 |
 | `catalogo.json` | Ruta de la imagen de cada objeto y gema, y número de cada afijo en el mercado | Las dos anteriores | 1.0.1. Solo la ruta: la imagen no se sube |
 | `habilidades.json` | Multiplicador de daño, velocidad y reglas con dos armas de los ataques de daga | [Path of Building PoE2](https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2) (MIT) | 1.0.1, commit fijo y SHA-256 |
-| `precios.json` | Precio de objetos únicos en una fecha | [API de economía de poe.ninja](https://poe.ninja/docs/api) | Se guarda la hora de la descarga |
+| `precios.json` | Precio y variación reciente de únicos, divisas, runas, gemas y fragmentos | [API de economía de poe.ninja](https://poe.ninja/docs/api) | Se guarda la hora de la descarga |
 | `recomendados.json` | Piezas que recomiendan guías públicas para esta build, resumidas a mano | Cada pieza lleva su enlace | Fecha de consulta y de publicación. Este sí está en el repositorio |
 
 Para pasar a otro parche, cambia los commits, las sumas y la versión en `scripts/catalogo.mjs`.
@@ -24,6 +24,10 @@ El arte es de Grinding Gear Games y no se sube a este repositorio. `arte` es la 
 ## Mercado
 
 GGG no ofrece una API del mercado y prohíbe usar las direcciones internas de su web. La app no lo consulta: `enlaceMercado` crea un enlace con la búsqueda dentro (JSON comprimido con gzip en base64url, como hace la propia web) y lo abre el navegador del jugador.
+
+`comoEste` busca piezas parecidas a una copiada: su base y cada propiedad con al menos el 85 % de su valor, sin runas ni implícitos. Hasta tres propiedades se piden todas; con más, el 60 % y nunca menos de tres. `ancha` es la misma búsqueda con cualquier base de su tipo.
+
+`valorDe` da el precio y la tendencia de lo que publica poe.ninja. Es su estimación, no la oferta más barata. Su documentación no dice cuántos días abarca la tendencia.
 
 ## Qué no se sabe
 
