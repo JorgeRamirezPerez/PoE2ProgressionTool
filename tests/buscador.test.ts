@@ -3,8 +3,11 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { gunzipSync } from 'node:zlib';
-import { buscar, categoriaDe, consulta, enlaceMercado, filtrosDe, tiposDe, urlImagen } from '../src/nucleo/buscador.ts';
+import { alternativas } from '../src/nucleo/alternativas.ts';
+import { leerBuild } from '../src/nucleo/build.ts';
+import { buscar, busquedaDe, categoriaDe, consulta, enlaceMercado, filtrosDe, tiposDe, urlImagen } from '../src/nucleo/buscador.ts';
 import { afijosDe, buscarBase, type Catalogo } from '../src/nucleo/catalogo.ts';
+import { BUILD, ejemplo } from './ejemplo.ts';
 
 const c = JSON.parse(readFileSync(new URL('../src/datos/catalogo.json', import.meta.url), 'utf8')) as Catalogo;
 const daga = buscarBase(c, 'Obsidian Dagger')!;
@@ -40,4 +43,16 @@ test('el enlace lleva dentro la búsqueda con el formato de la web', async () =>
   assert.match(url, /^https:\/\/www\.pathofexile\.com\/trade2\/search\/poe2\/Conquerors%20of%20Wraeclast\/H4sI[\w-]+$/);
   assert.deepEqual(leer(url), consulta(b));
   assert.deepEqual(consulta({ unico: { en: 'Astramentis', base: 'Stellar Amulet' } }), { status: { option: 'available' }, name: 'Astramentis', type: 'Stellar Amulet', stats: [{ type: 'and', filters: [] }] });
+});
+test('las alternativas se buscan sin pasar del nivel del personaje', () => {
+  const p = ejemplo(), etapa = leerBuild(BUILD);
+  const xs = (Object.keys(etapa.equipo) as (keyof typeof etapa.equipo)[]).flatMap(r => alternativas(p, etapa, r, c));
+  assert.ok(xs.some(a => a.tipo === 'rara'));
+  for (const a of xs) {
+    const b = busquedaDe(c, a, p.nivel);
+    if (!b) continue;
+    assert.ok(b.unico || b.base || b.categoria, a.titulo);
+    if (a.tipo === 'rara') assert.ok(b.nivelMax === p.nivel && b.afijos!.length > 0 && b.bastan! >= Math.min(3, b.afijos!.length), a.titulo);
+    if (a.tipo === 'unica') assert.equal(b.unico!.en, a.buscar[0]);
+  }
 });
