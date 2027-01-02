@@ -3,10 +3,12 @@ import { ATRIBUTO, calcular, conPieza, type Personaje, type Ranura } from './per
 import { leerModificador, type Clave, type Valores } from './modificadores.ts';
 import { ambitoDe, cifrasComparables, esArma, type Objeto } from './objetos.ts';
 import { afijosDe, buscarBase, buscarUnico, conTirada, mejorTier, montar, type Afijo, type Base, type Catalogo, type LineaPieza, type Tier, type Unico } from './catalogo.ts';
+import { filtrosDe, type FiltroAfijo } from './buscador.ts';
 import { REGLAS } from './reglas.ts';
 import type { Etapa, PiezaGuia } from './build.ts';
 
-interface TierElegido { texto: string; t: number | null; de: number | null; rango: string | null; nivel: number | null }
+/** `mercado`: cómo pedir ese grado o uno mejor en el mercado oficial. */
+interface TierElegido { texto: string; t: number | null; de: number | null; rango: string | null; nivel: number | null; mercado?: FiltroAfijo[] }
 interface Donde { texto: string; zonas: { nombre: string; acto: number; nivel: number }[]; fuente: string }
 interface Precio { texto: string; exaltados: number; anuncios: number; fecha: string; fuente: string }
 export interface Alternativa {
@@ -77,7 +79,7 @@ function deseosDe(c: Catalogo, b: Base, guia: PiezaGuia): { textos: string[]; va
   return out;
 }
 const texto = (t: Tier) => t.es ?? t.en;
-const elegido = (a: Afijo, t: Tier): TierElegido => ({ texto: texto(t).replace(/\n/g, ' · '), t: t.t, de: a.tiers.length, rango: t.rangos.map(([x, y]) => x === y ? `${x}` : `${x}-${y}`).join(' a '), nivel: t.nivel });
+const elegido = (a: Afijo, t: Tier): TierElegido => ({ texto: texto(t).replace(/\n/g, ' · '), t: t.t, de: a.tiers.length, rango: t.rangos.map(([x, y]) => x === y ? `${x}` : `${x}-${y}`).join(' a '), nivel: t.nivel, mercado: filtrosDe(a, t) });
 
 const NOTA_ZONA = 'No hay una zona exclusiva: cuanto más nivel tenga la zona, más nivel puede traer el objeto.';
 function dondeCae(c: Catalogo, p: Personaje, nivel: number): Donde {

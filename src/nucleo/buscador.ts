@@ -1,6 +1,7 @@
 // Buscador de objetos del catálogo, imagen de cada uno y enlace al mercado oficial con la búsqueda rellenada.
 // Aquí no se conecta nada: la app baja las imágenes desde el proceso principal y el mercado lo abre el navegador.
-import { afijosDe, type Afijo, type Base, type Catalogo, type Tier, type Unico } from './catalogo.ts';
+import type { Alternativa } from './alternativas.ts';
+import { buscarBase, buscarUnico, type Afijo, type Base, type Catalogo, type Tier, type Unico } from './catalogo.ts';
 import type { ClaseObjeto } from './objetos.ts';
 
 // ---------- Imágenes ----------
@@ -81,10 +82,6 @@ export function filtrosDe(a: Afijo, t: Tier): FiltroAfijo[] {
     return [claro ? { id, min: Math.round(n.reduce((x, y) => x + y, 0) / n.length * 100) / 100 } : { id }];
   });
 }
-/** Afijos de la base cuyo grado pedido es `t`, por su id. Atajo para la pantalla. */
-export const filtrosDeTiers = (c: Catalogo, b: Base, xs: { afijo: string; t: number }[]): FiltroAfijo[] =>
-  xs.flatMap(x => { const a = afijosDe(c, b).find(y => y.id === x.afijo), t = a?.tiers.find(y => y.t === x.t); return a && t ? filtrosDe(a, t) : []; });
-
 export interface Busqueda {
   unico?: { en: string; base: string };
   base?: string;              // nombre exacto en inglés
@@ -94,6 +91,18 @@ export interface Busqueda {
   bastan?: number;
   nivelMax?: number;          // nivel que pide para llevarlo
   liga?: string;
+}
+/**
+ * La búsqueda de una alternativa, para quien la va a llevar a ese nivel. Si la pieza pide más nivel, vale el suyo.
+ * En las raras sirve cualquier base del mismo tipo. Hasta tres afijos se piden todos; con más, algo más de la mitad, porque casi nadie vende la pieza exacta.
+ */
+export function busquedaDe(c: Catalogo, a: Alternativa, nivel: number): Busqueda | null {
+  const en = a.buscar[0] ?? '', nivelMax = Math.max(nivel, a.desde ?? 0), u = a.tipo === 'unica' || a.tipo === 'guia' ? buscarUnico(c, en) : null;
+  if (u) return { unico: { en: u.en, base: u.base }, nivelMax: Math.max(nivelMax, u.nivel) };
+  const b = buscarBase(c, a.objeto?.base ?? en);
+  if (!b) return null;
+  const afijos = [...new Map(a.tiers.flatMap(t => t.mercado ?? []).map(f => [f.id, f])).values()], n = afijos.length, categoria = categoriaDe(b);
+  return n && categoria ? { categoria, afijos, bastan: n <= 3 ? n : Math.max(3, Math.ceil(n * 0.6)), nivelMax } : { base: b.en, afijos, nivelMax: Math.max(nivelMax, b.nivel) };
 }
 /** La búsqueda en el formato del mercado. */
 export function consulta(b: Busqueda): Record<string, unknown> {
